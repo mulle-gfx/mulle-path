@@ -653,23 +653,16 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
       {
          int winding_rule = (int) *f++;
 
-         // Apply winding rule to the most recently closed subpath
          if( has_pending_subpath)
          {
-            // Use the magnitude of the winding to determine if point is inside
-            // Then apply the winding rule to determine contribution sign
-            int inside_shape = (pending_subpath_winding != 0);
-
-            if( inside_shape)
+            // Use raw winding magnitude, apply sign based on rule
+            if( winding_rule == CGPathWindingCW)
             {
-               if( winding_rule == CGPathWindingCW)
-               {
-                  total_winding -= 1;  // Hole contribution
-               }
-               else // CGPathWindingCCW
-               {
-                  total_winding += 1;  // Solid contribution
-               }
+               total_winding -= abs(pending_subpath_winding);  // Hole contribution
+            }
+            else // CGPathWindingCCW
+            {
+               total_winding += abs(pending_subpath_winding);  // Solid contribution
             }
 
             has_pending_subpath = 0;

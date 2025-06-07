@@ -131,6 +131,55 @@ static CGPath   *examplePath4( BOOL close) // mixed curves - FIX WINDING
 }
 
 
+static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with explicit winding
+{
+   CGPath *path;
+   float cx = 1.5f, cy = 1.5f;  // center - same as examplePath1
+   float outer_radius = 1.0f;   // matches examplePath1's top point distance
+
+   // For a pentagram, the inner pentagon has radius ≈ outer_radius * 0.38
+   float inner_circle_radius = outer_radius * 0.38f;  // Inscribed in central pentagon
+
+   // Calculate the 5 outer points of the star
+   CGPoint outer_points[5];
+
+   for(int i = 0; i < 5; i++) {
+      float angle = -M_PI/2 + i * 2*M_PI/5; // Start at top, go clockwise
+      outer_points[i] = CGPointMake(cx + outer_radius * cosf(angle),
+                                   cy + outer_radius * sinf(angle));
+   }
+
+   path = CGPathCreate(NULL);
+
+   // Draw the pentagram by connecting every second outer point
+   CGPathMoveToPoint(path, outer_points[0]);   // top point (1.5, 2.5)
+   CGPathAddLineToPoint(path, outer_points[2]); // bottom left
+   CGPathAddLineToPoint(path, outer_points[4]); // bottom right
+   CGPathAddLineToPoint(path, outer_points[1]); // upper left
+   CGPathAddLineToPoint(path, outer_points[3]); // upper right
+
+   if(close)
+      CGPathCloseSubpath(path);
+
+   // Make the star solid (CCW winding)
+   CGPathSetSubpathWinding(path, CGPathWindingCCW);
+
+   // Add inscribed circle in the central pentagon
+   CGPathMoveToPoint(path, CGPointMake(cx + inner_circle_radius, cy));
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(cx, cy),    // center
+                         inner_circle_radius,    // properly sized for central pentagon
+                         CARadiansToAngle(0.0f), // start angle
+                         -1.0);                  // full circle CCW
+   CGPathCloseSubpath(path);
+
+   // Try to make the center circle a hole (CW winding)
+   CGPathSetSubpathWinding(path, CGPathWindingCW);
+
+   return(path);
+}
+
+
 
 static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 {
@@ -155,14 +204,17 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      canvas        = [layer canvas];
      mouseLocation = [context mouseLocation];
 
-     switch( ([context numberOfFrames] >> 8) % 5)
+     switch( ([context numberOfFrames] >> 8) % 6)  // Changed from 5 to 6
      {
-     default : path = examplePath4( YES); break;
-     case 1  : path = examplePath3( YES); break;
-     case 2  : path = examplePath2( YES); break;
-     case 3  : path = examplePath1( YES); break;
-     case 4  : path = examplePath0( YES); break;
+     default : path = examplePath5( YES); break;  // New default
+     case 1  : path = examplePath1( YES); break;
+     case 2  : path = examplePath3( YES); break;
+     case 3  : path = examplePath2( YES); break;
+     case 4  : path = examplePath4( YES); break;
+     case 5  : path = examplePath0( YES); break;
      }
+
+     path = examplePath5( YES);
 
      bbox       = CGPathGetBounds( path);
 
@@ -193,6 +245,7 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
         fillColor = CGColorMakePapaya();
      else
         fillColor = CGColorMakeChartreuse();
+     fillColor = CGColorBySettingAlpha( fillColor, 0.5f);
 
      CGContextBeginPath( context);
      CGContextAddCGPath( context, zoomedPath);

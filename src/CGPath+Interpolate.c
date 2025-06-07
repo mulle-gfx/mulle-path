@@ -181,11 +181,12 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
                 float angle = a0 + t * angle_diff;
 
                 // Debug output
+#if 0
                 printf("ARC DEBUG: target=%.3f, accum=%.3f, seg_len=%.3f, t=%.3f\n",
                        target_distance, accumulated_length, segment_length, t);
                 printf("  a0=%.3f, a1=%.3f, angle_diff=%.3f, dir=%.1f, final_angle=%.3f\n",
                        a0, a1, angle_diff, dir, angle);
-
+#endif
                 return CGPointMake(center.x + radius * cosf(angle),
                                   center.y + radius * sinf(angle));
             }
