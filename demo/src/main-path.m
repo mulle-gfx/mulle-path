@@ -23,28 +23,45 @@ static CGPath   *examplePath0( BOOL close)
 }
 
 
-static CGPath   *examplePath1( BOOL close) // 5-pointed star - FIX WINDING
+static CGPath   *examplePath1( BOOL close) // 5-pointed star - same geometry as examplePath5
 {
    CGPath *path;
+   float cx = 1.5f, cy = 1.5f;  // center - same as examplePath5
+   float outer_radius = 1.0f;   // same as examplePath5
+   float inner_radius = 0.4f;   // inner points for traditional star
 
-   path = CGPathCreate( NULL);
+   // Calculate the 5 outer points (same as examplePath5)
+   CGPoint outer_points[5];
+   CGPoint inner_points[5];
 
-   // 5-pointed star - make it counter-clockwise
-   CGPathMoveToPoint( path, CGPointMake( 1.5f, 2.5f));   // top point
-   CGPathAddLineToPoint( path, CGPointMake( 1.22f, 1.78f)); // inner left
-   CGPathAddLineToPoint( path, CGPointMake( 0.5f, 1.85f));  // left point
-   CGPathAddLineToPoint( path, CGPointMake( 1.07f, 1.43f)); // inner point
-   CGPathAddLineToPoint( path, CGPointMake( 0.88f, 0.65f)); // bottom left
-   CGPathAddLineToPoint( path, CGPointMake( 1.5f, 1.1f));   // inner point
-   CGPathAddLineToPoint( path, CGPointMake( 2.12f, 0.65f)); // bottom right
-   CGPathAddLineToPoint( path, CGPointMake( 1.93f, 1.43f)); // inner point
-   CGPathAddLineToPoint( path, CGPointMake( 2.5f, 1.85f));  // right point
-   CGPathAddLineToPoint( path, CGPointMake( 1.78f, 1.78f)); // inner right
+   for(int i = 0; i < 5; i++) {
+      float angle = -M_PI/2 + i * 2*M_PI/5; // Start at top, same as examplePath5
+      outer_points[i] = CGPointMake(cx + outer_radius * cosf(angle),
+                                   cy + outer_radius * sinf(angle));
 
-   if( close)
-      CGPathCloseSubpath( path);
+      float inner_angle = angle + M_PI/5; // Offset for inner points
+      inner_points[i] = CGPointMake(cx + inner_radius * cosf(inner_angle),
+                                   cy + inner_radius * sinf(inner_angle));
+   }
 
-   return( path);
+   path = CGPathCreate(NULL);
+
+   // Draw traditional star: outer → inner → outer → inner...
+   CGPathMoveToPoint(path, outer_points[0]);    // top point
+   CGPathAddLineToPoint(path, inner_points[0]); // inner right
+   CGPathAddLineToPoint(path, outer_points[1]); // upper left
+   CGPathAddLineToPoint(path, inner_points[1]); // inner point
+   CGPathAddLineToPoint(path, outer_points[2]); // bottom left
+   CGPathAddLineToPoint(path, inner_points[2]); // inner point
+   CGPathAddLineToPoint(path, outer_points[3]); // bottom right
+   CGPathAddLineToPoint(path, inner_points[3]); // inner point
+   CGPathAddLineToPoint(path, outer_points[4]); // upper right
+   CGPathAddLineToPoint(path, inner_points[4]); // inner left
+
+   if(close)
+      CGPathCloseSubpath(path);
+
+   return(path);
 }
 
 
@@ -180,6 +197,70 @@ static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with e
 }
 
 
+static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, quad, rect hole, and filled quad
+{
+   CGPath *path;
+   float cx = 1.5f, cy = 1.5f;  // center
+
+   path = CGPathCreate(NULL);
+
+   // 1. Outer circle (solid) - keep same size
+   CGPathMoveToPoint(path, CGPointMake(cx + 1.2f, cy));
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(cx, cy),    // center
+                         1.2f,                   // radius
+                         CARadiansToAngle(0.0f), // start angle
+                         -1.0);                  // full circle CCW
+   CGPathCloseSubpath(path);
+   CGPathSetSubpathWinding(path, CGPathWindingCCW);  // Solid
+
+   // 2. Bezier curve hole (even larger, almost touching circle)
+   CGPathMoveToPoint(path, CGPointMake(cx + 1.05f, cy));
+   CGPathAddCurveToPoint(path,
+                        CGPointMake(cx + 1.05f, cy - 0.7f),   // control 1 - up
+                        CGPointMake(cx - 1.05f, cy - 0.7f),   // control 2 - up left
+                        CGPointMake(cx - 1.05f, cy));          // end left
+   CGPathAddCurveToPoint(path,
+                        CGPointMake(cx - 1.05f, cy + 0.7f),   // control 1 - down
+                        CGPointMake(cx + 1.05f, cy + 0.7f),   // control 2 - down right
+                        CGPointMake(cx + 1.05f, cy));          // back to start
+   CGPathCloseSubpath(path);
+   CGPathSetSubpathWinding(path, CGPathWindingCW);   // Hole
+
+   // 3. Quadratic curve inside (much larger - ~4x area)
+   CGPathMoveToPoint(path, CGPointMake(cx + 0.7f, cy));
+   CGPathAddQuadToPoint(path,
+                       CGPointMake(cx, cy - 0.5f),          // control point up
+                       CGPointMake(cx - 0.7f, cy));         // end left
+   CGPathAddQuadToPoint(path,
+                       CGPointMake(cx, cy + 0.5f),          // control point down
+                       CGPointMake(cx + 0.7f, cy));         // back to start
+   CGPathCloseSubpath(path);
+   CGPathSetSubpathWinding(path, CGPathWindingCCW);  // Solid again
+
+   // 4. Rectangular hole (smaller, more space)
+   CGPathMoveToPoint(path, CGPointMake(cx - 0.15f, cy - 0.12f));
+   CGPathAddLineToPoint(path, CGPointMake(cx + 0.15f, cy - 0.12f));  // right
+   CGPathAddLineToPoint(path, CGPointMake(cx + 0.15f, cy + 0.12f));  // down
+   CGPathAddLineToPoint(path, CGPointMake(cx - 0.15f, cy + 0.12f));  // left
+   CGPathCloseSubpath(path);
+   CGPathSetSubpathWinding(path, CGPathWindingCW);   // Hole
+
+   // 5. Small filled quad in the center (tiny)
+   CGPathMoveToPoint(path, CGPointMake(cx + 0.08f, cy));
+   CGPathAddQuadToPoint(path,
+                       CGPointMake(cx, cy - 0.06f),         // control point up
+                       CGPointMake(cx - 0.08f, cy));        // end left
+   CGPathAddQuadToPoint(path,
+                       CGPointMake(cx, cy + 0.06f),         // control point down
+                       CGPointMake(cx + 0.08f, cy));        // back to start
+   CGPathCloseSubpath(path);
+   CGPathSetSubpathWinding(path, CGPathWindingCCW);  // Solid
+
+   return(path);
+}
+
+
 
 static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 {
@@ -200,21 +281,24 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      CGColor             strokeColor;
      CGColor             fillColor;
      CGPoint             mouseLocation;
+     NSUInteger          index;
 
      canvas        = [layer canvas];
      mouseLocation = [context mouseLocation];
 
-     switch( ([context numberOfFrames] >> 8) % 6)  // Changed from 5 to 6
+     index = ([context numberOfFrames] >> 8) % 7;
+     switch( index)  // Changed from 6 to 7
      {
-     default : path = examplePath5( YES); break;  // New default
-     case 1  : path = examplePath1( YES); break;
-     case 2  : path = examplePath3( YES); break;
-     case 3  : path = examplePath2( YES); break;
-     case 4  : path = examplePath4( YES); break;
-     case 5  : path = examplePath0( YES); break;
+     case 0  : path = examplePath0( YES); break;  // stairs
+     case 1  : path = examplePath4( YES); break;  // blanket
+     case 2  : path = examplePath2( YES); break;  // squares
+     case 3  : path = examplePath3( YES); break;  // squares + hole
+     case 4  : path = examplePath1( YES); break;  // star
+     case 5  : path = examplePath5( YES); break;  // star + hole
+     case 6  : path = examplePath6( YES); break;  // shapes in shapes
      }
 
-     path = examplePath5( YES);
+     //path = examplePath5( YES);
 
      bbox       = CGPathGetBounds( path);
 
@@ -264,8 +348,8 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      CGContextFormatInRect( context, CGRectInset( canvas, 2.0f, 2.0f),
                                      CGContentModeTopLeft,
                                      0,
-                                     "%g -> %g",
-                                     length, zoomedLength);;
+                                     "%td: %g -> %g",
+                                     index, length, zoomedLength);;
 
      // draw circle gliding along path
      fraction = ([context numberOfFrames] & 0xFF) / (float) 0xFF;
