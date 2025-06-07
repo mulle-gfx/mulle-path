@@ -102,16 +102,19 @@ static float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
            _CGPathQuadLength(r0, r1, r2, depth + 1);
 }
 
-CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
+
+// Private function that does all the work
+static CGPathPointAndNormal _CGPathGetPointAndNormalAtFraction(CGPath *path, float fraction)
 {
-    if( ! path)
-      return CGPointZero;
-    if (fraction < 0.0f) return CGPointMake( -INFINITY, -INFINITY);
-    if (fraction > 1.0f) return CGPointMake( INFINITY, INFINITY);
+    CGPathPointAndNormal result = {{0, 0}, {0, 0}};
+
+    if (!path) return result;
+    if (fraction < 0.0f) return result;
+    if (fraction > 1.0f) return result;
 
     // First pass: get total length
     float total_length = CGPathGetLength(path);
-    if (total_length == 0.0f) return CGPointZero;
+    if (total_length == 0.0f) return result;
 
     float target_distance = fraction * total_length;
 
@@ -121,8 +124,9 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
     float *sentinel = &f[n];
 
     CGPoint current_point = CGPointZero;
-    CGPoint subpath_start = CGPointZero;  // Track subpath start for close
+    CGPoint subpath_start = CGPointZero;
     float accumulated_length = 0.0f;
+    int current_winding = CGPathWindingCCW;  // Default to CCW (solid)
 
     while (f < sentinel) {
         int cmd = (int)*f++;
@@ -131,7 +135,9 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
         case CGPathMoveCommand:
             current_point.x = *f++;
             current_point.y = *f++;
-            subpath_start = current_point;  // Remember subpath start
+            subpath_start = current_point;
+            // Reset to default winding for new subpath
+            current_winding = CGPathWindingCCW;
             break;
 
         case CGPathLineCommand: {
@@ -144,10 +150,22 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
             float segment_length = sqrtf(dx*dx + dy*dy);
 
             if (accumulated_length + segment_length >= target_distance) {
-                // Target is in this segment
+                // Target is in this segment - calculate point and normal
                 float t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-                return CGPointMake(current_point.x + t * dx,
-                                  current_point.y + t * dy);
+                result.point = CGPointMake(current_point.x + t * dx,
+                                         current_point.y + t * dy);
+
+                // Calculate normal based on winding
+                if (segment_length > 0) {
+                    if (current_winding == CGPathWindingCCW) {
+                        // CCW = solid, normal points outward (90° clockwise)
+                        result.normal = (CGVector){dy / segment_length, -dx / segment_length};
+                    } else {
+                        // CW = hole, normal points inward to hole (90° counter-clockwise)
+                        result.normal = (CGVector){-dy / segment_length, dx / segment_length};
+                    }
+                }
+                return result;
             }
 
             accumulated_length += segment_length;
@@ -168,27 +186,30 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
 
             // Handle angle wrapping based on direction
             if (dir == CGPathWindingCW && angle_diff > 0) {
-                angle_diff -= 2 * M_PI_f;  // Go the long way for CW
+                angle_diff -= 2 * M_PI_f;
             } else if (dir == CGPathWindingCCW && angle_diff < 0) {
-                angle_diff += 2 * M_PI_f;  // Go the long way for CCW
+                angle_diff += 2 * M_PI_f;
             }
 
             float segment_length = radius * fabsf(angle_diff);
 
             if (accumulated_length + segment_length >= target_distance) {
-                // Target is in this arc
+                // Target is in this arc - calculate point and normal
                 float t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
                 float angle = a0 + t * angle_diff;
 
-                // Debug output
-#if 0
-                printf("ARC DEBUG: target=%.3f, accum=%.3f, seg_len=%.3f, t=%.3f\n",
-                       target_distance, accumulated_length, segment_length, t);
-                printf("  a0=%.3f, a1=%.3f, angle_diff=%.3f, dir=%.1f, final_angle=%.3f\n",
-                       a0, a1, angle_diff, dir, angle);
-#endif
-                return CGPointMake(center.x + radius * cosf(angle),
-                                  center.y + radius * sinf(angle));
+                result.point = CGPointMake(center.x + radius * cosf(angle),
+                                         center.y + radius * sinf(angle));
+
+                // For arcs, normal is always radial
+                if (current_winding == CGPathWindingCCW) {
+                    // CCW = solid, normal points outward from center
+                    result.normal = (CGVector){cosf(angle), sinf(angle)};
+                } else {
+                    // CW = hole, normal points inward to center
+                    result.normal = (CGVector){-cosf(angle), -sinf(angle)};
+                }
+                return result;
             }
 
             accumulated_length += segment_length;
@@ -207,14 +228,29 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
             float segment_length = _CGPathQuadLength(current_point, cp, end, 0);
 
             if (accumulated_length + segment_length >= target_distance) {
-                // Target is in this quad curve
+                // Target is in this quad curve - calculate point and normal
                 float segment_t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
 
-                // Parametric interpolation
                 float t = segment_t;
                 float u = 1.0f - t;
-                return CGPointMake(u*u*current_point.x + 2*u*t*cp.x + t*t*end.x,
-                                  u*u*current_point.y + 2*u*t*cp.y + t*t*end.y);
+                result.point = CGPointMake(u*u*current_point.x + 2*u*t*cp.x + t*t*end.x,
+                                         u*u*current_point.y + 2*u*t*cp.y + t*t*end.y);
+
+                // Tangent vector is derivative: 2(1-t)(cp-p0) + 2t(p2-cp)
+                float tx = 2*u*(cp.x - current_point.x) + 2*t*(end.x - cp.x);
+                float ty = 2*u*(cp.y - current_point.y) + 2*t*(end.y - cp.y);
+                float tangent_length = sqrtf(tx*tx + ty*ty);
+
+                if (tangent_length > 0) {
+                    if (current_winding == CGPathWindingCCW) {
+                        // CCW = solid, normal points outward (90° clockwise)
+                        result.normal = (CGVector){ty / tangent_length, -tx / tangent_length};
+                    } else {
+                        // CW = hole, normal points inward to hole (90° counter-clockwise)
+                        result.normal = (CGVector){-ty / tangent_length, tx / tangent_length};
+                    }
+                }
+                return result;
             }
 
             accumulated_length += segment_length;
@@ -234,18 +270,33 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
             float segment_length = _CGPathBezierLength(current_point, cp1, cp2, end, 0);
 
             if (accumulated_length + segment_length >= target_distance) {
-                // Target is in this bezier curve
+                // Target is in this bezier curve - calculate point and normal
                 float segment_t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
 
-                // Parametric interpolation
                 float t = segment_t;
                 float u = 1.0f - t;
                 float u2 = u * u;
                 float u3 = u2 * u;
                 float t2 = t * t;
                 float t3 = t2 * t;
-                return CGPointMake(u3*current_point.x + 3*u2*t*cp1.x + 3*u*t2*cp2.x + t3*end.x,
-                                  u3*current_point.y + 3*u2*t*cp1.y + 3*u*t2*cp2.y + t3*end.y);
+                result.point = CGPointMake(u3*current_point.x + 3*u2*t*cp1.x + 3*u*t2*cp2.x + t3*end.x,
+                                         u3*current_point.y + 3*u2*t*cp1.y + 3*u*t2*cp2.y + t3*end.y);
+
+                // Tangent vector is derivative: 3(1-t)²(cp1-p0) + 6(1-t)t(cp2-cp1) + 3t²(p3-cp2)
+                float tx = 3*u2*(cp1.x - current_point.x) + 6*u*t*(cp2.x - cp1.x) + 3*t2*(end.x - cp2.x);
+                float ty = 3*u2*(cp1.y - current_point.y) + 6*u*t*(cp2.y - cp1.y) + 3*t2*(end.y - cp2.y);
+                float tangent_length = sqrtf(tx*tx + ty*ty);
+
+                if (tangent_length > 0) {
+                    if (current_winding == CGPathWindingCCW) {
+                        // CCW = solid, normal points outward (90° clockwise)
+                        result.normal = (CGVector){ty / tangent_length, -tx / tangent_length};
+                    } else {
+                        // CW = hole, normal points inward to hole (90° counter-clockwise)
+                        result.normal = (CGVector){-ty / tangent_length, tx / tangent_length};
+                    }
+                }
+                return result;
             }
 
             accumulated_length += segment_length;
@@ -260,10 +311,22 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
             float segment_length = sqrtf(dx*dx + dy*dy);
 
             if (accumulated_length + segment_length >= target_distance) {
-                // Target is in this closing segment
+                // Target is in this closing segment - calculate point and normal
                 float t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-                return CGPointMake(current_point.x + t * dx,
-                                  current_point.y + t * dy);
+                result.point = CGPointMake(current_point.x + t * dx,
+                                         current_point.y + t * dy);
+
+                // Calculate normal based on winding
+                if (segment_length > 0) {
+                    if (current_winding == CGPathWindingCCW) {
+                        // CCW = solid, normal points outward (90° clockwise)
+                        result.normal = (CGVector){dy / segment_length, -dx / segment_length};
+                    } else {
+                        // CW = hole, normal points inward to hole (90° counter-clockwise)
+                        result.normal = (CGVector){-dy / segment_length, dx / segment_length};
+                    }
+                }
+                return result;
             }
 
             accumulated_length += segment_length;
@@ -272,11 +335,23 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
         }
 
         case CGPathWindingCommand:
-            (void)*f++;  // Just skip the winding value
+            current_winding = (int)*f++;  // Update current winding state
             break;
         }
     }
 
-    return current_point; // Return last point if we somehow didn't find it
+    result.point = current_point;
+    return result;
+}
+
+// Public functions
+CGPoint CGPathGetPointAtFraction(CGPath *path, float fraction)
+{
+    return _CGPathGetPointAndNormalAtFraction(path, fraction).point;
+}
+
+CGPathPointAndNormal CGPathGetPointAndNormalAtFraction(CGPath *path, float fraction)
+{
+    return _CGPathGetPointAndNormalAtFraction(path, fraction);
 }
 

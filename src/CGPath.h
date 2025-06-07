@@ -339,4 +339,12 @@ static inline void  CGPathAddArc( CGPathRef path,
 }
 
 
+typedef struct {
+    CGPoint point;
+    CGVector normal;  // Unit vector pointing outward
+} CGPathPointAndNormal;
+
+CGPoint              CGPathGetPointAtFraction(CGPath *path, float fraction);
+CGPathPointAndNormal CGPathGetPointAndNormalAtFraction(CGPath *path, float fraction);
+
 #endif

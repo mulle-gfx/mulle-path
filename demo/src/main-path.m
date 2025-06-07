@@ -351,14 +351,29 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
                                      "%td: %g -> %g",
                                      index, length, zoomedLength);;
 
-     // draw circle gliding along path
+     // draw circle gliding along path with hair
      fraction = ([context numberOfFrames] & 0xFF) / (float) 0xFF;
 
-     center = CGPathGetPointAtFraction( zoomedPath, fraction);
+     CGPathPointAndNormal pointAndNormal = CGPathGetPointAndNormalAtFraction( zoomedPath, fraction);
+     center = pointAndNormal.point;
+
+     // Draw the circle
      CGContextBeginPath( context);
      CGContextCircle( context, CACircleMakeWithCenterAndRadius( center, 7.0f));
      CGContextFillColor( context, CGColorMakeRed());
      CGContextFill( context);
+
+     // Draw the "hair" - a line pointing outward from the path
+     float hairLength = 30.0f;
+     CGPoint hairEnd = CGPointMake(center.x + pointAndNormal.normal.dx * hairLength,
+                                   center.y + pointAndNormal.normal.dy * hairLength);
+
+     CGContextBeginPath( context);
+     CGContextMoveTo( context, center);
+     CGContextLineTo( context, hairEnd);
+     CGContextStrokeColor( context, CGColorMakeBlue());
+     CGContextStrokeWidth( context, 2.0f);
+     CGContextStroke( context);
 
      CGPathDestroy( zoomedPath);
      CGPathDestroy( path);
