@@ -1,0 +1,215 @@
+#define _GNU_SOURCE
+
+#include <mulle-path/mulle-path.h>
+
+#include <math.h>
+
+
+void test_path_interpolation(void)
+{
+    CGPathRef path;
+    CGPoint point;
+    
+    printf("=== CGPath Interpolation Tests ===\n\n");
+    
+    // Test 1: Simple line from (0,0) to (6,8) 
+    printf("Test 1: Line from (0,0) to (6,8)\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddLineToPoint(path, CGPointMake(6.0f, 8.0f));
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.5f);
+    printf("t=0.5: Expected (3,4), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);
+    printf("t=1.0: Expected (6,8), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+    // Test 2: Square path 
+    printf("Test 2: Square path 4x4\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddLineToPoint(path, CGPointMake(4.0f, 0.0f));  // bottom: length 4
+    CGPathAddLineToPoint(path, CGPointMake(4.0f, 4.0f));  // right: length 4  
+    CGPathAddLineToPoint(path, CGPointMake(0.0f, 4.0f));  // top: length 4
+    CGPathCloseSubpath(path);                             // left: length 4, total=16
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.25f);  // 1/4 through = end of first side
+    printf("t=0.25: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.5f);   // halfway = end of second side
+    printf("t=0.5: Expected (4,4), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.75f);  // 3/4 through = end of third side
+    printf("t=0.75: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);
+    printf("t=1.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+   // Test 3: Quarter circle arc
+   printf("Test 3: Quarter circle arc (radius=4)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(4.0f, 0.0f));
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),
+                         4.0f,
+                         CARadiansToAngle(0.0f),     // start at 0° = (4,0)
+                         -0.25);                     // -π/2 = -90° = (0,-4) in screen coords
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.5f);   // halfway = -45°
+   printf("t=0.5: Expected (2.83,-2.83), Got (%.2f,%.2f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);   // end = -90°
+   printf("t=1.0: Expected (0,-4), Got (%.1f,%.1f)\n", point.x, point.y);
+
+    printf("\n");
+    CGPathDestroy(path);
+
+   // Test 4: Semicircle arc
+   printf("Test 4: Semicircle arc (radius=3)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(3.0f, 0.0f));
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),
+                         3.0f,
+                         CARadiansToAngle(0.0f),     // start at 0° = (3,0)
+                         -0.5);                      // -π = -180° = (-3,0) in screen coords
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (3,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.33f);  // 1/3 through ≈ -60°
+   printf("t=0.33: Expected (1.5,-2.6), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.5f);   // halfway = -90°
+   printf("t=0.5: Expected (0,-3), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.66f);  // 2/3 through ≈ -120°
+   printf("t=0.66: Expected (-1.4,-2.7), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);   // end = -180°
+   printf("t=1.0: Expected (-3,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+    // Test 5: Straight quadratic curve
+    printf("Test 5: Straight quadratic curve\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddQuadToPoint(path,
+                        CGPointMake(2.0f, 0.0f),     // control on line
+                        CGPointMake(4.0f, 0.0f));    // end point
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.5f);
+    printf("t=0.5: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);
+    printf("t=1.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+    // Test 6: Parabolic quadratic curve
+    printf("Test 6: Parabolic quadratic curve\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddQuadToPoint(path,
+                        CGPointMake(2.0f, 2.0f),     // control point above
+                        CGPointMake(4.0f, 0.0f));    // end point
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.5f);    // peak of parabola
+    printf("t=0.5: Expected (2,1), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);
+    printf("t=1.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+    // Test 7: Straight bezier curve
+    printf("Test 7: Straight bezier curve\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddCurveToPoint(path,
+                         CGPointMake(2.0f, 0.0f),     // control1 on line
+                         CGPointMake(4.0f, 0.0f),     // control2 on line
+                         CGPointMake(6.0f, 0.0f));    // end point
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.33f);
+    printf("t=0.33: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.66f);
+    printf("t=0.66: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);
+    printf("t=1.0: Expected (6,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    printf("\n");
+    CGPathDestroy(path);
+    
+    // Test 8: Mixed path
+    printf("Test 8: Mixed path (line + quad + arc)\n");
+    path = CGPathCreate(NULL);
+    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
+    CGPathAddLineToPoint(path, CGPointMake(2.0f, 0.0f));      // length ≈ 2
+    CGPathAddQuadToPoint(path,
+                         CGPointMake(3.0f, 1.0f),              // control
+                         CGPointMake(4.0f, 0.0f));             // quad curve
+    CGPathAddArcWithCenter(path,
+                          CGPointMake(4.0f, 1.0f),            // center
+                          1.0f,                                // radius = 1
+                          CARadiansToAngle(-M_PI/2),          // start at -π/2
+                          -0.25);                             // quarter circle
+    
+    point = CGPathGetPointAtFraction(path, 0.0f);
+    printf("t=0.0: Expected (0,0), Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.33f);   // should be partway through
+    printf("t=0.33: Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.5f);    // halfway through total
+    printf("t=0.5: Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 0.66f);   
+    printf("t=0.66: Got (%.1f,%.1f)\n", point.x, point.y);
+    
+    point = CGPathGetPointAtFraction(path, 1.0f);    // end of arc
+    printf("t=1.0: Expected (3,1), Got (%.1f,%.1f)\n", point.x, point.y);
+
+    printf("\n");
+    CGPathDestroy(path);
+    
+    printf("=== End Interpolation Tests ===\n");
+}
+
+// Add this to main():
+int main(int argc, char *argv[])
+{
+    test_path_interpolation();  // Add this line
+    return 0;
+}

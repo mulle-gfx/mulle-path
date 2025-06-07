@@ -1,0 +1,39 @@
+{
+   project =
+   {
+      description="🌀 mulle-path provides arbitrary vector paths";
+      domain="github";
+      language="c";
+      dialect="c";
+      name="mulle-path";
+      user="mulle-gfx";
+      repo="mulle-path";
+      homepage="https://github.com/mulle-gfx/mulle-path";
+      license="UNLICENSED";
+   };
+   dependencies =
+   (
+      {
+         description="🌋 Almagamated library of mulle-core + mulle-concurrent + mulle-c";
+         domain="github";
+         name="mulle-core";
+         repo="mulle-core";
+         url="https://github.com/mulle-core/mulle-core";
+         user="mulle-core";
+      },
+      {
+         domain="github";
+         name="mulle-geometry";
+         repo="mulle-geometry";
+         url="https://github.com/mulle-gfx/mulle-geometry";
+         user="mulle-gfx";
+      },
+      {
+         domain="github";
+         name="mulle-fparray";
+         repo="mulle-fparray";
+         url="https://github.com/mulle-gfx/mulle-fparray";
+         user="mulle-gfx";
+      }
+   );
+}

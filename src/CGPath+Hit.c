@@ -1,0 +1,658 @@
+//
+// Copyright (c) 2020 Nat!, Mulle kybernetiK
+//
+#include "CGPath.h"
+
+
+static float   _CGPathDistanceToLineSegment( CGPoint point, CGPoint start, CGPoint end, CGPoint *closest_point)
+{
+   float   dx;
+   float   dy;
+   float   length_sq;
+   float   t;
+
+   dx        = end.x - start.x;
+   dy        = end.y - start.y;
+   length_sq = dx * dx + dy * dy;
+
+   if( length_sq == 0.0f)
+   {
+      *closest_point = start;
+      dx = point.x - start.x;
+      dy = point.y - start.y;
+      return( sqrtf( dx * dx + dy * dy));
+   }
+
+   t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / length_sq;
+   t = fmaxf( 0.0f, fminf( 1.0f, t));
+
+   closest_point->x = start.x + t * dx;
+   closest_point->y = start.y + t * dy;
+
+   dx = point.x - closest_point->x;
+   dy = point.y - closest_point->y;
+
+   return( sqrtf( dx * dx + dy * dy));
+}
+
+
+static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius, float startAngle, float endAngle, float direction, CGPoint *closest_point)
+{
+   float   angle;
+   float   distance_to_center;
+   float   dx;
+   float   dy;
+   float   normalized_angle;
+   CGPoint point_on_arc;
+
+   dx                = point.x - center.x;
+   dy                = point.y - center.y;
+   distance_to_center = sqrtf( dx * dx + dy * dy);
+
+   // Get angle from center to point
+   angle = atan2f( dy, dx);
+
+   // Normalize angles to 0-2π range
+   while( startAngle < 0.0f)
+      startAngle += CA_2xPI;
+   while( endAngle < 0.0f)
+      endAngle += CA_2xPI;
+   while( angle < 0.0f)
+      angle += CA_2xPI;
+
+   normalized_angle = angle;
+
+   // Check if angle is within arc range
+   if( direction == CGWindingCW)
+   {
+      if( startAngle > endAngle)
+      {
+         if( normalized_angle >= startAngle || normalized_angle <= endAngle)
+         {
+            // Point angle is within arc, closest point is on circumference
+            closest_point->x = center.x + radius * cosf( normalized_angle);
+            closest_point->y = center.y + radius * sinf( normalized_angle);
+            return( fabsf( distance_to_center - radius));
+         }
+      }
+      else
+      {
+         if( normalized_angle >= startAngle && normalized_angle <= endAngle)
+         {
+            closest_point->x = center.x + radius * cosf( normalized_angle);
+            closest_point->y = center.y + radius * sinf( normalized_angle);
+            return( fabsf( distance_to_center - radius));
+         }
+      }
+   }
+   else // CCW
+   {
+      if( endAngle > startAngle)
+      {
+         if( normalized_angle >= startAngle && normalized_angle <= endAngle)
+         {
+            closest_point->x = center.x + radius * cosf( normalized_angle);
+            closest_point->y = center.y + radius * sinf( normalized_angle);
+            return( fabsf( distance_to_center - radius));
+         }
+      }
+      else
+      {
+         if( normalized_angle >= startAngle || normalized_angle <= endAngle)
+         {
+            closest_point->x = center.x + radius * cosf( normalized_angle);
+            closest_point->y = center.y + radius * sinf( normalized_angle);
+            return( fabsf( distance_to_center - radius));
+         }
+      }
+   }
+
+   // Point is outside arc range, check distance to endpoints
+   point_on_arc.x = center.x + radius * cosf( startAngle);
+   point_on_arc.y = center.y + radius * sinf( startAngle);
+   dx             = point.x - point_on_arc.x;
+   dy             = point.y - point_on_arc.y;
+   float dist_to_start = sqrtf( dx * dx + dy * dy);
+
+   CGPoint end_point;
+   end_point.x = center.x + radius * cosf( endAngle);
+   end_point.y = center.y + radius * sinf( endAngle);
+   dx          = point.x - end_point.x;
+   dy          = point.y - end_point.y;
+   float dist_to_end = sqrtf( dx * dx + dy * dy);
+
+   if( dist_to_start < dist_to_end)
+   {
+      *closest_point = point_on_arc;
+      return( dist_to_start);
+   }
+   else
+   {
+      *closest_point = end_point;
+      return( dist_to_end);
+   }
+}
+
+
+static float   _CGPathDistanceToBezier( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, CGPoint *closest_point)
+{
+   float   distance;
+   float   min_distance;
+   int     i;
+   CGPoint sample_point;
+   float   t;
+
+   min_distance   = INFINITY;
+   *closest_point = p0;
+
+   // Sample the curve at multiple points
+   for( i = 0; i <= 20; i++)
+   {
+      t = (float) i / 20.0f;
+
+      // Cubic Bezier formula: (1-t)³P₀ + 3(1-t)²tP₁ + 3(1-t)t²P₂ + t³P₃
+      float one_minus_t = 1.0f - t;
+      float one_minus_t_sq = one_minus_t * one_minus_t;
+      float one_minus_t_cu = one_minus_t_sq * one_minus_t;
+      float t_sq = t * t;
+      float t_cu = t_sq * t;
+
+      sample_point.x = one_minus_t_cu * p0.x +
+                       3.0f * one_minus_t_sq * t * p1.x +
+                       3.0f * one_minus_t * t_sq * p2.x +
+                       t_cu * p3.x;
+
+      sample_point.y = one_minus_t_cu * p0.y +
+                       3.0f * one_minus_t_sq * t * p1.y +
+                       3.0f * one_minus_t * t_sq * p2.y +
+                       t_cu * p3.y;
+
+      float dx = point.x - sample_point.x;
+      float dy = point.y - sample_point.y;
+      distance = sqrtf( dx * dx + dy * dy);
+
+      if( distance < min_distance)
+      {
+         min_distance   = distance;
+         *closest_point = sample_point;
+      }
+   }
+
+   return( min_distance);
+}
+
+
+static float   _CGPathDistanceToQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint *closest_point)
+{
+   float   distance;
+   float   min_distance;
+   int     i;
+   CGPoint sample_point;
+   float   t;
+
+   min_distance   = INFINITY;
+   *closest_point = p0;
+
+   // Sample the curve at multiple points
+   for( i = 0; i <= 15; i++)
+   {
+      t = (float) i / 15.0f;
+
+      // Quadratic Bezier formula: (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
+      float one_minus_t = 1.0f - t;
+      float one_minus_t_sq = one_minus_t * one_minus_t;
+      float t_sq = t * t;
+
+      sample_point.x = one_minus_t_sq * p0.x +
+                       2.0f * one_minus_t * t * p1.x +
+                       t_sq * p2.x;
+
+      sample_point.y = one_minus_t_sq * p0.y +
+                       2.0f * one_minus_t * t * p1.y +
+                       t_sq * p2.y;
+
+      float dx = point.x - sample_point.x;
+      float dy = point.y - sample_point.y;
+      distance = sqrtf( dx * dx + dy * dy);
+
+      if( distance < min_distance)
+      {
+         min_distance   = distance;
+         *closest_point = sample_point;
+      }
+   }
+
+   return( min_distance);
+}
+
+
+CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiusFuzz)
+{
+   CGPoint      candidate_point;
+   CGPoint      closest_point;
+   CGPoint      current_point;
+   float        distance;
+   float       *f;
+   float        min_distance;
+   unsigned int n;
+   CGPoint      previous_point;
+   float       *sentinel;
+   CGPoint      subpath_start;
+
+   if( ! path)
+      return( CGPointNull);
+
+   closest_point  = CGPointMake( 0.0f, 0.0f);
+   current_point  = CGPointMake( 0.0f, 0.0f);
+   min_distance   = INFINITY;
+   n              = _mulle_floatarray_get_count( &path->_floats);
+   f              = _mulle_floatarray_get_floats( &path->_floats);
+   previous_point = CGPointMake( 0.0f, 0.0f);
+   sentinel       = &f[n];
+   subpath_start  = CGPointMake( 0.0f, 0.0f);
+
+   while( f < sentinel)
+   {
+      switch( (int) *f++)
+      {
+      case CGPathMoveCommand:
+         current_point.x = *f++;
+         current_point.y = *f++;
+         previous_point  = current_point;
+         subpath_start   = current_point;
+         break;
+
+      case CGPathLineCommand:
+         previous_point = current_point;
+         current_point.x = *f++;
+         current_point.y = *f++;
+
+         distance = _CGPathDistanceToLineSegment( point, previous_point, current_point, &candidate_point);
+         if( distance < min_distance)
+         {
+            min_distance  = distance;
+            closest_point = candidate_point;
+         }
+         break;
+
+      case CGPathBezierCommand:
+      {
+         CGPoint   cp1;
+         CGPoint   cp2;
+         CGPoint   end_point;
+
+         previous_point = current_point;
+         cp1.x = *f++;
+         cp1.y = *f++;
+         cp2.x = *f++;
+         cp2.y = *f++;
+         end_point.x = *f++;
+         end_point.y = *f++;
+
+         distance = _CGPathDistanceToBezier( point, previous_point, cp1, cp2, end_point, &candidate_point);
+         if( distance < min_distance)
+         {
+            min_distance  = distance;
+            closest_point = candidate_point;
+         }
+
+         current_point = end_point;
+         break;
+      }
+
+      case CGPathQuadCommand:
+      {
+         CGPoint   cp;
+         CGPoint   end_point;
+
+         previous_point = current_point;
+         cp.x = *f++;
+         cp.y = *f++;
+         end_point.x = *f++;
+         end_point.y = *f++;
+
+         distance = _CGPathDistanceToQuad( point, previous_point, cp, end_point, &candidate_point);
+         if( distance < min_distance)
+         {
+            min_distance  = distance;
+            closest_point = candidate_point;
+         }
+
+         current_point = end_point;
+         break;
+      }
+
+      case CGPathArcCommand:
+      {
+         float     a0;
+         float     a1;
+         CGPoint   center;
+         float     dir;
+         float     radius;
+
+         center.x = *f++;
+         center.y = *f++;
+         radius   = *f++;
+         a0       = *f++;
+         a1       = *f++;
+         dir      = *f++;
+
+         distance = _CGPathDistanceToArc( point, center, radius, a0, a1, dir, &candidate_point);
+         if( distance < min_distance)
+         {
+            min_distance  = distance;
+            closest_point = candidate_point;
+         }
+
+         // Update current point to end of arc
+         current_point.x = center.x + radius * cosf( a1);
+         current_point.y = center.y + radius * sinf( a1);
+         break;
+      }
+
+      case CGPathWindingCommand:
+         (void) *f++;
+         break;
+
+      case CGPathCloseSubpathCommand:
+         distance = _CGPathDistanceToLineSegment( point, current_point, subpath_start, &candidate_point);
+         if( distance < min_distance)
+         {
+            min_distance  = distance;
+            closest_point = candidate_point;
+         }
+         current_point = subpath_start;
+         break;
+      }
+   }
+
+   if( min_distance <= radiusFuzz)
+      return( closest_point);
+   else
+      return( CGPointNull);
+}
+
+
+static int   _CGPathWindingNumberForLineSegment( CGPoint point, CGPoint start, CGPoint end)
+{
+   float   cross_x;
+
+   // Check if segment crosses horizontal ray from point to the right
+   if( start.y <= point.y)
+   {
+      if( end.y > point.y)  // Upward crossing
+      {
+         // Calculate x-coordinate where segment crosses the ray
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x)
+            return( 1);  // Left to right crossing
+      }
+   }
+   else
+   {
+      if( end.y <= point.y)  // Downward crossing
+      {
+         // Calculate x-coordinate where segment crosses the ray
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x)
+            return( -1);  // Right to left crossing
+      }
+   }
+
+   return( 0);  // No crossing
+}
+
+
+static int   _CGPathWindingNumberForBezier( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3)
+{
+   CGPoint   current_point;
+   int       i;
+   CGPoint   next_point;
+   float     one_minus_t;
+   float     one_minus_t_cu;
+   float     one_minus_t_sq;
+   float     t;
+   float     t_cu;
+   float     t_sq;
+   int       winding;
+
+   winding      = 0;
+   current_point = p0;
+
+   // Sample the curve and accumulate crossings
+   for( i = 1; i <= 20; i++)
+   {
+      t = (float) i / 20.0f;
+
+      // Cubic Bezier formula
+      one_minus_t    = 1.0f - t;
+      one_minus_t_sq = one_minus_t * one_minus_t;
+      one_minus_t_cu = one_minus_t_sq * one_minus_t;
+      t_sq           = t * t;
+      t_cu           = t_sq * t;
+
+      next_point.x = one_minus_t_cu * p0.x +
+                     3.0f * one_minus_t_sq * t * p1.x +
+                     3.0f * one_minus_t * t_sq * p2.x +
+                     t_cu * p3.x;
+
+      next_point.y = one_minus_t_cu * p0.y +
+                     3.0f * one_minus_t_sq * t * p1.y +
+                     3.0f * one_minus_t * t_sq * p2.y +
+                     t_cu * p3.y;
+
+      winding     += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      current_point = next_point;
+   }
+
+   return( winding);
+}
+
+
+static int   _CGPathWindingNumberForQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2)
+{
+   CGPoint   current_point;
+   int       i;
+   CGPoint   next_point;
+   float     one_minus_t;
+   float     one_minus_t_sq;
+   float     t;
+   float     t_sq;
+   int       winding;
+
+   winding       = 0;
+   current_point = p0;
+
+   // Sample the curve and accumulate crossings
+   for( i = 1; i <= 15; i++)
+   {
+      t = (float) i / 15.0f;
+
+      // Quadratic Bezier formula
+      one_minus_t    = 1.0f - t;
+      one_minus_t_sq = one_minus_t * one_minus_t;
+      t_sq           = t * t;
+
+      next_point.x = one_minus_t_sq * p0.x +
+                     2.0f * one_minus_t * t * p1.x +
+                     t_sq * p2.x;
+
+      next_point.y = one_minus_t_sq * p0.y +
+                     2.0f * one_minus_t * t * p1.y +
+                     t_sq * p2.y;
+
+      winding      += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      current_point = next_point;
+   }
+
+   return( winding);
+}
+
+
+static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float radius, float startAngle, float endAngle, float direction)
+{
+   float     angle;
+   float     angle_step;
+   CGPoint   current_point;
+   int       i;
+   CGPoint   next_point;
+   int       steps;
+   int       winding;
+
+   winding = 0;
+   steps   = 20;
+
+   // Normalize angle direction
+   if( direction == CGWindingCW)
+   {
+      if( endAngle > startAngle)
+         endAngle -= CA_2xPI;
+      angle_step = (endAngle - startAngle) / (float) steps;
+   }
+   else // CGWindingCCW
+   {
+      if( endAngle < startAngle)
+         endAngle += CA_2xPI;
+      angle_step = (endAngle - startAngle) / (float) steps;
+   }
+
+   current_point.x = center.x + radius * cosf( startAngle);
+   current_point.y = center.y + radius * sinf( startAngle);
+
+   for( i = 1; i <= steps; i++)
+   {
+      angle = startAngle + (float) i * angle_step;
+
+      next_point.x = center.x + radius * cosf( angle);
+      next_point.y = center.y + radius * sinf( angle);
+
+      winding      += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      current_point = next_point;
+   }
+
+   return( winding);
+}
+
+//
+// Hey, I've also stumbled across this today.
+// From my testing, it seems that nanovg actually uses the non-zero fill rule:
+//
+// https://github.com/memononen/nanovg/issues/598
+//
+int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
+{
+   int            closed;
+   CGPoint        current_point;
+   float          *f;
+   unsigned int   n;
+   CGPoint        previous_point;
+   float          *sentinel;
+   CGPoint        subpath_start;
+   int            subpath_winding;
+   int            total_winding;
+
+   if( ! path)
+      return( 0);
+
+   closed          = 0;
+   current_point   = CGPointMake( 0.0f, 0.0f);
+   n               = _mulle_floatarray_get_count( &path->_floats);
+   f               = _mulle_floatarray_get_floats( &path->_floats);
+   previous_point  = CGPointMake( 0.0f, 0.0f);
+   sentinel        = &f[n];
+   subpath_start   = CGPointMake( 0.0f, 0.0f);
+   subpath_winding = 0;
+   total_winding   = 0;
+
+   while( f < sentinel)
+   {
+      switch( (int) *f++)
+      {
+      case CGPathMoveCommand:
+         // Start new subpath - reset everything
+         closed          = 0;
+         subpath_winding = 0;
+         current_point.x = *f++;
+         current_point.y = *f++;
+         previous_point  = current_point;
+         subpath_start   = current_point;
+         break;
+
+      case CGPathLineCommand:
+         previous_point = current_point;
+         current_point.x = *f++;
+         current_point.y = *f++;
+
+         // Accumulate in subpath_winding instead of total_winding
+         subpath_winding += _CGPathWindingNumberForLineSegment( point, previous_point, current_point);
+         break;
+
+      case CGPathBezierCommand:
+      {
+         CGPoint   cp1, cp2, end_point;
+
+         previous_point = current_point;
+         cp1.x = *f++; cp1.y = *f++;
+         cp2.x = *f++; cp2.y = *f++;
+         end_point.x = *f++; end_point.y = *f++;
+
+         // Accumulate in subpath_winding
+         subpath_winding += _CGPathWindingNumberForBezier( point, previous_point, cp1, cp2, end_point);
+         current_point = end_point;
+         break;
+      }
+
+      case CGPathQuadCommand:
+      {
+         CGPoint   cp, end_point;
+
+         previous_point = current_point;
+         cp.x = *f++; cp.y = *f++;
+         end_point.x = *f++; end_point.y = *f++;
+
+         // Accumulate in subpath_winding
+         subpath_winding += _CGPathWindingNumberForQuad( point, previous_point, cp, end_point);
+         current_point = end_point;
+         break;
+      }
+
+      case CGPathArcCommand:
+      {
+         float     a0, a1, dir, radius;
+         CGPoint   center;
+
+         center.x = *f++; center.y = *f++;
+         radius = *f++; a0 = *f++; a1 = *f++; dir = *f++;
+
+         // Accumulate in subpath_winding
+         subpath_winding += _CGPathWindingNumberForArc( point, center, radius, a0, a1, dir);
+
+         current_point.x = center.x + radius * cosf( a1);
+         current_point.y = center.y + radius * sinf( a1);
+         break;
+      }
+
+      case CGPathWindingCommand:
+         (void) *f++;  // Skip winding command value
+         break;
+
+      case CGPathCloseSubpathCommand:
+         // Close the current subpath
+         if( ! closed)
+         {
+            // Add closing line to subpath winding
+            subpath_winding += _CGPathWindingNumberForLineSegment( point, current_point, subpath_start);
+
+            // Only now add subpath winding to total (subpath is explicitly closed)
+            total_winding += subpath_winding;
+
+            current_point = subpath_start;
+            closed = 1;
+         }
+         break;
+      }
+   }
+
+   // Apply winding rule (non-zero for NanoVG compatibility)
+   return( total_winding != 0);
+}

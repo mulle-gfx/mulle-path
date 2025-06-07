@@ -1,0 +1,18 @@
+{
+   "name" : "mulle-path",
+   "version" : "0.0.1",
+   "description" : "🌈 mulle-path supports #45CB33FF and 'goldenrod'",
+   "keywords" : [],
+   "license" : "BSD-3-LICENSE",
+   "repo" : "mulle-gfx/mulle-path",
+   "src" : [
+      "src/CGHexColor.h",
+      "src/CGHexColorConstants.h",
+      "src/CGHexColorNames.c",
+      "src/CGHexColorNames.h",
+      "src/mulle-path.h"
+   ],
+   "dependencies" : {
+      "mulle-core/mulle-core": "*"
+   }
+}

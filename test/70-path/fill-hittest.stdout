@@ -1,0 +1,80 @@
+CGPath Fill Hit Test
+====================
+
+=== CGPath Fill Hit Test - Basic Shapes ===
+
+Test 1: Square fill test
+Point (5,5) inside square: Expected YES, Got: YES
+Point (15,5) outside square: Expected NO, Got: NO
+Point (0,5) on edge: Expected NO, Got: YES
+Point (0,0) at corner: Expected NO, Got: YES
+
+Test 2: Triangle fill test
+Point (5,3) inside triangle: Expected YES, Got: YES
+Point (1,8) outside triangle: Expected NO, Got: NO
+
+Test 3: Circle fill test
+Point (0,0) at center: Expected YES, Got: YES
+Point (6,0) outside circle: Expected NO, Got: NO
+
+=== CGPath Fill Hit Test - Winding Rules ===
+
+Test 1: Clockwise winding
+CW square, point inside: Expected YES, Got: YES
+Test 2: Counter-clockwise winding
+CCW square, point inside: Expected YES, Got: YES
+
+=== CGPath Fill Hit Test - Complex Shapes ===
+
+Test 1: Square with square hole
+Point (2,2) in outer area: Expected YES, Got: YES
+Point (10,10) in hole: Expected NO, Got: NO
+Point (25,10) outside: Expected NO, Got: NO
+
+Test 2: L-shaped path
+Point (2,7) in vertical part: Expected YES, Got: YES
+Point (7,2) in horizontal part: Expected YES, Got: YES
+Point (7,7) in concave area: Expected NO, Got: NO
+
+=== CGPath Fill Hit Test - Curves ===
+
+Test 1: Path with quadratic curve
+Point (3,5) inside curved shape: Expected YES, Got: YES
+Point (12,5) near curve: Expected YES, Got: YES
+
+Test 2: Path with cubic bezier
+Point (5,5) inside bezier shape: Expected YES, Got: YES
+
+=== CGPath Fill Hit Test - Edge Cases ===
+
+Test 1: Empty path
+
+Test 2: NULL path
+NULL path test: Expected NO, Got: NO
+
+Test 3: Unclosed path
+Unclosed path test: Expected NO, Got: NO
+
+Test 4: Path with only move command
+Move-only path test: Expected NO, Got: NO
+
+Test 5: Degenerate triangle (all points collinear)
+Point on degenerate triangle: Expected NO, Got: NO
+Point near degenerate triangle: Expected NO, Got: NO
+
+Test 6: Self-intersecting path (figure-8 like)
+Point at self-intersection: Got: YES
+Point in triangular area: Got: NO
+
+=== CGPath Fill Hit Test - Multiple Subpaths ===
+
+Test 1: Two separate closed squares
+Point in first square: Expected YES, Got: YES
+Point in second square: Expected YES, Got: YES
+Point between squares: Expected NO, Got: NO
+
+Test 2: Mixed closed and unclosed subpaths
+Point in closed square: Expected YES, Got: YES
+Point in unclosed triangle: Expected NO, Got: NO
+
+CGPath Fill Hit Test Complete

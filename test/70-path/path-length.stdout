@@ -1,0 +1,54 @@
+=== CGPath Length Tests ===
+
+Test 1: Line from (0,0) to (3,4)
+Expected: 5.0, Got: 5.00
+
+Test 2: Square 4x4
+Expected: 16.0, Got: 16.00
+
+Test 3: Right triangle (3-4-5)
+Expected: 12.0, Got: 12.00
+
+Test 4: Multi-segment path
+Expected: 5.0, Got: 5.00
+
+Test 5: Empty path
+Expected: 0.0, Got: 0.00
+
+Test 6: Just a move command
+Expected: 0.0, Got: 0.00
+
+Test 7: Unit diagonal
+Expected: 1.414, Got: 1.414
+
+Test 8: Multiple subpaths
+Expected: 7.0, Got: 7.00
+
+=== End Tests ===
+=== CGPath Curve Length Tests ===
+
+Test 1: Quarter circle arc (radius=4)
+Expected: 6.283, Got: 6.283
+
+Test 2: Semicircle arc (radius=3)
+Expected: 9.425, Got: 9.425
+
+Test 3: Full circle (radius=2)
+Expected: 12.566, Got: 12.566
+
+Test 4: Straight quadratic curve
+Expected: 4.0, Got: 4.000
+
+Test 5: Parabolic quadratic curve
+Expected: >4.0, Got: 4.650
+
+Test 6: Straight bezier curve
+Expected: 6.0, Got: 6.000
+
+Test 7: S-curve bezier
+Expected: >4.0, Got: 4.792
+
+Test 8: Mixed path (line + quad + arc)
+Expected: >4.5, Got: 5.896
+
+=== End Curve Tests ===

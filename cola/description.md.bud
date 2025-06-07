@@ -1,0 +1,7 @@
+This library defines `CGPath`. A CGPath is a collection of various
+line drawing commands like straight, bezier, quad and arc, that is
+used for drawing and filling arbitrary shapes.
+
+The library contains support for hit testing on stroked and filled
+paths as well as support for animation along a CGPath.
+

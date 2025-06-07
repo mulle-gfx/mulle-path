@@ -1,0 +1,4 @@
+m;none;no-all-load,no-build,no-cmake-inherit,no-delete,no-dependency,no-fs,no-import,no-share,no-update;8589C101-0AD9-4E89-BE1D-1E601E7B9599;;;;;include=math.h
+mulle-core;${MULLE__CORE_NODETYPE:-git};no-all-load,no-cmake-loader,no-cmake-searchpath,no-import,no-singlephase;82A4A413-2858-46D6-85A5-945F71CD86E4;${MULLE__CORE_URL:-https://github.com/mulle-core/mulle-core.git};${MULLE__CORE_BRANCH};${MULLE__CORE_TAG};;
+mulle-geometry;${MULLE__GEOMETRY_NODETYPE:-git};no-all-load,no-cmake-loader,no-cmake-searchpath,no-import,no-singlephase;5B1DD7E0-9F55-4588-A119-7160304B33E8;${MULLE__GEOMETRY_URL:-https://github.com/mulle-gfx/mulle-geometry.git};${MULLE__GEOMETRY_BRANCH};${MULLE__GEOMETRY_TAG};;
+mulle-fparray;${MULLE__FPARRAY_NODETYPE:-git};no-all-load,no-cmake-loader,no-cmake-searchpath,no-import,no-singlephase;5DE58EDF-486D-4F28-81F4-E2366DEE617F;${MULLE__FPARRAY_URL:-https://github.com/mulle-gfx/mulle-fparray.git};${MULLE__FPARRAY_BRANCH};${MULLE__FPARRAY_TAG};;

@@ -1,0 +1,68 @@
+=== CGPath Interpolation Tests ===
+
+Test 1: Line from (0,0) to (6,8)
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.5: Expected (3,4), Got (3.0,4.0)
+t=1.0: Expected (6,8), Got (6.0,8.0)
+
+Test 2: Square path 4x4
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.25: Expected (4,0), Got (4.0,0.0)
+t=0.5: Expected (4,4), Got (4.0,4.0)
+t=0.75: Expected (0,4), Got (0.0,4.0)
+t=1.0: Expected (0,0), Got (0.0,0.0)
+
+Test 3: Quarter circle arc (radius=4)
+ARC DEBUG: target=0.000, accum=0.000, seg_len=6.283, t=0.000
+  a0=0.000, a1=-1.571, angle_diff=-1.571, dir=2.0, final_angle=0.000
+t=0.0: Expected (4,0), Got (4.0,0.0)
+ARC DEBUG: target=3.142, accum=0.000, seg_len=6.283, t=0.500
+  a0=0.000, a1=-1.571, angle_diff=-1.571, dir=2.0, final_angle=-0.785
+t=0.5: Expected (2.83,-2.83), Got (2.83,-2.83)
+ARC DEBUG: target=6.283, accum=0.000, seg_len=6.283, t=1.000
+  a0=0.000, a1=-1.571, angle_diff=-1.571, dir=2.0, final_angle=-1.571
+t=1.0: Expected (0,-4), Got (-0.0,-4.0)
+
+Test 4: Semicircle arc (radius=3)
+ARC DEBUG: target=0.000, accum=0.000, seg_len=9.425, t=0.000
+  a0=0.000, a1=-3.142, angle_diff=-3.142, dir=2.0, final_angle=0.000
+t=0.0: Expected (3,0), Got (3.0,0.0)
+ARC DEBUG: target=3.110, accum=0.000, seg_len=9.425, t=0.330
+  a0=0.000, a1=-3.142, angle_diff=-3.142, dir=2.0, final_angle=-1.037
+t=0.33: Expected (1.5,-2.6), Got (1.5,-2.6)
+ARC DEBUG: target=4.712, accum=0.000, seg_len=9.425, t=0.500
+  a0=0.000, a1=-3.142, angle_diff=-3.142, dir=2.0, final_angle=-1.571
+t=0.5: Expected (0,-3), Got (-0.0,-3.0)
+ARC DEBUG: target=6.220, accum=0.000, seg_len=9.425, t=0.660
+  a0=0.000, a1=-3.142, angle_diff=-3.142, dir=2.0, final_angle=-2.073
+t=0.66: Expected (-1.4,-2.7), Got (-1.4,-2.6)
+ARC DEBUG: target=9.425, accum=0.000, seg_len=9.425, t=1.000
+  a0=0.000, a1=-3.142, angle_diff=-3.142, dir=2.0, final_angle=-3.142
+t=1.0: Expected (-3,0), Got (-3.0,0.0)
+
+Test 5: Straight quadratic curve
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.5: Expected (2,0), Got (2.0,0.0)
+t=1.0: Expected (4,0), Got (4.0,0.0)
+
+Test 6: Parabolic quadratic curve
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.5: Expected (2,1), Got (2.0,1.0)
+t=1.0: Expected (4,0), Got (4.0,0.0)
+
+Test 7: Straight bezier curve
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.33: Expected (2,0), Got (2.0,0.0)
+t=0.66: Expected (4,0), Got (4.0,0.0)
+t=1.0: Expected (6,0), Got (6.0,0.0)
+
+Test 8: Mixed path (line + quad + arc)
+t=0.0: Expected (0,0), Got (0.0,0.0)
+t=0.33: Got (1.9,0.0)
+t=0.5: Got (2.8,0.5)
+t=0.66: Got (3.6,0.3)
+ARC DEBUG: target=5.896, accum=4.325, seg_len=1.571, t=1.000
+  a0=4.712, a1=3.142, angle_diff=-1.571, dir=2.0, final_angle=3.142
+t=1.0: Expected (3,1), Got (3.0,1.0)
+
+=== End Interpolation Tests ===

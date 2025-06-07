@@ -1,0 +1,65 @@
+CGPath Stroke Hit Test
+======================
+
+=== CGPath Stroke Hit Test - Lines ===
+
+Test 1: Horizontal line hit test
+Point (5,0) on line: Expected hit at (5,0), Got: (5.00,0.00)
+Point (5,0.5) near line: Expected hit at (5,0), Got: (5.00,0.00)
+Point (5,2) far from line: Expected no hit, Got: no hit
+
+Test 2: Diagonal line hit test
+Point (5,5) on diagonal: Expected hit at (5,5), Got: (5.00,5.00)
+Point (5,6) near diagonal: Expected hit, Got: (5.50,5.50)
+
+Test 3: Multi-segment path
+Point (2.5,0) on first segment: Expected hit, Got: (2.50,0.00)
+Point (5,0) on corner: Expected hit, Got: (5.00,0.00)
+Point (2.5,2.5) inside square: Expected no hit, Got: no hit
+
+=== CGPath Stroke Hit Test - Curves ===
+
+Test 1: Quadratic curve
+Point (1,1) near curve start: Expected hit, Got: (0.67,1.24)
+Point (9,1) near curve end: Expected hit, Got: (9.33,1.24)
+
+Test 2: Cubic Bezier curve
+Point (5,4) near curve middle: Expected hit, Got: (5.00,4.50)
+
+Test 3: Arc
+Point (3.54,3.54) on arc: Expected hit, Got: (3.54,3.54)
+Point (2,2) inside arc: Expected no hit, Got: no hit
+
+=== CGPath Stroke Hit Test - Edge Cases ===
+
+Test 1: Empty path
+Empty path test: Expected no hit, Got: no hit
+
+Test 2: NULL path
+NULL path test: Expected no hit, Got: no hit
+
+Test 3: Path with only move command
+Move-only path test: Expected no hit, Got: no hit
+
+Test 4: Zero-length line
+Zero-length line at (5,5): Expected hit, Got: (5.00,5.00)
+
+Test 5: Very small fuzz radius
+Small fuzz test: Expected no hit, Got: no hit
+
+Test 6: Multiple subpaths
+Point near first subpath: Expected hit, Got: (2.50,0.00)
+Point near second subpath: Expected hit, Got: (12.50,10.00)
+Point between subpaths: Expected no hit, Got: no hit
+
+=== CGPath Stroke Hit Test - Precision ===
+
+Test 1: Line endpoint precision
+Point (0,0) at start: Expected hit at (0,0), Got: (0.00,0.00)
+Point (10,0) at end: Expected hit at (10,0), Got: (10.00,0.00)
+
+Test 2: Fuzz radius variations
+Point (5,1.5) with fuzz 1.0: Expected no hit, Got: no hit
+Point (5,1.5) with fuzz 2.0: Expected hit at (5,0), Got: (5.00,0.00)
+
+CGPath Stroke Hit Test Complete
