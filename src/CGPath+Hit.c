@@ -63,7 +63,7 @@ static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius
    normalized_angle = angle;
 
    // Check if angle is within arc range
-   if( direction == CGWindingCW)
+   if( direction == CGPathWindingCW)
    {
       if( startAngle > endAngle)
       {
@@ -503,13 +503,13 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
    steps   = 20;
 
    // Normalize angle direction
-   if( direction == CGWindingCW)
+   if( direction == CGPathWindingCW)
    {
       if( endAngle > startAngle)
          endAngle -= CA_2xPI;
       angle_step = (endAngle - startAngle) / (float) steps;
    }
-   else // CGWindingCCW
+   else // CGPathWindingCCW
    {
       if( endAngle < startAngle)
          endAngle += CA_2xPI;

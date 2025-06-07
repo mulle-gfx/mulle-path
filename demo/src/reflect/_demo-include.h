@@ -15,23 +15,23 @@
 #define _demo_include_h__
 
 // To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove mulle-c11`
-// (Use 6D0D4616-5063-41DC-A9D0-49BBD9A0A038 instead of mulle-c11, if there are duplicate entries)
+//   `mulle-sde dependency remove mulle-testallocator`
+// (Use ACF4BBD3-9329-4EC9-AE29-8AF164144BB0 instead of mulle-testallocator, if there are duplicate entries)
 //
 // You can tweak the following #include with these commands:
-//    remove #include: `mulle-sde dependency mark mulle-c11 no-header`
-//    rename              : `mulle-sde dependency|library set mulle-c11 include whatever.h`
-//    reorder             : `mulle-sde dependency move mulle-c11 <up|down>`
-//    toggle #include: `mulle-sde dependency mark mulle-c11 [no-]import`
-//    toggle public       : `mulle-sde dependency mark mulle-c11 [no-]public`
-//    toggle optional     : `mulle-sde dependency mark mulle-c11 [no-]require`
-//    remove for platform : `mulle-sde dependency mark mulle-c11 no-platform-<uname>`
+//    remove #include: `mulle-sde dependency mark mulle-testallocator no-header`
+//    rename              : `mulle-sde dependency|library set mulle-testallocator include whatever.h`
+//    reorder             : `mulle-sde dependency move mulle-testallocator <up|down>`
+//    toggle #include: `mulle-sde dependency mark mulle-testallocator [no-]import`
+//    toggle public       : `mulle-sde dependency mark mulle-testallocator [no-]public`
+//    toggle optional     : `mulle-sde dependency mark mulle-testallocator [no-]require`
+//    remove for platform : `mulle-sde dependency mark mulle-testallocator no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
-#include <mulle-c11/mulle-c11.h>   // mulle-c11
+#include <mulle-testallocator/mulle-testallocator.h>   // mulle-testallocator
 
 // To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove m`
-// (Use 371D6F9D-C132-493E-AF7E-786444D973B7 instead of m, if there are duplicate entries)
+// (Use 94735CF4-8430-411F-B7E9-55B78853B1DB instead of m, if there are duplicate entries)
 //
 // You can tweak the following #include with these commands:
 //    remove #include: `mulle-sde dependency mark m no-header`
@@ -43,20 +43,5 @@
 //    remove for platform : `mulle-sde dependency mark m no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
 #include <math.h>   // m
-
-// To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove mulle-core`
-// (Use 61B5526C-79E6-412A-90D0-7C6E9B4CA8A0 instead of mulle-core, if there are duplicate entries)
-//
-// You can tweak the following #include with these commands:
-//    remove #include: `mulle-sde dependency mark mulle-core no-header`
-//    rename              : `mulle-sde dependency|library set mulle-core include whatever.h`
-//    reorder             : `mulle-sde dependency move mulle-core <up|down>`
-//    toggle #include: `mulle-sde dependency mark mulle-core [no-]import`
-//    toggle public       : `mulle-sde dependency mark mulle-core [no-]public`
-//    toggle optional     : `mulle-sde dependency mark mulle-core [no-]require`
-//    remove for platform : `mulle-sde dependency mark mulle-core no-platform-<uname>`
-//        (use `mulle-sourcetree-to-c --unames` to list known values)
-#include <mulle-core/mulle-core.h>   // mulle-core
 
 #endif

@@ -286,7 +286,7 @@ CGRect   CGPathComputeCoarseBounds( CGPathRef path)
           a0      = *f++;
           a1      = *f++;
           dir     = *f++;
-          if( dir == (float) CGWindingCCW)
+          if( dir == (float) CGPathWindingCCW)
           {
              tmp = a0;
              a0  = a1;

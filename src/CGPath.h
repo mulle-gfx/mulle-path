@@ -12,10 +12,10 @@
 
 // values are nanovg compatible
 
-enum CGWinding
+enum CGPathWinding
 {
-   CGWindingCCW = 1,            // Winding for solid shapes
-   CGWindingCW  = 2             // Winding for holes
+   CGPathWindingCCW = 1,            // Winding for solid shapes
+   CGPathWindingCW  = 2             // Winding for holes
 };
 
 
@@ -224,7 +224,7 @@ static inline void  CGPathAddArcWithCenter( CGPathRef path,
    _mulle_floatarray_add_guaranteed( &path->_floats, radius);
    _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0));
    _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0) + CARotationToRadians( r0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) (r0 < 0.0 ? CGWindingCW : CGWindingCCW));
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) (r0 < 0.0 ? CGPathWindingCW : CGPathWindingCCW));
 }
 
 
@@ -235,7 +235,7 @@ static inline void  CGPathAddWinding( CGPathRef path, int value)
    if( ! path)
       return;
 
-   assert( value == CGWindingCCW || value == CGWindingCW);
+   assert( value == CGPathWindingCCW || value == CGPathWindingCW);
    v = (float) value;
    _mulle_floatarray_guarantee( &path->_floats, 2);
    _mulle_floatarray_add_guaranteed( &path->_floats, CGPathWindingCommand);
@@ -319,14 +319,14 @@ static inline void  CGPathAddArc( CGPathRef path,
                                   int direction)
 {
     // Calculate angle difference based on direction
-    float angle_diff = (direction == CGWindingCCW) ? (a1 - a0) : (a0 - a1);
+    float angle_diff = (direction == CGPathWindingCCW) ? (a1 - a0) : (a0 - a1);
 
     angle_diff = CARadiansNormalize( angle_diff);
 
     // Convert to rotation units (1.0 = full circle) with proper sign
     float rotation = angle_diff / (2 * M_PI_2f);
 
-    if( direction == CGWindingCCW)
+    if( direction == CGPathWindingCCW)
     {
        rotation = -rotation;
     }

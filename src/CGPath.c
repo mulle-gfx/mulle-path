@@ -154,7 +154,7 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 
           // Calculate the rotation amount from the angle difference
           float angle_diff = a1 - (a0 - rotation); // a1 is the original end angle
-          CARotation r0 = (dir == CGWindingCCW) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
+          CARotation r0 = (dir == CGPathWindingCCW) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
 
           CGPathAddArcWithCenter( new_path, center, radius, CARadiansToAngle(a0), r0);
           break;

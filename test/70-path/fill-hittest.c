@@ -97,7 +97,7 @@ void   test_fill_hittest_winding_rules(void)
     // Test 1: Clockwise square
     printf("Test 1: Clockwise winding\n");
     path = CGPathCreate(NULL);
-    CGPathAddWinding(path, CGWindingCW);
+    CGPathAddWinding(path, CGPathWindingCW);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
@@ -113,7 +113,7 @@ void   test_fill_hittest_winding_rules(void)
     // Test 2: Counter-clockwise square
     printf("Test 2: Counter-clockwise winding\n");
     path = CGPathCreate(NULL);
-    CGPathAddWinding(path, CGWindingCCW);
+    CGPathAddWinding(path, CGPathWindingCCW);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
@@ -139,7 +139,7 @@ void   test_fill_hittest_complex_shapes(void)
     // Test 1: Shape with hole (square with square hole)
     printf("Test 1: Square with square hole\n");
     path = CGPathCreate(NULL);
-    CGPathAddWinding(path, CGWindingCCW);
+    CGPathAddWinding(path, CGPathWindingCCW);
 
     // Outer square (CCW)
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));

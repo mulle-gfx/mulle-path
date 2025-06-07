@@ -167,9 +167,9 @@ CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction)
             float angle_diff = a1 - a0;
 
             // Handle angle wrapping based on direction
-            if (dir == CGWindingCW && angle_diff > 0) {
+            if (dir == CGPathWindingCW && angle_diff > 0) {
                 angle_diff -= 2 * M_PI_f;  // Go the long way for CW
-            } else if (dir == CGWindingCCW && angle_diff < 0) {
+            } else if (dir == CGPathWindingCCW && angle_diff < 0) {
                 angle_diff += 2 * M_PI_f;  // Go the long way for CCW
             }
 

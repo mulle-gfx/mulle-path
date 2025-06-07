@@ -14,6 +14,7 @@ set( INCLUDE_DIRS
 src/reflect
 src/generic
 src
+../src/reflect
 ../src
 )
 
@@ -21,7 +22,9 @@ src
 # contents selected with patternfile ??-header--private-generated-headers
 #
 set( PRIVATE_GENERATED_HEADERS
+src/reflect/_demo-import-private.h
 src/reflect/_demo-include-private.h
+../src/reflect/_mulle-path-include-private.h
 )
 
 #
@@ -32,18 +35,14 @@ src/generic/include-private.h
 )
 
 #
-# contents selected with patternfile ??-header--private-headers
-#
-set( PRIVATE_HEADERS
-src/generic/import-private.h
-)
-
-#
 # contents selected with patternfile ??-header--public-generated-headers
 #
 set( PUBLIC_GENERATED_HEADERS
+src/reflect/_demo-export.h
+src/reflect/_demo-import.h
 src/reflect/_demo-include.h
 src/reflect/_demo-provide.h
+../src/reflect/_mulle-path-include.h
 )
 
 #
@@ -51,17 +50,15 @@ src/reflect/_demo-provide.h
 #
 set( PUBLIC_GENERIC_HEADERS
 src/generic/include.h
+../src/include.h
 )
 
 #
 # contents selected with patternfile ??-header--public-headers
 #
 set( PUBLIC_HEADERS
-../src/CGHexColorConstants.h
-../src/CGHexColorNames.h
-../src/CGHexColor.h
+../src/CGPath.h
 src/demo-version.h
-src/generic/import.h
-../src/mulle-hexcolor.h
+../src/mulle-path.h
 )
 

@@ -13,12 +13,8 @@
 #define _demo__provide_h__
 
 
-#include "CGHexColorConstants.h"
-#include "CGHexColorNames.h"
-#include "CGHexColor.h"
 #include "demo-version.h"
-#include "import.h"
-#include "mulle-hexcolor.h"
+#include "mulle-path.h"
 
 
 #endif

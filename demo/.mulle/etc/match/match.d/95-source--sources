@@ -1,0 +1,4 @@
+# This is the fallback if patternfiles with smaller numbers fail
+#
+*.c
+*.m

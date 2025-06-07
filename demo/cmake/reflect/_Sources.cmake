@@ -11,6 +11,10 @@ endif()
 # contents selected with patternfile ??-source--sources
 #
 set( SOURCES
-../src/CGHexColorNames.c
-src/main-ansi.c
+../src/CGPath+Bounds.c
+../src/CGPath+Hit.c
+../src/CGPath+Interpolate.c
+../src/CGPath+Length.c
+../src/CGPath.c
+src/main-path.m
 )

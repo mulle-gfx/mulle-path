@@ -1,18 +1,25 @@
 {
    "name" : "mulle-path",
    "version" : "0.0.1",
-   "description" : "🌈 mulle-path supports #45CB33FF and 'goldenrod'",
+   "description" : "🌀 mulle-path provides arbitrary vector paths",
    "keywords" : [],
-   "license" : "BSD-3-LICENSE",
+   "license" : "UNLICENSED",
    "repo" : "mulle-gfx/mulle-path",
    "src" : [
-      "src/CGHexColor.h",
-      "src/CGHexColorConstants.h",
-      "src/CGHexColorNames.c",
-      "src/CGHexColorNames.h",
-      "src/mulle-path.h"
+      "src/CGPath+Bounds.c",
+      "src/CGPath+Hit.c",
+      "src/CGPath+Interpolate.c",
+      "src/CGPath+Length.c",
+      "src/CGPath.c",
+      "src/CGPath.h",
+      "src/include.h",
+      "src/mulle-path.h",
+      "src/reflect/_mulle-path-include-private.h",
+      "src/reflect/_mulle-path-include.h"
    ],
    "dependencies" : {
-      "mulle-core/mulle-core": "*"
+      "mulle-core/mulle-core": "*",
+      "mulle-gfx/mulle-geometry": "*",
+      "mulle-gfx/mulle-fparray": "*"
    }
 }
