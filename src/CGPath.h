@@ -228,7 +228,7 @@ static inline void  CGPathAddArcWithCenter( CGPathRef path,
 }
 
 
-static inline void  CGPathAddWinding( CGPathRef path, int value)
+static inline void  CGPathSetSubpathWinding( CGPathRef path, int value)
 {
    float   v;
 

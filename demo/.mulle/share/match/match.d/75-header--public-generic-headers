@@ -1,2 +1,4 @@
-# these are installed and the envelope header includes them directly
+# These get installed. The envelope header includes them directly.
 include.h
+import.h
+

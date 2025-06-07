@@ -1,2 +1,3 @@
-# private generated headers, are not installed ever
-src/reflect/*-private.h
+_*-include-private.h
+_*-import-private.h
+_*-export-private.h

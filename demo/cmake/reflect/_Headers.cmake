@@ -31,7 +31,15 @@ src/reflect/_demo-include-private.h
 # contents selected with patternfile ??-header--private-generic-headers
 #
 set( PRIVATE_GENERIC_HEADERS
+src/generic/import-private.h
 src/generic/include-private.h
+)
+
+#
+# contents selected with patternfile ??-header--project-only-headers
+#
+set( PROJECT_ONLY_HEADERS
+src/reflect/objc-loader.inc
 )
 
 #
@@ -49,6 +57,7 @@ src/reflect/_demo-provide.h
 # contents selected with patternfile ??-header--public-generic-headers
 #
 set( PUBLIC_GENERIC_HEADERS
+src/generic/import.h
 src/generic/include.h
 ../src/include.h
 )

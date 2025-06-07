@@ -33,6 +33,11 @@ nm
 valgrind
 vgdb
 valgrind.bin
+mulle-clang
+mulle-scan-build
+mulle-gdb
 mulle-match-to-cmake
 mulle-match-to-c
 cmake;script
+subl
+subl.exe

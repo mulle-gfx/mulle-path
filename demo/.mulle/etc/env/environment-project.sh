@@ -32,6 +32,12 @@ export PROJECT_DIALECT="objc"
 #
 #
 #
-export PROJECT_EXTENSIONS="c:m:aam"
+export PROJECT_EXTENSIONS="m:aam"
+
+
+#
+#
+#
+export TEST_PROJECT_NAME="demo"
 
 

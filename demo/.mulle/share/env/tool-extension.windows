@@ -13,6 +13,11 @@ pgomgr.exe
 pgocvt.exe
 pgosweep.exe
 xdcmake.exe
+mulle-clang;remove
+mulle-scan-build;remove
+mulle-clang-cl.exe
+scan-build.exe
+mulle-gdb.exe
 cmake;remove
 cmake.exe
 ninja.exe

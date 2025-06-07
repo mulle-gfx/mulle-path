@@ -7,7 +7,7 @@ export MULLE_SDE_REFLECT_CALLBACKS="sourcetree:filesystem"
 #
 # Used by `mulle-match find` to speed up the search.
 #
-export MULLE_MATCH_FILENAMES="config*:*.h:*.inc:*.c:CMakeLists.txt:*.cmake"
+export MULLE_MATCH_FILENAMES="config*:*.h:*.inc:*.c:*.m:*.aam:CMakeLists.txt:*.cmake"
 
 
 #
@@ -26,6 +26,12 @@ export MULLE_MATCH_IGNORE_PATH=""
 # mulle-c and mulle-objc projects have an actual latest tag, so don't resolve
 #
 export MULLE_SOURCETREE_RESOLVE_TAG="NO"
+
+
+#
+# If you are really basing on MulleObjC you need this startup lib
+#
+export PREFERRED_STARTUP_LIBRARY="MulleObjC-startup"
 
 
 #

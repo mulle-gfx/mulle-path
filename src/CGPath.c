@@ -189,7 +189,7 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 
        case CGPathWindingCommand:
           winding = (int) *f++;
-          CGPathAddWinding( new_path, winding);
+          CGPathSetSubpathWinding( new_path, winding);
           break;
        }
     }
