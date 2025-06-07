@@ -74,13 +74,12 @@ static CGPath   *examplePath2( BOOL close) // box with square hole - FIX INNER W
 }
 
 
-static CGPath   *examplePath3( BOOL close) // box with square hole - FIX INNER WINDING
+static CGPath   *examplePath3( BOOL close) // box with no  hole
 {
    CGPath *path;
 
    path = CGPathCreate( NULL);
 
-   // Outer box (counter-clockwise) ✓
    CGPathMoveToPoint( path, CGPointMake( 0.0f, 0.0f));
    CGPathAddLineToPoint( path, CGPointMake( 3.0f, 0.0f));   // right
    CGPathAddLineToPoint( path, CGPointMake( 3.0f, 3.0f));   // up

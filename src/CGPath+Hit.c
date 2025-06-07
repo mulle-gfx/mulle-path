@@ -550,25 +550,42 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
    CGPoint        subpath_start;
    int            subpath_winding;
    int            total_winding;
+   int            pending_subpath_winding;  // Store winding of closed subpath waiting for winding command
+   int            has_pending_subpath;
 
    if( ! path)
       return( 0);
 
-   closed          = 0;
-   current_point   = CGPointMake( 0.0f, 0.0f);
-   n               = _mulle_floatarray_get_count( &path->_floats);
-   f               = _mulle_floatarray_get_floats( &path->_floats);
-   previous_point  = CGPointMake( 0.0f, 0.0f);
-   sentinel        = &f[n];
-   subpath_start   = CGPointMake( 0.0f, 0.0f);
-   subpath_winding = 0;
-   total_winding   = 0;
+   closed                  = 0;
+   current_point           = CGPointMake( 0.0f, 0.0f);
+   n                       = _mulle_floatarray_get_count( &path->_floats);
+   f                       = _mulle_floatarray_get_floats( &path->_floats);
+   previous_point          = CGPointMake( 0.0f, 0.0f);
+   sentinel                = &f[n];
+   subpath_start           = CGPointMake( 0.0f, 0.0f);
+   subpath_winding         = 0;
+   total_winding           = 0;
+   pending_subpath_winding = 0;
+   has_pending_subpath     = 0;
 
    while( f < sentinel)
    {
       switch( (int) *f++)
       {
       case CGPathMoveCommand:
+         // Apply any pending subpath with default winding before starting new subpath
+         if( has_pending_subpath)
+         {
+            // Default to solid area behavior (same logic as CCW winding command)
+            int inside_shape = (pending_subpath_winding != 0);
+            if( inside_shape)
+            {
+               total_winding += 1;  // Default to solid contribution
+            }
+            has_pending_subpath = 0;
+            pending_subpath_winding = 0;
+         }
+
          // Start new subpath - reset everything
          closed          = 0;
          subpath_winding = 0;
@@ -583,7 +600,7 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
          current_point.x = *f++;
          current_point.y = *f++;
 
-         // Accumulate in subpath_winding instead of total_winding
+         // Accumulate in subpath_winding
          subpath_winding += _CGPathWindingNumberForLineSegment( point, previous_point, current_point);
          break;
 
@@ -633,8 +650,33 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
       }
 
       case CGPathWindingCommand:
-         (void) *f++;  // Skip winding command value
+      {
+         int winding_rule = (int) *f++;
+
+         // Apply winding rule to the most recently closed subpath
+         if( has_pending_subpath)
+         {
+            // Use the magnitude of the winding to determine if point is inside
+            // Then apply the winding rule to determine contribution sign
+            int inside_shape = (pending_subpath_winding != 0);
+
+            if( inside_shape)
+            {
+               if( winding_rule == CGPathWindingCW)
+               {
+                  total_winding -= 1;  // Hole contribution
+               }
+               else // CGPathWindingCCW
+               {
+                  total_winding += 1;  // Solid contribution
+               }
+            }
+
+            has_pending_subpath = 0;
+            pending_subpath_winding = 0;
+         }
          break;
+      }
 
       case CGPathCloseSubpathCommand:
          // Close the current subpath
@@ -643,8 +685,10 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
             // Add closing line to subpath winding
             subpath_winding += _CGPathWindingNumberForLineSegment( point, current_point, subpath_start);
 
-            // Only now add subpath winding to total (subpath is explicitly closed)
-            total_winding += subpath_winding;
+            // Store the subpath winding but don't add to total yet
+            // Wait for winding command to determine the contribution sign
+            pending_subpath_winding = subpath_winding;
+            has_pending_subpath = 1;
 
             current_point = subpath_start;
             closed = 1;
@@ -653,6 +697,17 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
       }
    }
 
-   // Apply winding rule (non-zero for NanoVG compatibility)
+   // Handle any remaining pending subpath (if no explicit winding command was given)
+   if( has_pending_subpath)
+   {
+      // Default to solid area behavior (consistent with explicit CCW)
+      int inside_shape = (pending_subpath_winding != 0);
+      if( inside_shape)
+      {
+         total_winding += 1;
+      }
+   }
+
+   // Apply non-zero winding rule (NanoVG compatibility)
    return( total_winding != 0);
 }
