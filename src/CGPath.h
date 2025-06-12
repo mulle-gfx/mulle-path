@@ -77,22 +77,7 @@ struct CGPath   *CGPathByApplyingTransform( CGPath *path,
 
 // will return CGPointNull if point is not on a stroked path with the given stroke width
 CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat strokeWidth);
-
-
-typedef enum
-{
-    CGPathFillBoundaryExclude = 0,  // Boundary points are "outside" (standard graphics behavior)
-    CGPathFillBoundaryInclude = 1   // Boundary points are "inside" (current behavior)
-} CGPathFillBoundaryRule;
-
-// New function with configurable boundary behavior
-int   CGPathContainsFillPointWithBoundaryRule( CGPath *path, CGPoint point, CGPathFillBoundaryRule boundaryRule);
-
-// Keep existing function for backward compatibility - uses standard behavior
-static inline int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
-{
-    return CGPathContainsFillPointWithBoundaryRule(path, point, CGPathFillBoundaryExclude);
-}
+int   CGPathContainsFillPoint( CGPath *path, CGPoint point);
 
 
 static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)

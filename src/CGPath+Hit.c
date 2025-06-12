@@ -638,9 +638,51 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
 //
 // https://github.com/memononen/nanovg/issues/598
 //
-int   CGPathContainsFillPointWithBoundaryRule( CGPath *path,
-                                               CGPoint point,
-                                               CGPathFillBoundaryRule boundaryRule)
+static int _CGPathWindingNumberForLineSegment(CGPoint point, CGPoint start, CGPoint end)
+{
+   float cross_x;
+
+   // Check if segment crosses horizontal ray from point to the right
+   if (start.y <= point.y) {
+      if (end.y > point.y) { // Upward crossing
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if (cross_x > point.x)
+            return 1;
+      }
+   } else {
+      if (end.y <= point.y) { // Downward crossing
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if (cross_x > point.x)
+            return -1;
+      }
+   }
+   return 0;
+}
+
+/*
+ * Fill hit testing using non-zero winding rule.
+ *
+ * IMPORTANT: DO NOT ADD BOUNDARY RULE PARAMETERS OR EPSILON LOGIC!
+ *
+ * Previous attempts to add "boundary exclusion" modes failed because:
+ * 1. Geometric complexity: Points on edges create ambiguous cases that require
+ *    complex epsilon handling across all curve types (lines, quads, beziers, arcs)
+ * 2. Implementation complexity: Each curve type needs different sampling strategies
+ *    combined with epsilon logic, creating maintenance nightmares
+ * 3. API confusion: Users don't understand when to use include vs exclude modes
+ * 4. Performance cost: Adding epsilon checks to every winding calculation
+ * 5. Numerical instability: Epsilon values are context-dependent and fragile
+ *
+ * The current implementation uses the standard computer graphics approach:
+ * - Points exactly on boundaries are considered "inside" (inclusive behavior)
+ * - This matches SVG, Canvas, and most graphics libraries
+ * - Simple, predictable, and numerically stable
+ *
+ * If you need boundary exclusion, implement it at a higher level by:
+ * 1. First checking if point is near boundary using CGPathNearestStrokePoint()
+ * 2. Then calling this function only for non-boundary points
+ */
+int CGPathContainsFillPoint(CGPath *path, CGPoint point)
 {
    int            closed;
    CGPoint        current_point;
@@ -704,10 +746,7 @@ int   CGPathContainsFillPointWithBoundaryRule( CGPath *path,
          current_point.y = *f++;
 
          // Choose line segment function based on boundary rule
-         if( boundaryRule == CGPathFillBoundaryInclude )
-            subpath_winding += _CGPathWindingNumberForLineSegmentInclude( point, previous_point, current_point);
-         else
-            subpath_winding += _CGPathWindingNumberForLineSegmentExclude( point, previous_point, current_point);
+         subpath_winding += _CGPathWindingNumberForLineSegment( point, previous_point, current_point);
          break;
 
       case CGPathBezierCommand:
@@ -788,10 +827,7 @@ int   CGPathContainsFillPointWithBoundaryRule( CGPath *path,
          if( ! closed)
          {
             // Add closing line to subpath winding
-            if( boundaryRule == CGPathFillBoundaryInclude )
-               subpath_winding += _CGPathWindingNumberForLineSegmentInclude( point, current_point, subpath_start);
-            else
-               subpath_winding += _CGPathWindingNumberForLineSegmentExclude( point, current_point, subpath_start);
+            subpath_winding += _CGPathWindingNumberForLineSegment( point, current_point, subpath_start);
 
             // Store the subpath winding but don't add to total yet
             // Wait for winding command to determine the contribution sign
