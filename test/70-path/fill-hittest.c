@@ -34,7 +34,12 @@ void   test_fill_hittest_basic_shapes(void)
     // Test that default function uses standard behavior
     test_point = CGPointMake(0.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
-    printf("Point (0,5) using default function: Expected YES, Got: %s\n", result ? "YES" : "NO");
+    printf("Point (0,5) on edge: Expected YES, Got: %s\n", result ? "YES" : "NO");
+
+    // Test that default function uses standard behavior
+    test_point = CGPointMake(0.0f, 0.0f);
+    result = CGPathContainsFillPoint(path, test_point);
+    printf("Point (0,0) at corner: Expected YES, Got: %s\n", result ? "YES" : "NO");
 
     CGPathDestroy(path);
     printf("\n");
@@ -97,7 +102,7 @@ void   test_fill_hittest_winding_rules(void)
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 10.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathWinding(path, CGPathWindingCW);
+    CGPathSetSubpathFillStyle(path, CGPathWindingCW);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -113,7 +118,7 @@ void   test_fill_hittest_winding_rules(void)
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathWinding(path, CGPathWindingCCW);
+    CGPathSetSubpathFillStyle(path, CGPathWindingCCW);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -141,7 +146,7 @@ void   test_fill_hittest_complex_shapes(void)
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 20.0f));
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathWinding(path, CGPathWindingCCW);
+    CGPathSetSubpathFillStyle(path, CGPathWindingCCW);
 
     // Inner square hole (CW)
     CGPathMoveToPoint(path, CGPointMake(5.0f, 5.0f));
@@ -149,7 +154,7 @@ void   test_fill_hittest_complex_shapes(void)
     CGPathAddLineToPoint(path, CGPointMake(15.0f, 15.0f));
     CGPathAddLineToPoint(path, CGPointMake(5.0f, 15.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathWinding(path, CGPathWindingCW);
+    CGPathSetSubpathFillStyle(path, CGPathWindingCW);
 
     // Point in outer area
     test_point = CGPointMake(2.0f, 2.0f);

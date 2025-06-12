@@ -185,7 +185,7 @@ CGFloat   CGPathComputeLength( CGPathRef path)
             current_point = subpath_start;
             break;
 
-        case CGPathWindingCommand:
+        case CGPathFillStyleCommand:
             (void)*f++; // skip winding value
             break;
         }

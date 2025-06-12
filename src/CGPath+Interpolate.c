@@ -214,37 +214,19 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          dir        = *f++;
          angle_diff = a1 - a0;
 
-         printf("DEBUG ARC INPUT: center=(%.2f,%.2f) radius=%.2f a0=%.6f a1=%.6f dir=%.0f\n",
-                center.x, center.y, radius, a0, a1, dir);
-         printf("DEBUG ARC: angle_diff_raw=%.6f\n", angle_diff);
-
+         (void) dir;
          segment_length = radius * fabsf( angle_diff);
-
-         printf("DEBUG ARC: segment_length=%.6f accumulated=%.6f\n", segment_length, accumulated_length);
-
          if( accumulated_length + segment_length >= target_distance)
          {
             t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
             angle = a0 + t * angle_diff;
 
-            printf("DEBUG ARC INTERP: target_distance=%.6f t=%.6f angle=%.6f\n",
-                   target_distance, t, angle);
-
             float cos_val = cosf(angle);
             float sin_val = sinf(angle);
-            printf("DEBUG ARC TRIG: cos(%.6f)=%.6f sin(%.6f)=%.6f\n",
-                   angle, cos_val, angle, sin_val);
-
             float final_x = center.x + radius * cos_val;
             float final_y = center.y + radius * sin_val;
-            printf("DEBUG ARC CALC: x = %.2f + %.2f * %.6f = %.6f\n",
-                   center.x, radius, cos_val, final_x);
-            printf("DEBUG ARC CALC: y = %.2f + %.2f * %.6f = %.6f\n",
-                   center.y, radius, sin_val, final_y);
 
             result.position = CGPointMake(final_x, final_y);
-            printf("DEBUG ARC RESULT: position=(%.6f,%.6f)\n", result.position.x, result.position.y);
-
             // Only override default normal if we have valid geometry
             if( segment_length > 0)
             {
@@ -375,7 +357,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          current_point      = subpath_start;
          break;
 
-      case CGPathWindingCommand:
+      case CGPathFillStyleCommand:
          current_winding = (int) *f++;
          break;
       }

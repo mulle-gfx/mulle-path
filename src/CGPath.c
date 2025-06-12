@@ -75,6 +75,100 @@ void   CGPathDestroy( struct CGPath *path)
 }
 
 
+//
+// rotation can be 1.0 for a full circle
+// A 0.0 rotation is just not added
+//
+void   CGPathAddArcWithCenter( CGPath *path,
+                               CGPoint point,
+                               CGFloat radius,
+                               CAAngle a0,
+                               CARotation r0) // CW or CCW
+{
+   CAPolarPoint   polar;
+   CGPathWinding  winding;
+   CGFloat        radians0;
+   CGFloat        radians1;
+
+   if( r0 == 0.0f)
+   {
+      // this is just a move without drawing anything
+      polar = CAPolarPointMakeWithPoint( point);
+      polar = CAPolarPointAddRadius( polar, radius);
+      CGPathMoveToPoint( path, CGPointMakeWithPolarPoint( polar));
+      return;
+   }
+
+   _mulle_floatarray_guarantee( &path->_floats, 7);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
+
+   winding = (r0 < 0.0) ? CGPathWindingCCW : CGPathWindingCW;
+   radians0 = CAAngleToRadians( a0);
+   radians1 = radians0 + CARotationToRadiansAsRotation( r0);
+   assert( radians0 != radians1);
+
+   _mulle_floatarray_add_guaranteed( &path->_floats, radians0);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radians1);
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) winding);
+}
+
+
+void  CGPathAddArcWithCenterAndAngles( CGPath *path,
+                                       CGPoint point,
+                                       CGFloat radius,
+                                       CAAngle a0,
+                                       CAAngle a1,
+                                       CARotationDirection dir)
+{
+   CARotation   r0;
+
+   r0 = CAAngleGetRotationTowardsAngle( a0, a1, dir);
+   return( CGPathAddArcWithCenter( path, point, radius, a0, r0));
+}
+
+
+
+//
+// we funnel everything through CGPathAddArcWithCenter because that makes
+// further checks. And we don't want crap data in our CGPath
+//
+void  CGPathAddArc( CGPath *path,
+                    CGAffineTransform *xform,
+                    float cx, float cy,
+                    float radius,
+                    float radians0, float radians1,
+                    CARotationDirection direction)
+{
+   CARotation   r0, r1;
+   CAAngle      a0;
+   CARotation   rotation;
+
+   assert( direction == CGPathWindingCCW || direction == CGPathWindingCW);
+
+   a0 = CARadiansToAngle( radians0);
+
+   r0 = CAAngleToRotation( a0);
+   r1 = CARadiansAsAngleToRotation( radians1);
+
+   if( direction == CGPathWindingCW)
+   {
+      rotation = r1 - r0;
+      if( rotation < 0.0)
+         rotation = 1.0 + rotation;
+   }
+   else
+   {
+      rotation = r0 - r1;
+      if( rotation > 0.0)
+         rotation = -1.0 + rotation;
+   }
+
+   return( CGPathAddArcWithCenter( path, CGPointMake( cx, cy), radians0, a0, rotation));
+}
+
 
 CGPath  *CGPathByApplyingTransform( CGPath *path,
                                     CGAffineTransform transform,
@@ -187,9 +281,9 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
           CGPathCloseSubpath( new_path);
           break;
 
-       case CGPathWindingCommand:
+       case CGPathFillStyleCommand:
           winding = (int) *f++;
-          CGPathSetSubpathWinding( new_path, winding);
+          CGPathSetSubpathFillStyle( new_path, winding);
           break;
        }
     }

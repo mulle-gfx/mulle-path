@@ -207,7 +207,7 @@ CGRect   CGPathComputeFineBounds( CGPath *path)
           break;
        }
 
-       case CGPathWindingCommand :
+       case CGPathFillStyleCommand :
           (void)    *f++;
           break;
 
@@ -296,7 +296,7 @@ CGRect   CGPathComputeCoarseBounds( CGPathRef path)
           bbox    = CGRectUnion( bbox, CACircleOuterRectOfSector( c, a0, a1));
           break;
 
-       case CGPathWindingCommand :
+       case CGPathFillStyleCommand :
           (void)    *f++;
           break;
 

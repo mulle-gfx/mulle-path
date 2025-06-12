@@ -9,13 +9,21 @@
 //#include <math.h>
 //#include "CGTypes.h"
 
-
 // values are nanovg compatible
 
+enum CGPathFillStyle
+{
+   CGPathFillSolid = 1,  // default
+   CGPathFillHole  = 2
+};
+
+
+// values are nanovg compatible
+// only used for Arcs, semantically NOT the same as CGPathFillStyle
 enum CGPathWinding
 {
-   CGPathWindingCCW = 1,            // Winding for solid shapes
-   CGPathWindingCW  = 2             // Winding for holes
+   CGPathWindingCCW = 1,
+   CGPathWindingCW  = 2
 };
 
 
@@ -26,12 +34,13 @@ enum CGPathCommand
    CGPathLineCommand         = 1,
    CGPathBezierCommand       = 2,
    CGPathCloseSubpathCommand = 3,
-   CGPathWindingCommand      = 4,
+   CGPathFillStyleCommand    = 4,
    CGPathQuadCommand         = 5,
    CGPathArcCommand          = 6,
 };
 
 
+typedef uintptr_t  CGPathFillStyle;
 typedef uintptr_t  CGPathCommand;
 typedef uintptr_t  CGPathWinding;
 
@@ -76,7 +85,7 @@ struct CGPath   *CGPathByApplyingTransform( CGPath *path,
                                             struct mulle_allocator *allocator);
 
 // will return CGPointNull if point is not on a stroked path with the given stroke width
-CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat strokeWidth);
+CGPoint   CGPathNearestStrokePoint( CGPath *path, CGPoint point, CGFloat strokeWidth);
 int   CGPathContainsFillPoint( CGPath *path, CGPoint point);
 
 
@@ -87,23 +96,23 @@ static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)
 
 
 // should only be set
-static inline void   _CGPathSetBounds( CGPathRef path, CGRect bbox)
+static inline void   _CGPathSetBounds( CGPath *path, CGRect bbox)
 {
    path->_bbox = bbox;
 }
 
 // should only be set
-static inline void   _CGPathSetLength( CGPathRef path, CGFloat length)
+static inline void   _CGPathSetLength( CGPath *path, CGFloat length)
 {
    path->_length = length;
 }
 
 
 
-CGRect    CGPathComputeBounds( CGPathRef path);
-CGFloat   CGPathComputeLength( CGPathRef path);
+CGRect    CGPathComputeBounds( CGPath *path);
+CGFloat   CGPathComputeLength( CGPath *path);
 
-static inline CGRect   CGPathGetBounds( CGPathRef path)
+static inline CGRect   CGPathGetBounds( CGPath *path)
 {
    if( ! path)
       return( CGRectNull);
@@ -113,7 +122,7 @@ static inline CGRect   CGPathGetBounds( CGPathRef path)
 }
 
 
-static inline CGFloat   CGPathGetLength( CGPathRef path)
+static inline CGFloat   CGPathGetLength( CGPath *path)
 {
    if( ! path)
       return( 0.0f);
@@ -123,9 +132,10 @@ static inline CGFloat   CGPathGetLength( CGPathRef path)
 }
 
 /*
- * Interpolation
+ * Interpolation. As this is probably only used by CAPathAnimation we assert
+ * that fraction is valid only.
  */
-CAPose       CGPathGetPoseAtFraction(CGPath *path, float fraction);
+CAPose   CGPathGetPoseAtFraction(CGPath *path, float fraction);
 
 // Public functions
 static inline CGPoint   CGPathGetPointAtFraction( CGPath *path, float fraction)
@@ -140,8 +150,6 @@ static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float frac
 }
 
 
-
-
 //
 // standard API was too weird...
 // The names are supposed to be the same here, but use mulle-geometry.
@@ -149,7 +157,7 @@ static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float frac
 // winding is different...
 // https://developer.apple.com/documentation/coregraphics/1411201-cgpathaddpath?language=objc
 //
-static inline void  CGPathMoveToPoint( CGPathRef path, CGPoint point)
+static inline void  CGPathMoveToPoint( CGPath *path, CGPoint point)
 {
    if( ! path)
       return;
@@ -161,7 +169,7 @@ static inline void  CGPathMoveToPoint( CGPathRef path, CGPoint point)
 }
 
 
-static inline void  CGPathAddLineToPoint( CGPathRef path,
+static inline void  CGPathAddLineToPoint( CGPath *path,
                                           CGPoint point)
 {
    if( ! path)
@@ -175,7 +183,7 @@ static inline void  CGPathAddLineToPoint( CGPathRef path,
 
 
 
-static inline void  CGPathAddCurveToPoint( CGPathRef path,
+static inline void  CGPathAddCurveToPoint( CGPath *path,
                                            CGPoint control1,
                                            CGPoint control2,                                                                                  
                                            CGPoint point)
@@ -194,7 +202,7 @@ static inline void  CGPathAddCurveToPoint( CGPathRef path,
 }
 
 
-static inline void  CGPathAddQuadToPoint( CGPathRef path,
+static inline void  CGPathAddQuadToPoint( CGPath *path,
                                           CGPoint control1,
                                           CGPoint point)
 {
@@ -210,7 +218,7 @@ static inline void  CGPathAddQuadToPoint( CGPathRef path,
 }
 
 
-static inline void  CGPathAddArcToPoint( CGPathRef path,
+static inline void  CGPathAddArcToPoint( CGPath *path,
                                          CGPoint control1,
                                          CGPoint point,
                                          CGFloat radius)
@@ -227,53 +235,40 @@ static inline void  CGPathAddArcToPoint( CGPathRef path,
    _mulle_floatarray_add_guaranteed( &path->_floats, radius);
 }
 
+
+
+
 //
-// rotation can be 1.0 for a full circle
+// *** this the function you _should_ use, because its much easier to reason
+// what it does and you don't have to set CGPathWinding
+void   CGPathAddArcWithCenter( CGPath *path,
+                               CGPoint point,
+                               CGFloat radius,
+                               CAAngle a0,
+                               CARotation r0);
+
+
+// A.I. finds this also easier to use, but CGPathAddArcWithCenter is the
+// preferred method, because you don't have to think about winding
+// If a0==a1 then its a full circle
 //
-static inline void  CGPathAddArcWithCenter( CGPathRef path,
-                                            CGPoint point,
-                                            CGFloat radius,
-                                            CAAngle a0,
-                                            CARotation r0) // CW or CCW
-{
-   if( ! path)
-      return;
+void  CGPathAddArcWithCenterAndAngles( CGPath *path,
+                                       CGPoint point,
+                                       CGFloat radius,
+                                       CAAngle a0,
+                                       CAAngle a1,
+                                       CARotationDirection dir);
 
-   _mulle_floatarray_guarantee( &path->_floats, 7);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0) + CARotationToRadiansAsRotation( r0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) (r0 < 0.0 ? CGPathWindingCCW : CGPathWindingCW));
-}
+// not recommended to use this, but AI loves it
+void  CGPathAddArc( CGPath *path,
+                    CGAffineTransform *xform,
+                    float cx, float cy,
+                    float radius,
+                    float radians0, float radians1,
+                    CARotationDirection direction);
 
 
-// A.I. finds this easier to use
-static inline void  CGPathAddArcWithCenterAndAngles( CGPathRef path,
-                                                     CGPoint point,
-                                                     CGFloat radius,
-                                                     CAAngle a0,
-                                                     CAAngle a1,
-                                                     CGPathWinding winding)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 7);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a1));
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) winding);
-}
-
-
-
-static inline void  CGPathSetSubpathWinding( CGPathRef path, int value)
+static inline void  CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
 {
    float   v;
 
@@ -281,9 +276,10 @@ static inline void  CGPathSetSubpathWinding( CGPathRef path, int value)
       return;
 
    assert( value == CGPathWindingCCW || value == CGPathWindingCW);
+
    v = (float) value;
    _mulle_floatarray_guarantee( &path->_floats, 2);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathWindingCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathFillStyleCommand);
    _mulle_floatarray_add( &path->_floats, v);
 }
 
@@ -305,7 +301,7 @@ static inline struct CGPath   *CGPathCreateMutable( void)
 }
 
 
-static inline void  CGPathMoveTo( CGPathRef path, 
+static inline void  CGPathMoveTo( CGPath *path,
                                   CGAffineTransform *xform,
                                   float x, float y)
 {
@@ -313,7 +309,7 @@ static inline void  CGPathMoveTo( CGPathRef path,
 }
 
 
-static inline void  CGPathAddLineTo( CGPathRef path,
+static inline void  CGPathAddLineTo( CGPath *path,
                                      CGAffineTransform *xform,
                                      float x, float y)
 {
@@ -321,7 +317,7 @@ static inline void  CGPathAddLineTo( CGPathRef path,
 }
 
 
-static inline void  CGPathAddCurveTo( CGPathRef path,
+static inline void  CGPathAddCurveTo( CGPath *path,
                                       CGAffineTransform *xform,
                                       float c1x, float c1y,
                                       float c2x, float c2y,
@@ -333,7 +329,7 @@ static inline void  CGPathAddCurveTo( CGPathRef path,
 }
 
 
-static inline void  CGPathAddQuadTo( CGPathRef path,
+static inline void  CGPathAddQuadTo( CGPath *path,
                                      CGAffineTransform *xform,
                                      float cx, float cy,
                                      float x, float y)
@@ -343,7 +339,7 @@ static inline void  CGPathAddQuadTo( CGPathRef path,
 }
 
 
-static inline void  CGPathAddArcTo( CGPathRef path,
+static inline void  CGPathAddArcTo( CGPath *path,
                                     CGAffineTransform *xform,
                                     float cx, float cy,
                                     float x, float y,
@@ -352,30 +348,6 @@ static inline void  CGPathAddArcTo( CGPathRef path,
    CGPathAddArcToPoint( path, CGPointMake( cx, cy),
                               CGPointMake( x, y),
                               r);
-}
-
-
-
-static inline void  CGPathAddArc( CGPathRef path,
-                                  CGAffineTransform *xform,
-                                  float cx, float cy,
-                                  float radius,
-                                  float radians0, float radians1,
-                                  int direction)
-{
-   if( ! path)
-      return;
-
-   assert( direction == CGPathWindingCCW || direction == CGPathWindingCW);
-
-   _mulle_floatarray_guarantee( &path->_floats, 7);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, cx);
-   _mulle_floatarray_add_guaranteed( &path->_floats, cy);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radians0);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radians1);
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) direction);
 }
 
 

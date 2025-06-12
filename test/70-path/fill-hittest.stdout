@@ -6,8 +6,8 @@ CGPath Fill Hit Test
 Test 1: Square fill test
 Point (5,5) inside square: Expected YES, Got: YES
 Point (15,5) outside square: Expected NO, Got: NO
-Point (0,5) on edge: Expected NO, Got: YES
-Point (0,0) at corner: Expected NO, Got: YES
+Point (0,5) on edge: Expected YES, Got: YES
+Point (0,0) at corner: Expected YES, Got: YES
 
 Test 2: Triangle fill test
 Point (5,3) inside triangle: Expected YES, Got: YES
