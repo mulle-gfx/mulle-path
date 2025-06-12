@@ -156,7 +156,7 @@ void test_curve_bounds(void)
                           CGPointMake(0.0f, 0.0f),
                           4.0f,
                           CARadiansToAngle(start_angle),
-                          CARadiansToRotation( end_angle - start_angle));
+                          CARadiansAsRotationToRotation( end_angle - start_angle));
     bounds = CGPathComputeFineBounds(path);
     printf("Expected bounds from endpoints only, Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);

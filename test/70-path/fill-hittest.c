@@ -31,15 +31,31 @@ void   test_fill_hittest_basic_shapes(void)
     result = CGPathContainsFillPoint(path, test_point);
     printf("Point (15,5) outside square: Expected NO, Got: %s\n", result ? "YES" : "NO");
 
-    // Point on edge
+    // Test boundary behavior with both modes
+    printf("\n--- Boundary Behavior Tests ---\n");
+
+    // Point on edge - Standard mode (exclude boundaries)
+    test_point = CGPointMake(0.0f, 5.0f);
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryExclude);
+    printf("Point (0,5) on edge [EXCLUDE boundaries]: Expected NO, Got: %s\n", result ? "YES" : "NO");
+
+    // Point on edge - Legacy mode (include boundaries)
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryInclude);
+    printf("Point (0,5) on edge [INCLUDE boundaries]: Expected YES, Got: %s\n", result ? "YES" : "NO");
+
+    // Point at corner - Standard mode (exclude boundaries)
+    test_point = CGPointMake(0.0f, 0.0f);
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryExclude);
+    printf("Point (0,0) at corner [EXCLUDE boundaries]: Expected NO, Got: %s\n", result ? "YES" : "NO");
+
+    // Point at corner - Legacy mode (include boundaries)
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryInclude);
+    printf("Point (0,0) at corner [INCLUDE boundaries]: Expected YES, Got: %s\n", result ? "YES" : "NO");
+
+    // Test that default function uses standard behavior
     test_point = CGPointMake(0.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
-    printf("Point (0,5) on edge: Expected NO, Got: %s\n", result ? "YES" : "NO");
-
-    // Point at corner
-    test_point = CGPointMake(0.0f, 0.0f);
-    result = CGPathContainsFillPoint(path, test_point);
-    printf("Point (0,0) at corner: Expected NO, Got: %s\n", result ? "YES" : "NO");
+    printf("Point (0,5) using default function: Expected NO, Got: %s\n", result ? "YES" : "NO");
 
     CGPathDestroy(path);
     printf("\n");
@@ -61,6 +77,15 @@ void   test_fill_hittest_basic_shapes(void)
     test_point = CGPointMake(1.0f, 8.0f);
     result = CGPathContainsFillPoint(path, test_point);
     printf("Point (1,8) outside triangle: Expected NO, Got: %s\n", result ? "YES" : "NO");
+
+    // Boundary test for triangle
+    printf("--- Triangle Boundary Tests ---\n");
+    test_point = CGPointMake(5.0f, 0.0f); // On bottom edge
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryExclude);
+    printf("Point (5,0) on triangle edge [EXCLUDE]: Expected NO, Got: %s\n", result ? "YES" : "NO");
+
+    result = CGPathContainsFillPointWithBoundaryRule(path, test_point, CGPathFillBoundaryInclude);
+    printf("Point (5,0) on triangle edge [INCLUDE]: Expected YES, Got: %s\n", result ? "YES" : "NO");
 
     CGPathDestroy(path);
     printf("\n");

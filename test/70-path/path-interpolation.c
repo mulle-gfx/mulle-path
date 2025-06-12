@@ -99,7 +99,7 @@ void test_path_interpolation(void)
    printf("t=0.5: Expected (0,-3), Got (%.1f,%.1f)\n", point.x, point.y);
 
    point = CGPathGetPointAtFraction(path, 0.66f);  // 2/3 through ≈ -120°
-   printf("t=0.66: Expected (-1.4,-2.7), Got (%.1f,%.1f)\n", point.x, point.y);
+   printf("t=0.66: Expected (-1.4,-2.6), Got (%.1f,%.1f)\n", point.x, point.y);
 
    point = CGPathGetPointAtFraction(path, 1.0f);   // end = -180°
    printf("t=1.0: Expected (-3,0), Got (%.1f,%.1f)\n", point.x, point.y);
@@ -202,8 +202,105 @@ void test_path_interpolation(void)
     printf("t=1.0: Expected (3,1), Got (%.1f,%.1f)\n", point.x, point.y);
 
     printf("\n");
-    CGPathDestroy(path);
-    
+
+
+   // Test 9: Quarter circle arc - isolated test
+   printf("Test 9: Quarter circle arc - isolated (radius=2)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(2.0f, 0.0f));      // start at east
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),         // center at origin
+                         2.0f,                            // radius = 2
+                         CARadiansToAngle(0.0f),          // start at 0° (east)
+                         0.25);                           // +90° clockwise to south
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.5f);          // halfway = 45°
+   printf("t=0.5: Expected (1.4,1.4), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);          // end = 90° (south in screen coords)
+   printf("t=1.0: Expected (0,2), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   printf("\n");
+   CGPathDestroy(path);
+
+   // Test 10: Half circle arc - isolated test
+   printf("Test 10: Half circle arc - isolated (radius=2)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(2.0f, 0.0f));      // start at east
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),         // center at origin
+                         2.0f,                            // radius = 2
+                         CARadiansToAngle(0.0f),          // start at 0° (east)
+                         0.5);                            // +180° clockwise to west
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.25f);         // quarter way = 45°
+   printf("t=0.25: Expected (1.4,1.4), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.5f);          // halfway = 90°
+   printf("t=0.5: Expected (0,2), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.75f);         // three quarters = 135°
+   printf("t=0.75: Expected (-1.4,1.4), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);          // end = 180° (west)
+   printf("t=1.0: Expected (-2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   printf("\n");
+   CGPathDestroy(path);
+
+   // Test 11: Three-quarter circle arc - isolated test
+   printf("Test 11: Three-quarter circle arc - isolated (radius=2)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(2.0f, 0.0f));      // start at east
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),         // center at origin
+                         2.0f,                            // radius = 2
+                         CARadiansToAngle(0.0f),          // start at 0° (east)
+                         0.75);                           // +270° clockwise to north
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.33f);         // 1/3 way ≈ 90°
+   printf("t=0.33: Expected (0,2), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.66f);         // 2/3 way ≈ 180°
+   printf("t=0.66: Expected (-2.0,0.1), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);          // end = 270° (north in screen coords)
+   printf("t=1.0: Expected (0,-2), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   printf("\n");
+   CGPathDestroy(path);
+
+   // Test 12: Counter-clockwise quarter arc - isolated test
+   printf("Test 12: Counter-clockwise quarter arc - isolated (radius=2)\n");
+   path = CGPathCreate(NULL);
+   CGPathMoveToPoint(path, CGPointMake(2.0f, 0.0f));      // start at east
+   CGPathAddArcWithCenter(path,
+                         CGPointMake(0.0f, 0.0f),         // center at origin
+                         2.0f,                            // radius = 2
+                         CARadiansToAngle(0.0f),          // start at 0° (east)
+                         -0.25);                          // -90° counter-clockwise to north
+
+   point = CGPathGetPointAtFraction(path, 0.0f);
+   printf("t=0.0: Expected (2,0), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 0.5f);          // halfway = -45°
+   printf("t=0.5: Expected (1.4,-1.4), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   point = CGPathGetPointAtFraction(path, 1.0f);          // end = -90° (north in screen coords)
+   printf("t=1.0: Expected (0,-2), Got (%.1f,%.1f)\n", point.x, point.y);
+
+   printf("\n");
+   CGPathDestroy(path);
+
     printf("=== End Interpolation Tests ===\n");
 }
 

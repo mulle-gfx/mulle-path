@@ -33,6 +33,7 @@ enum CGPathCommand
 
 
 typedef uintptr_t  CGPathCommand;
+typedef uintptr_t  CGPathWinding;
 
 //
 // A CGPath can be useful, if you want to keep path information for multiple
@@ -68,13 +69,31 @@ void   _CGPathInit( struct CGPath *path, struct mulle_allocator *allocator);
 void   _CGPathDone( struct CGPath *path);
 void   CGPathDestroy( struct CGPath *path);
 
-struct CGPath   *CGPathCopy( struct CGPath *path, struct mulle_allocator *allocator);
-struct CGPath   *CGPathByApplyingTransform( CGPath *path, CGAffineTransform transform, struct mulle_allocator *allocator);
+struct CGPath   *CGPathCopy( struct CGPath *path,
+                             struct mulle_allocator *allocator);
+struct CGPath   *CGPathByApplyingTransform( CGPath *path,
+                                            CGAffineTransform transform,
+                                            struct mulle_allocator *allocator);
 
 // will return CGPointNull if point is not on a stroked path with the given stroke width
 CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat strokeWidth);
-int       CGPathContainsFillPoint( CGPathRef path, CGPoint point);
-CGPoint   CGPathGetPointAtFraction(CGPath *path, float fraction);
+
+
+typedef enum
+{
+    CGPathFillBoundaryExclude = 0,  // Boundary points are "outside" (standard graphics behavior)
+    CGPathFillBoundaryInclude = 1   // Boundary points are "inside" (current behavior)
+} CGPathFillBoundaryRule;
+
+// New function with configurable boundary behavior
+int   CGPathContainsFillPointWithBoundaryRule( CGPath *path, CGPoint point, CGPathFillBoundaryRule boundaryRule);
+
+// Keep existing function for backward compatibility - uses standard behavior
+static inline int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
+{
+    return CGPathContainsFillPointWithBoundaryRule(path, point, CGPathFillBoundaryExclude);
+}
+
 
 static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)
 {
@@ -117,6 +136,24 @@ static inline CGFloat   CGPathGetLength( CGPathRef path)
       path->_length = CGPathComputeLength( path);
    return( path->_length);
 }
+
+/*
+ * Interpolation
+ */
+CAPose       CGPathGetPoseAtFraction(CGPath *path, float fraction);
+
+// Public functions
+static inline CGPoint   CGPathGetPointAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetPosition( CGPathGetPoseAtFraction(path, fraction)));
+}
+
+
+static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetRotation( CGPathGetPoseAtFraction( path, fraction)));
+}
+
 
 
 
@@ -223,9 +260,32 @@ static inline void  CGPathAddArcWithCenter( CGPathRef path,
    _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    _mulle_floatarray_add_guaranteed( &path->_floats, radius);
    _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0) + CARotationToRadians( r0));
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) (r0 < 0.0 ? CGPathWindingCW : CGPathWindingCCW));
+   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0) + CARotationToRadiansAsRotation( r0));
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) (r0 < 0.0 ? CGPathWindingCCW : CGPathWindingCW));
 }
+
+
+// A.I. finds this easier to use
+static inline void  CGPathAddArcWithCenterAndAngles( CGPathRef path,
+                                                     CGPoint point,
+                                                     CGFloat radius,
+                                                     CAAngle a0,
+                                                     CAAngle a1,
+                                                     CGPathWinding winding)
+{
+   if( ! path)
+      return;
+
+   _mulle_floatarray_guarantee( &path->_floats, 7);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a0));
+   _mulle_floatarray_add_guaranteed( &path->_floats, CAAngleToRadians( a1));
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) winding);
+}
+
 
 
 static inline void  CGPathSetSubpathWinding( CGPathRef path, int value)
@@ -314,37 +374,24 @@ static inline void  CGPathAddArcTo( CGPathRef path,
 static inline void  CGPathAddArc( CGPathRef path,
                                   CGAffineTransform *xform,
                                   float cx, float cy,
-                                  float r,
-                                  float a0, float a1,
+                                  float radius,
+                                  float radians0, float radians1,
                                   int direction)
 {
-    // Calculate angle difference based on direction
-    float angle_diff = (direction == CGPathWindingCCW) ? (a1 - a0) : (a0 - a1);
+   if( ! path)
+      return;
 
-    angle_diff = CARadiansNormalize( angle_diff);
+   assert( direction == CGPathWindingCCW || direction == CGPathWindingCW);
 
-    // Convert to rotation units (1.0 = full circle) with proper sign
-    float rotation = angle_diff / (2 * M_PI_2f);
-
-    if( direction == CGPathWindingCCW)
-    {
-       rotation = -rotation;
-    }
-
-    CGPathAddArcWithCenter( path,
-                            CGPointMake(cx, cy),
-                            r,
-                            CARadiansToAngle( a0),
-                            rotation);
+   _mulle_floatarray_guarantee( &path->_floats, 7);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, cx);
+   _mulle_floatarray_add_guaranteed( &path->_floats, cy);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radians0);
+   _mulle_floatarray_add_guaranteed( &path->_floats, radians1);
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) direction);
 }
 
-
-typedef struct {
-    CGPoint point;
-    CGVector normal;  // Unit vector pointing outward
-} CGPathPointAndNormal;
-
-CGPoint              CGPathGetPointAtFraction(CGPath *path, float fraction);
-CGPathPointAndNormal CGPathGetPointAndNormalAtFraction(CGPath *path, float fraction);
 
 #endif

@@ -373,33 +373,85 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
 }
 
 
-static int   _CGPathWindingNumberForLineSegment( CGPoint point, CGPoint start, CGPoint end)
+// For exact straight line segments - with epsilon boundary handling
+static int   _CGPathWindingNumberForLineSegmentExclude( CGPoint point, CGPoint start, CGPoint end)
+{
+   float   cross_x;
+   const float epsilon = 1e-6f;
+
+   // Strict boundary exclusion using epsilon
+   if( start.y < point.y - epsilon)
+   {
+      if( end.y > point.y + epsilon)  // Upward crossing
+      {
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x + epsilon)
+            return( 1);
+      }
+   }
+   else
+   {
+      if( end.y < point.y - epsilon)  // Downward crossing
+      {
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x + epsilon)
+            return( -1);
+      }
+   }
+
+   return( 0);
+}
+
+static int   _CGPathWindingNumberForLineSegmentInclude( CGPoint point, CGPoint start, CGPoint end)
 {
    float   cross_x;
 
-   // Check if segment crosses horizontal ray from point to the right
+   // Original inclusive boundary logic
    if( start.y <= point.y)
    {
       if( end.y > point.y)  // Upward crossing
       {
-         // Calculate x-coordinate where segment crosses the ray
          cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
          if( cross_x > point.x)
-            return( 1);  // Left to right crossing
+            return( 1);
       }
    }
    else
    {
       if( end.y <= point.y)  // Downward crossing
       {
-         // Calculate x-coordinate where segment crosses the ray
          cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
          if( cross_x > point.x)
-            return( -1);  // Right to left crossing
+            return( -1);
       }
    }
 
-   return( 0);  // No crossing
+   return( 0);
+}
+
+// For curve sampling - always use original logic (no epsilon)
+static int   _CGPathWindingNumberForSampledSegment( CGPoint point, CGPoint start, CGPoint end)
+{
+   // Original logic without epsilon - for sampled curve segments
+   if( start.y <= point.y)
+   {
+      if( end.y > point.y)
+      {
+         float cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x)
+            return( 1);
+      }
+   }
+   else
+   {
+      if( end.y <= point.y)
+      {
+         float cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x)
+            return( -1);
+      }
+   }
+   return( 0);
 }
 
 
@@ -441,7 +493,7 @@ static int   _CGPathWindingNumberForBezier( CGPoint point, CGPoint p0, CGPoint p
                      3.0f * one_minus_t * t_sq * p2.y +
                      t_cu * p3.y;
 
-      winding     += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      winding     += _CGPathWindingNumberForSampledSegment( point, current_point, next_point);
       current_point = next_point;
    }
 
@@ -481,7 +533,7 @@ static int   _CGPathWindingNumberForQuad( CGPoint point, CGPoint p0, CGPoint p1,
                      2.0f * one_minus_t * t * p1.y +
                      t_sq * p2.y;
 
-      winding      += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      winding      += _CGPathWindingNumberForSampledSegment( point, current_point, next_point);
       current_point = next_point;
    }
 
@@ -502,23 +554,60 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
    winding = 0;
    steps   = 20;
 
-   // Normalize angle direction
-   if( direction == CGPathWindingCW)
+   // DEBUG: Print input parameters
+   printf("DEBUG ARC HIT: point=(%.2f,%.2f) center=(%.2f,%.2f) radius=%.2f\n",
+          point.x, point.y, center.x, center.y, radius);
+   printf("DEBUG ARC HIT: startAngle=%.6f endAngle=%.6f direction=%s\n",
+          startAngle, endAngle, direction == CGPathWindingCCW ? "CCW" : "CW");
+
+   float angle_diff = endAngle - startAngle;
+   printf("DEBUG ARC HIT: angle_diff_raw=%.6f\n", angle_diff);
+
+   // Detect full circles (±2π)
+   float abs_angle_diff = fabsf(angle_diff);
+   float full_circle_threshold = fabsf(abs_angle_diff - CA_2xPI);
+   printf("DEBUG ARC HIT: abs_angle_diff=%.6f, full_circle_threshold=%.9f\n",
+          abs_angle_diff, full_circle_threshold);
+
+   if( full_circle_threshold < 1e-6f )
    {
-      if( endAngle > startAngle)
-         endAngle -= CA_2xPI;
-      angle_step = (endAngle - startAngle) / (float) steps;
+      printf("DEBUG ARC HIT: DETECTED FULL CIRCLE\n");
+      // Full circle - direction determines sign
+      if( direction == CGPathWindingCCW )
+      {
+         angle_step = CA_2xPI / (float) steps;  // Positive step for CCW
+         printf("DEBUG ARC HIT: CCW full circle, angle_step=%.6f\n", angle_step);
+      }
+      else // CGPathWindingCW
+      {
+         angle_step = -CA_2xPI / (float) steps; // Negative step for CW
+         printf("DEBUG ARC HIT: CW full circle, angle_step=%.6f\n", angle_step);
+      }
    }
-   else // CGPathWindingCCW
+   else
    {
-      if( endAngle < startAngle)
-         endAngle += CA_2xPI;
-      angle_step = (endAngle - startAngle) / (float) steps;
+      printf("DEBUG ARC HIT: PARTIAL ARC\n");
+      // Partial arc - normalize angles
+      if( direction == CGPathWindingCW )
+      {
+         while( angle_diff > 0 )
+            angle_diff -= CA_2xPI;
+      }
+      else // CGPathWindingCCW
+      {
+         while( angle_diff < 0 )
+            angle_diff += CA_2xPI;
+      }
+      angle_step = angle_diff / (float) steps;
+      printf("DEBUG ARC HIT: normalized angle_diff=%.6f, angle_step=%.6f\n",
+             angle_diff, angle_step);
    }
 
    current_point.x = center.x + radius * cosf( startAngle);
    current_point.y = center.y + radius * sinf( startAngle);
+   printf("DEBUG ARC HIT: start_point=(%.2f,%.2f)\n", current_point.x, current_point.y);
 
+   int total_crossings = 0;
    for( i = 1; i <= steps; i++)
    {
       angle = startAngle + (float) i * angle_step;
@@ -526,10 +615,20 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
       next_point.x = center.x + radius * cosf( angle);
       next_point.y = center.y + radius * sinf( angle);
 
-      winding      += _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      int segment_winding = _CGPathWindingNumberForSampledSegment( point, current_point, next_point);
+      total_crossings += segment_winding;
+
+      if( i <= 3 || i >= steps-2 || segment_winding != 0) // Print first/last few + any non-zero
+      {
+         printf("DEBUG ARC HIT: step %d: angle=%.3f, segment=(%.2f,%.2f)->(%.2f,%.2f), winding=%d\n",
+                i, angle, current_point.x, current_point.y, next_point.x, next_point.y, segment_winding);
+      }
+
+      winding += segment_winding;
       current_point = next_point;
    }
 
+   printf("DEBUG ARC HIT: total_winding=%d\n", winding);
    return( winding);
 }
 
@@ -539,7 +638,9 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
 //
 // https://github.com/memononen/nanovg/issues/598
 //
-int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
+int   CGPathContainsFillPointWithBoundaryRule( CGPath *path,
+                                               CGPoint point,
+                                               CGPathFillBoundaryRule boundaryRule)
 {
    int            closed;
    CGPoint        current_point;
@@ -567,6 +668,8 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
    total_winding           = 0;
    pending_subpath_winding = 0;
    has_pending_subpath     = 0;
+
+   printf("DEBUG FILL: Testing point (%.2f,%.2f)\n", point.x, point.y);
 
    while( f < sentinel)
    {
@@ -600,8 +703,11 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
          current_point.x = *f++;
          current_point.y = *f++;
 
-         // Accumulate in subpath_winding
-         subpath_winding += _CGPathWindingNumberForLineSegment( point, previous_point, current_point);
+         // Choose line segment function based on boundary rule
+         if( boundaryRule == CGPathFillBoundaryInclude )
+            subpath_winding += _CGPathWindingNumberForLineSegmentInclude( point, previous_point, current_point);
+         else
+            subpath_winding += _CGPathWindingNumberForLineSegmentExclude( point, previous_point, current_point);
          break;
 
       case CGPathBezierCommand:
@@ -641,8 +747,13 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
          center.x = *f++; center.y = *f++;
          radius = *f++; a0 = *f++; a1 = *f++; dir = *f++;
 
+         printf("DEBUG FILL: Processing arc command\n");
+
          // Accumulate in subpath_winding
-         subpath_winding += _CGPathWindingNumberForArc( point, center, radius, a0, a1, dir);
+         int arc_winding = _CGPathWindingNumberForArc( point, center, radius, a0, a1, dir);
+         subpath_winding += arc_winding;
+         printf("DEBUG FILL: Arc contributed %d to subpath_winding (now %d)\n",
+                arc_winding, subpath_winding);
 
          current_point.x = center.x + radius * cosf( a1);
          current_point.y = center.y + radius * sinf( a1);
@@ -672,11 +783,15 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
       }
 
       case CGPathCloseSubpathCommand:
+         printf("DEBUG FILL: CloseSubpath - subpath_winding=%d\n", subpath_winding);
          // Close the current subpath
          if( ! closed)
          {
             // Add closing line to subpath winding
-            subpath_winding += _CGPathWindingNumberForLineSegment( point, current_point, subpath_start);
+            if( boundaryRule == CGPathFillBoundaryInclude )
+               subpath_winding += _CGPathWindingNumberForLineSegmentInclude( point, current_point, subpath_start);
+            else
+               subpath_winding += _CGPathWindingNumberForLineSegmentExclude( point, current_point, subpath_start);
 
             // Store the subpath winding but don't add to total yet
             // Wait for winding command to determine the contribution sign
@@ -700,6 +815,9 @@ int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
          total_winding += 1;
       }
    }
+
+   printf("DEBUG FILL: Final result for point (%.2f,%.2f): total_winding=%d, returning %s\n",
+          point.x, point.y, total_winding, total_winding != 0 ? "YES" : "NO");
 
    // Apply non-zero winding rule (NanoVG compatibility)
    return( total_winding != 0);

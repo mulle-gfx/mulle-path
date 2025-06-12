@@ -354,8 +354,8 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      // draw circle gliding along path with hair
      fraction = ([context numberOfFrames] & 0xFF) / (float) 0xFF;
 
-     CGPathPointAndNormal pointAndNormal = CGPathGetPointAndNormalAtFraction( zoomedPath, fraction);
-     center = pointAndNormal.point;
+     CAPose pointAndNormal = CGPathGetPoseAtFraction( zoomedPath, fraction);
+     center = pointAndNormal.position;
 
      // Draw the circle
      CGContextBeginPath( context);
