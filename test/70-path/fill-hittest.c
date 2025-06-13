@@ -102,7 +102,7 @@ void   test_fill_hittest_winding_rules(void)
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 10.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CGPathWindingCW);
+    CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -118,7 +118,7 @@ void   test_fill_hittest_winding_rules(void)
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CGPathWindingCCW);
+    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -146,7 +146,7 @@ void   test_fill_hittest_complex_shapes(void)
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 20.0f));
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CGPathWindingCCW);
+    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
 
     // Inner square hole (CW)
     CGPathMoveToPoint(path, CGPointMake(5.0f, 5.0f));
@@ -154,7 +154,7 @@ void   test_fill_hittest_complex_shapes(void)
     CGPathAddLineToPoint(path, CGPointMake(15.0f, 15.0f));
     CGPathAddLineToPoint(path, CGPointMake(5.0f, 15.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CGPathWindingCW);
+    CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
 
     // Point in outer area
     test_point = CGPointMake(2.0f, 2.0f);

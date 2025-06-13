@@ -13,18 +13,10 @@
 
 enum CGPathFillStyle
 {
-   CGPathFillSolid = 1,  // default
-   CGPathFillHole  = 2
+   CGPathFillStyleSolid = CARotationDirectionCounterClockWise,  // default
+   CGPathFillStyleHole  = CARotationDirectionClockWise
 };
 
-
-// values are nanovg compatible
-// only used for Arcs, semantically NOT the same as CGPathFillStyle
-enum CGPathWinding
-{
-   CGPathWindingCCW = 1,
-   CGPathWindingCW  = 2
-};
 
 
 // pure C file, can't use NS_ENUM
@@ -42,7 +34,6 @@ enum CGPathCommand
 
 typedef uintptr_t  CGPathFillStyle;
 typedef uintptr_t  CGPathCommand;
-typedef uintptr_t  CGPathWinding;
 
 //
 // A CGPath can be useful, if you want to keep path information for multiple
@@ -240,7 +231,7 @@ static inline void  CGPathAddArcToPoint( CGPath *path,
 
 //
 // *** this the function you _should_ use, because its much easier to reason
-// what it does and you don't have to set CGPathWinding
+//     about
 void   CGPathAddArcWithCenter( CGPath *path,
                                CGPoint point,
                                CGFloat radius,
@@ -248,7 +239,7 @@ void   CGPathAddArcWithCenter( CGPath *path,
                                CARotation r0);
 
 
-// A.I. finds this also easier to use, but CGPathAddArcWithCenter is the
+// A.I. finds this easier to use, but CGPathAddArcWithCenter is the
 // preferred method, because you don't have to think about winding
 // If a0==a1 then its a full circle
 //
@@ -262,20 +253,34 @@ void  CGPathAddArcWithCenterAndAngles( CGPath *path,
 // not recommended to use this, but AI loves it
 void  CGPathAddArc( CGPath *path,
                     CGAffineTransform *xform,
-                    float cx, float cy,
+                    float cx,
+                    float cy,
                     float radius,
-                    float radians0, float radians1,
+                    float radians0,
+                    float radians1,
                     CARotationDirection direction);
 
 
-static inline void  CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
+//
+// CGPathSetSubpathFillStyle and CGPathCloseSubpath
+//
+// technically CGPathCloseSubpath and CGPathSetSubpathFillStyle "patch" the last added segment
+// to the path. You can not call them on an empty CGPath. You can not undo a previous
+// CGPathSetSubpathFillStyle of a different value on the same segment.
+// A new segment is even a single MoveTo command. Each segment is
+// by default open and filled solid (CCW). So you only ever need to call
+// CGPathSetSubpathFillStyle with CARotationDirectionClockWise for holes and CGPathCloseSubpath
+// again to close it.
+static inline void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
 {
    float   v;
 
+   // CGPathFillStyleSolid is the default so we could and may issue nothing
    if( ! path)
       return;
 
-   assert( value == CGPathWindingCCW || value == CGPathWindingCW);
+   assert( value == CGPathFillStyleSolid || value == CGPathFillStyleHole);
+   assert( _mulle_floatarray_get_count( &path->_floats));
 
    v = (float) value;
    _mulle_floatarray_guarantee( &path->_floats, 2);
@@ -288,6 +293,8 @@ static inline void  CGPathCloseSubpath( CGMutablePathRef path)
 {
    if( ! path)
       return;
+
+   assert( _mulle_floatarray_get_count( &path->_floats));
 
    _mulle_floatarray_add( &path->_floats, CGPathCloseSubpathCommand);
 }

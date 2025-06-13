@@ -286,7 +286,7 @@ CGRect   CGPathComputeCoarseBounds( CGPathRef path)
           a0      = *f++;
           a1      = *f++;
           dir     = *f++;
-          if( dir == (float) CGPathWindingCCW)
+          if( dir == (float) CARotationDirectionCounterClockWise)
           {
              tmp = a0;
              a0  = a1;
@@ -296,8 +296,8 @@ CGRect   CGPathComputeCoarseBounds( CGPathRef path)
           bbox    = CGRectUnion( bbox, CACircleOuterRectOfSector( c, a0, a1));
           break;
 
-       case CGPathFillStyleCommand :
-          (void)    *f++;
+       case CGPathFillStyleCommand:
+          (void) *f++;
           break;
 
        case CGPathCloseSubpathCommand :

@@ -77,15 +77,15 @@ static CGPath   *examplePath2( BOOL close) // box with square hole - FIX INNER W
    CGPathAddLineToPoint( path, CGPointMake( 3.0f, 3.0f));   // up
    CGPathAddLineToPoint( path, CGPointMake( 0.0f, 3.0f));   // left
    CGPathCloseSubpath( path);
-   CGPathSetSubpathFillStyle( path, CGPathWindingCCW);
+   CGPathSetSubpathFillStyle( path, CARotationDirectionCounterClockWise);
 
-//   CGPathWinding( path, CGPathWindingCW);
+//   CGPathWinding( path, CARotationDirectionClockWise);
    CGPathMoveToPoint( path, CGPointMake( 1.0f, 1.0f));
    CGPathAddLineToPoint( path, CGPointMake( 1.0f, 2.0f));   // up
    CGPathAddLineToPoint( path, CGPointMake( 2.0f, 2.0f));   // right
    CGPathAddLineToPoint( path, CGPointMake( 2.0f, 1.0f));   // down
    CGPathCloseSubpath( path);
-   CGPathSetSubpathFillStyle( path, CGPathWindingCW);
+   CGPathSetSubpathFillStyle( path, CARotationDirectionClockWise);
 
    return( path);
 }
@@ -179,7 +179,7 @@ static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with e
       CGPathCloseSubpath(path);
 
    // Make the star solid (CCW winding)
-   CGPathSetSubpathFillStyle(path, CGPathWindingCCW);
+   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
 
    // Add inscribed circle in the central pentagon
    CGPathMoveToPoint(path, CGPointMake(cx + inner_circle_radius, cy));
@@ -191,7 +191,7 @@ static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with e
    CGPathCloseSubpath(path);
 
    // Try to make the center circle a hole (CW winding)
-   CGPathSetSubpathFillStyle(path, CGPathWindingCW);
+   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
 
    return(path);
 }
@@ -212,7 +212,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                          CARadiansToAngle(0.0f), // start angle
                          -1.0);                  // full circle CCW
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CGPathWindingCCW);  // Solid
+   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
 
    // 2. Bezier curve hole (even larger, almost touching circle)
    CGPathMoveToPoint(path, CGPointMake(cx + 1.05f, cy));
@@ -225,7 +225,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                         CGPointMake(cx + 1.05f, cy + 0.7f),   // control 2 - down right
                         CGPointMake(cx + 1.05f, cy));          // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CGPathWindingCW);   // Hole
+   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
 
    // 3. Quadratic curve inside (much larger - ~4x area)
    CGPathMoveToPoint(path, CGPointMake(cx + 0.7f, cy));
@@ -236,7 +236,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx, cy + 0.5f),          // control point down
                        CGPointMake(cx + 0.7f, cy));         // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CGPathWindingCCW);  // Solid again
+   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid again
 
    // 4. Rectangular hole (smaller, more space)
    CGPathMoveToPoint(path, CGPointMake(cx - 0.15f, cy - 0.12f));
@@ -244,7 +244,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
    CGPathAddLineToPoint(path, CGPointMake(cx + 0.15f, cy + 0.12f));  // down
    CGPathAddLineToPoint(path, CGPointMake(cx - 0.15f, cy + 0.12f));  // left
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CGPathWindingCW);   // Hole
+   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
 
    // 5. Small filled quad in the center (tiny)
    CGPathMoveToPoint(path, CGPointMake(cx + 0.08f, cy));
@@ -255,7 +255,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx, cy + 0.06f),         // control point down
                        CGPointMake(cx + 0.08f, cy));        // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CGPathWindingCCW);  // Solid
+   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
 
    return(path);
 }

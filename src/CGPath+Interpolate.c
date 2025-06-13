@@ -102,6 +102,63 @@ static float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
            _CGPathQuadLength(r0, r1, r2, depth + 1);
 }
 
+static int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_winding)
+{
+   float   *current;
+   int      cmd;
+   int      winding;
+
+   current = *f;
+
+   while (current < sentinel)
+   {
+      cmd = (int)*current++;
+
+      if (cmd == CGPathCloseSubpathCommand)
+      {
+         if (current < sentinel && (int)*current == CGPathFillStyleCommand)
+         {
+            current++;
+            winding = (int)*current++;
+            *f = current;
+            return winding;
+         }
+         else
+         {
+            *f = current;
+            return default_winding;
+         }
+      }
+      else
+      {
+         switch (cmd)
+         {
+            case CGPathMoveCommand:
+               current += 2;
+               break;
+            case CGPathLineCommand:
+               current += 2;
+               break;
+            case CGPathQuadCommand:
+               current += 4;
+               break;
+            case CGPathBezierCommand:
+               current += 6;
+               break;
+            case CGPathArcCommand:
+               current += 6;
+               break;
+            case CGPathFillStyleCommand:
+               current += 1;
+               break;
+            default:
+               return default_winding;
+         }
+      }
+   }
+
+   return default_winding;
+}
 
 CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 {
@@ -139,6 +196,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    float           u3;
    int             cmd;
    int             current_winding;
+   int             actual_winding;
    unsigned int    n;
 
    if( ! path)
@@ -158,7 +216,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    current_point      = CGPointZero;
    subpath_start      = CGPointZero;
    accumulated_length = 0.0f;
-   current_winding    = CGPathWindingCCW;
+   current_winding    = CARotationDirectionCounterClockWise;
 
    while( f < sentinel)
    {
@@ -170,7 +228,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          current_point.x  = *f++;
          current_point.y  = *f++;
          subpath_start   = current_point;
-         current_winding = CGPathWindingCCW;
+         current_winding = CARotationDirectionCounterClockWise;
          break;
 
       case CGPathLineCommand:
@@ -189,7 +247,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             // Only override default normal if we have valid geometry
             if( segment_length > 0)
             {
-               if( current_winding == CGPathWindingCCW)
+               if( current_winding == CARotationDirectionCounterClockWise)
                {
                   result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
@@ -230,7 +288,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             // Only override default normal if we have valid geometry
             if( segment_length > 0)
             {
-               if( current_winding == CGPathWindingCCW)
+               if( current_winding == CARotationDirectionCounterClockWise)
                {
                   result.normal = (CGVector) { cosf( angle), sinf( angle)};
                }
@@ -268,7 +326,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             if( tangent_length > 0)
             {
-               if( current_winding == CGPathWindingCCW)
+               if( current_winding == CARotationDirectionCounterClockWise)
                {
                   result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
@@ -311,7 +369,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             if( tangent_length > 0)
             {
-               if( current_winding == CGPathWindingCCW)
+               if( current_winding == CARotationDirectionCounterClockWise)
                {
                   result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
@@ -341,7 +399,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             // Only override default normal if we have valid geometry
             if( segment_length > 0)
             {
-               if( current_winding == CGPathWindingCCW)
+               if( current_winding == CARotationDirectionCounterClockWise)
                {
                   result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
@@ -365,5 +423,14 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
    // Fallback: use last known position (from moveto or last segment) with safe normal
    result.position = current_point;
-   return( result);
+
+   actual_winding = _CGPathFindWindingForCurrentSubpath(&f, sentinel, current_winding);
+
+   if (actual_winding != current_winding)
+   {
+      result.normal.dx = -result.normal.dx;
+      result.normal.dy = -result.normal.dy;
+   }
+
+   return result;
 }

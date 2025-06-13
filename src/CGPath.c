@@ -85,10 +85,10 @@ void   CGPathAddArcWithCenter( CGPath *path,
                                CAAngle a0,
                                CARotation r0) // CW or CCW
 {
-   CAPolarPoint   polar;
-   CGPathWinding  winding;
-   CGFloat        radians0;
-   CGFloat        radians1;
+   CAPolarPoint          polar;
+   CARotationDirection   winding;
+   CGFloat               radians0;
+   CGFloat               radians1;
 
    if( r0 == 0.0f)
    {
@@ -105,7 +105,7 @@ void   CGPathAddArcWithCenter( CGPath *path,
    _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    _mulle_floatarray_add_guaranteed( &path->_floats, radius);
 
-   winding = (r0 < 0.0) ? CGPathWindingCCW : CGPathWindingCW;
+   winding  = CARotationGetRotationDirection( r0);
    radians0 = CAAngleToRadians( a0);
    radians1 = radians0 + CARotationToRadiansAsRotation( r0);
    assert( radians0 != radians1);
@@ -146,14 +146,14 @@ void  CGPathAddArc( CGPath *path,
    CAAngle      a0;
    CARotation   rotation;
 
-   assert( direction == CGPathWindingCCW || direction == CGPathWindingCW);
+   assert( direction == CARotationDirectionCounterClockWise || direction == CARotationDirectionClockWise);
 
    a0 = CARadiansToAngle( radians0);
 
    r0 = CAAngleToRotation( a0);
    r1 = CARadiansAsAngleToRotation( radians1);
 
-   if( direction == CGPathWindingCW)
+   if( direction == CARotationDirectionClockWise)
    {
       rotation = r1 - r0;
       if( rotation < 0.0)
@@ -203,10 +203,9 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
     n        = _mulle_floatarray_get_count( &path->_floats);
     f        = _mulle_floatarray_get_floats( &path->_floats);
     sentinel = &f[n];
-
     while( f < sentinel)
     {
-       cmd = (int) *f++;
+       cmd  = (int) *f++;
 
        switch( cmd)
        {
@@ -248,7 +247,7 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 
           // Calculate the rotation amount from the angle difference
           float angle_diff = a1 - (a0 - rotation); // a1 is the original end angle
-          CARotation r0 = (dir == CGPathWindingCCW) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
+          CARotation r0 = (dir == CARotationDirectionCounterClockWise) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
 
           CGPathAddArcWithCenter( new_path, center, radius, CARadiansToAngle(a0), r0);
           break;

@@ -3,7 +3,10 @@
 //
 #include "CGPath.h"
 
-static float   _CGPathDistanceToLineSegment( CGPoint point, CGPoint start, CGPoint end, CGPoint *closest_point)
+static float   _CGPathDistanceToLineSegment( CGPoint point,
+                                             CGPoint start,
+                                             CGPoint end,
+                                             CGPoint *closest_point)
 {
    float   dx;
    float   dy;
@@ -35,17 +38,26 @@ static float   _CGPathDistanceToLineSegment( CGPoint point, CGPoint start, CGPoi
 }
 
 
-static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius, float startAngle, float endAngle, float direction, CGPoint *closest_point)
+static float   _CGPathDistanceToArc( CGPoint point,
+                                     CGPoint center,
+                                     float radius,
+                                     float startAngle,
+                                     float endAngle,
+                                     int direction,
+                                     CGPoint *closest_point)
 {
-   float   angle;
-   float   distance_to_center;
-   float   dx;
-   float   dy;
-   float   normalized_angle;
-   CGPoint point_on_arc;
+   float      angle;
+   float      distance_to_center;
+   float      dx;
+   float      dy;
+   float      normalized_angle;
+   CGPoint    point_on_arc;
+   CGPoint    end_point;
+   float      dist_to_start;
+   float      dist_to_end;
 
-   dx                = point.x - center.x;
-   dy                = point.y - center.y;
+   dx                 = point.x - center.x;
+   dy                 = point.y - center.y;
    distance_to_center = sqrtf( dx * dx + dy * dy);
 
    // Get angle from center to point
@@ -62,7 +74,7 @@ static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius
    normalized_angle = angle;
 
    // Check if angle is within arc range
-   if( direction == CGPathWindingCW)
+   if( direction == CARotationDirectionClockWise)
    {
       if( startAngle > endAngle)
       {
@@ -111,14 +123,13 @@ static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius
    point_on_arc.y = center.y + radius * sinf( startAngle);
    dx             = point.x - point_on_arc.x;
    dy             = point.y - point_on_arc.y;
-   float dist_to_start = sqrtf( dx * dx + dy * dy);
+   dist_to_start  = sqrtf( dx * dx + dy * dy);
 
-   CGPoint end_point;
-   end_point.x = center.x + radius * cosf( endAngle);
-   end_point.y = center.y + radius * sinf( endAngle);
-   dx          = point.x - end_point.x;
-   dy          = point.y - end_point.y;
-   float dist_to_end = sqrtf( dx * dx + dy * dy);
+   end_point.x    = center.x + radius * cosf( endAngle);
+   end_point.y    = center.y + radius * sinf( endAngle);
+   dx             = point.x - end_point.x;
+   dy             = point.y - end_point.y;
+   dist_to_end    = sqrtf( dx * dx + dy * dy);
 
    if( dist_to_start < dist_to_end)
    {
@@ -133,13 +144,18 @@ static float   _CGPathDistanceToArc( CGPoint point, CGPoint center, float radius
 }
 
 
-static float   _CGPathDistanceToBezier( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, CGPoint *closest_point)
+static float   _CGPathDistanceToBezier( CGPoint point,
+                                        CGPoint p0,
+                                        CGPoint p1,
+                                        CGPoint p2,
+                                        CGPoint p3,
+                                        CGPoint *closest_point)
 {
-   float   distance;
-   float   min_distance;
-   int     i;
-   CGPoint sample_point;
-   float   t;
+   float     distance;
+   float     min_distance;
+   int       i;
+   CGPoint   sample_point;
+   float     t;
 
    min_distance   = INFINITY;
    *closest_point = p0;
@@ -326,7 +342,7 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
          float     a0;
          float     a1;
          CGPoint   center;
-         float     dir;
+         int      dir;
          float     radius;
 
          center.x = *f++;
@@ -334,7 +350,7 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
          radius   = *f++;
          a0       = *f++;
          a1       = *f++;
-         dir      = *f++;
+         dir      = (int) *f++;
 
          distance = _CGPathDistanceToArc( point, center, radius, a0, a1, dir, &candidate_point);
          if( distance < min_distance)
@@ -511,7 +527,12 @@ static int _CGPathWindingNumberForLineSegment(CGPoint point, CGPoint start, CGPo
 }
 
 
-static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float radius, float startAngle, float endAngle, float direction)
+static int   _CGPathWindingNumberForArc( CGPoint point,
+                                         CGPoint center,
+                                         float radius,
+                                         float startAngle,
+                                         float endAngle,
+                                         int direction)
 {
    float     angle;
    float     angle_step;
@@ -520,22 +541,26 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
    CGPoint   next_point;
    int       steps;
    int       winding;
+   int       segment_winding;
+   float     angle_diff;
+   float     abs_angle_diff;
+   float     full_circle_threshold;
 
    winding = 0;
    steps   = 20;
 
-   float angle_diff = endAngle - startAngle;
-   float abs_angle_diff = fabsf(angle_diff);
-   float full_circle_threshold = fabsf(abs_angle_diff - CA_2xPI);
+   angle_diff            = endAngle - startAngle;
+   abs_angle_diff        = fabsf(angle_diff);
+   full_circle_threshold = fabsf(abs_angle_diff - CA_2xPI);
 
    if( full_circle_threshold < 1e-6f )
    {
       // Full circle - direction determines sign
-      if( direction == CGPathWindingCCW )
+      if( direction == CARotationDirectionCounterClockWise )
       {
          angle_step = CA_2xPI / (float) steps;  // Positive step for CCW
       }
-      else // CGPathWindingCW
+      else // CARotationDirectionClockWise
       {
          angle_step = -CA_2xPI / (float) steps; // Negative step for CW
       }
@@ -543,12 +568,12 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
    else
    {
       // Partial arc - normalize angles
-      if( direction == CGPathWindingCW )
+      if( direction == CARotationDirectionClockWise )
       {
          while( angle_diff > 0 )
             angle_diff -= CA_2xPI;
       }
-      else // CGPathWindingCCW
+      else // CARotationDirectionCounterClockWise
       {
          while( angle_diff < 0 )
             angle_diff += CA_2xPI;
@@ -566,9 +591,9 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
       next_point.x = center.x + radius * cosf( angle);
       next_point.y = center.y + radius * sinf( angle);
 
-      int segment_winding = _CGPathWindingNumberForLineSegment( point, current_point, next_point);
+      segment_winding = _CGPathWindingNumberForLineSegment( point, current_point, next_point);
 
-      winding += segment_winding;
+      winding      += segment_winding;
       current_point = next_point;
    }
 
@@ -599,7 +624,7 @@ static int   _CGPathWindingNumberForArc( CGPoint point, CGPoint center, float ra
  * 1. First checking if point is near boundary using CGPathNearestStrokePoint()
  * 2. Then calling this function only for non-boundary points
  */
-int CGPathContainsFillPoint(CGPath *path, CGPoint point)
+int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
 {
    int            closed;
    CGPoint        current_point;
@@ -610,8 +635,16 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
    CGPoint        subpath_start;
    int            subpath_winding;
    int            total_winding;
+   int            winding_rule;
+   int            arc_winding;
+   int            inside_shape;
    int            pending_subpath_winding;  // Store winding of closed subpath waiting for winding command
    int            has_pending_subpath;
+   float          a0, a1, dir, radius;
+   CGPoint        center;
+   CGPoint        cp1, cp2;
+   CGPoint        cp, end_point;
+
 
    if( ! path)
       return( 0);
@@ -637,12 +670,12 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
          if( has_pending_subpath)
          {
             // Default to solid area behavior (same logic as CCW winding command)
-            int inside_shape = (pending_subpath_winding != 0);
+            inside_shape = (pending_subpath_winding != 0);
             if( inside_shape)
             {
                total_winding += 1;  // Default to solid contribution
             }
-            has_pending_subpath = 0;
+            has_pending_subpath     = 0;
             pending_subpath_winding = 0;
          }
 
@@ -665,9 +698,6 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
          break;
 
       case CGPathBezierCommand:
-      {
-         CGPoint   cp1, cp2, end_point;
-
          previous_point = current_point;
          cp1.x = *f++; cp1.y = *f++;
          cp2.x = *f++; cp2.y = *f++;
@@ -677,27 +707,20 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
          subpath_winding += _CGPathWindingNumberForBezier( point, previous_point, cp1, cp2, end_point);
          current_point = end_point;
          break;
-      }
 
       case CGPathQuadCommand:
-      {
-         CGPoint   cp, end_point;
-
          previous_point = current_point;
-         cp.x = *f++; cp.y = *f++;
-         end_point.x = *f++; end_point.y = *f++;
+         cp.x           = *f++;
+         cp.y           = *f++;
+         end_point.x    = *f++;
+         end_point.y = *f++;
 
          // Accumulate in subpath_winding
          subpath_winding += _CGPathWindingNumberForQuad( point, previous_point, cp, end_point);
          current_point = end_point;
          break;
-      }
 
       case CGPathArcCommand:
-      {
-         float     a0, a1, dir, radius;
-         CGPoint   center;
-
          center.x = *f++;
          center.y = *f++;
          radius   = *f++;
@@ -706,35 +729,32 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
          dir      = *f++;
 
          // Accumulate in subpath_winding
-         int arc_winding = _CGPathWindingNumberForArc( point, center, radius, a0, a1, (int) dir);
+         arc_winding      = _CGPathWindingNumberForArc( point, center, radius, a0, a1, (int) dir);
          subpath_winding += arc_winding;
 
          current_point.x = center.x + radius * cosf( a1);
          current_point.y = center.y + radius * sinf( a1);
          break;
-      }
 
       case CGPathFillStyleCommand:
-      {
-         int winding_rule = (int) *f++;
+         winding_rule = (int) *f++;
 
          if( has_pending_subpath)
          {
             // Use raw winding magnitude, apply sign based on rule
-            if( winding_rule == CGPathWindingCW)
+            if( winding_rule == CGPathFillStyleHole)
             {
-               total_winding -= abs(pending_subpath_winding);  // Hole contribution
+               total_winding -= (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);  // Hole contribution
             }
-            else // CGPathWindingCCW
+            else // CARotationDirectionCounterClockWise
             {
-               total_winding += abs(pending_subpath_winding);  // Solid contribution
+               total_winding += (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);  // Solid contribution
             }
 
-            has_pending_subpath = 0;
+            has_pending_subpath     = 0;
             pending_subpath_winding = 0;
          }
          break;
-      }
 
       case CGPathCloseSubpathCommand:
          // Close the current subpath
@@ -746,10 +766,10 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
             // Store the subpath winding but don't add to total yet
             // Wait for winding command to determine the contribution sign
             pending_subpath_winding = subpath_winding;
-            has_pending_subpath = 1;
+            has_pending_subpath     = 1;
 
             current_point = subpath_start;
-            closed = 1;
+            closed        = 1;
          }
          break;
       }
@@ -759,7 +779,7 @@ int CGPathContainsFillPoint(CGPath *path, CGPoint point)
    if( has_pending_subpath)
    {
       // Default to solid area behavior (consistent with explicit CCW)
-      int inside_shape = (pending_subpath_winding != 0);
+      inside_shape = (pending_subpath_winding != 0);
       if( inside_shape)
       {
          total_winding += 1;
