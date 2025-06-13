@@ -4,7 +4,7 @@
 #include "CGPath.h"
 
 
-static float _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, int depth)
+float _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, int depth)
 {
     if (depth > 8) {
         // Fallback to chord length at max recursion
@@ -59,7 +59,7 @@ static float _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3,
            _CGPathBezierLength(r0, r1, r2, r3, depth + 1);
 }
 
-static float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
+float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
 {
     if (depth > 8) {
         // Fallback to chord length at max recursion

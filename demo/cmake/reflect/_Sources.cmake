@@ -16,5 +16,7 @@ set( SOURCES
 ../src/CGPath+Interpolate.c
 ../src/CGPath+Length.c
 ../src/CGPath.c
+../src/CGPoint+Distance.c
+../src/CGPoint+WindingNumber.c
 src/main-path.m
 )

@@ -14,6 +14,8 @@
 
 
 #import "CGPath.h"
+#import "CGPoint+Distance.h"
+#import "CGPoint+WindingNumber.h"
 
 
 #endif

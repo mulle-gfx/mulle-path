@@ -16,4 +16,6 @@ src/CGPath+Hit.c
 src/CGPath+Interpolate.c
 src/CGPath+Length.c
 src/CGPath.c
+src/CGPoint+Distance.c
+src/CGPoint+WindingNumber.c
 )

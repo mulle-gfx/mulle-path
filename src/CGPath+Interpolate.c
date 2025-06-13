@@ -3,163 +3,104 @@
 //
 #include "CGPath.h"
 
+#include "CGPoint+WindingNumber.h"
 
-static float _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, int depth)
+
+extern float   _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, int depth);
+extern float   _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth);
+
+int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_winding)
 {
-    if (depth > 8) {
-        // Fallback to chord length at max recursion
-        float dx = p3.x - p0.x;
-        float dy = p3.y - p0.y;
-        return sqrtf(dx * dx + dy * dy);
-    }
-
-    // Calculate chord length and control polygon length
-    float chord_dx = p3.x - p0.x;
-    float chord_dy = p3.y - p0.y;
-    float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
-
-    float control_length = 0.0f;
-    float dx, dy;
-
-    dx = p1.x - p0.x; dy = p1.y - p0.y;
-    control_length += sqrtf(dx * dx + dy * dy);
-    dx = p2.x - p1.x; dy = p2.y - p1.y;
-    control_length += sqrtf(dx * dx + dy * dy);
-    dx = p3.x - p2.x; dy = p3.y - p2.y;
-    control_length += sqrtf(dx * dx + dy * dy);
-
-    // If the difference is small enough, use average
-    if (fabsf(control_length - chord_length) < 0.5f) {
-        return (control_length + chord_length) * 0.5f;
-    }
-
-    // Subdivide the curve
-    CGPoint q0, q1, q2, q3, r0, r1, r2, r3;
-
-    // Left half
-    q0.x = p0.x;
-    q0.y = p0.y;
-    q1.x = (p0.x + p1.x) * 0.5f;
-    q1.y = (p0.y + p1.y) * 0.5f;
-    q2.x = (p0.x + 2*p1.x + p2.x) * 0.25f;
-    q2.y = (p0.y + 2*p1.y + p2.y) * 0.25f;
-    q3.x = (p0.x + 3*p1.x + 3*p2.x + p3.x) * 0.125f;
-    q3.y = (p0.y + 3*p1.y + 3*p2.y + p3.y) * 0.125f;
-
-    // Right half
-    r0 = q3;
-    r1.x = (p1.x + 2*p2.x + p3.x) * 0.25f;
-    r1.y = (p1.y + 2*p2.y + p3.y) * 0.25f;
-    r2.x = (p2.x + p3.x) * 0.5f;
-    r2.y = (p2.y + p3.y) * 0.5f;
-    r3.x = p3.x;
-    r3.y = p3.y;
-
-    return _CGPathBezierLength(q0, q1, q2, q3, depth + 1) +
-           _CGPathBezierLength(r0, r1, r2, r3, depth + 1);
-}
-
-static float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
-{
-    if (depth > 8) {
-        // Fallback to chord length at max recursion
-        float dx = p2.x - p0.x;
-        float dy = p2.y - p0.y;
-        return sqrtf(dx * dx + dy * dy);
-    }
-
-    // Calculate chord length and control polygon length
-    float chord_dx = p2.x - p0.x;
-    float chord_dy = p2.y - p0.y;
-    float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
-
-    float dx1 = p1.x - p0.x, dy1 = p1.y - p0.y;
-    float dx2 = p2.x - p1.x, dy2 = p2.y - p1.y;
-    float control_length = sqrtf(dx1 * dx1 + dy1 * dy1) + sqrtf(dx2 * dx2 + dy2 * dy2);
-
-    // If the difference is small enough, use average
-    if (fabsf(control_length - chord_length) < 0.5f) {
-        return (control_length + chord_length) * 0.5f;
-    }
-
-    // Subdivide the curve
-    CGPoint q0, q1, q2, r0, r1, r2;
-
-    // Left half
-    q0 = p0;
-    q1.x = (p0.x + p1.x) * 0.5f;
-    q1.y = (p0.y + p1.y) * 0.5f;
-    q2.x = (p0.x + 2*p1.x + p2.x) * 0.25f;
-    q2.y = (p0.y + 2*p1.y + p2.y) * 0.25f;
-
-    // Right half
-    r0 = q2;
-    r1.x = (p1.x + p2.x) * 0.5f;
-    r1.y = (p1.y + p2.y) * 0.5f;
-    r2 = p2;
-
-    return _CGPathQuadLength(q0, q1, q2, depth + 1) +
-           _CGPathQuadLength(r0, r1, r2, depth + 1);
-}
-
-static int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_winding)
-{
-   float   *current;
-   int      cmd;
-   int      winding;
+   int cmd;
+   float *current;
+   int winding;
 
    current = *f;
 
-   while (current < sentinel)
+   while( current < sentinel)
    {
       cmd = (int)*current++;
 
-      if (cmd == CGPathCloseSubpathCommand)
+      if( cmd == CGPathCloseSubpathCommand)
       {
-         if (current < sentinel && (int)*current == CGPathFillStyleCommand)
+         if( current < sentinel && (int)*current == CGPathFillStyleCommand)
          {
             current++;
             winding = (int)*current++;
-            *f = current;
-            return winding;
+            *f      = current;
+            return( winding);
          }
          else
          {
             *f = current;
-            return default_winding;
+            return( default_winding);
          }
       }
       else
       {
-         switch (cmd)
+         switch( cmd)
          {
-            case CGPathMoveCommand:
-               current += 2;
-               break;
-            case CGPathLineCommand:
-               current += 2;
-               break;
-            case CGPathQuadCommand:
-               current += 4;
-               break;
-            case CGPathBezierCommand:
-               current += 6;
-               break;
-            case CGPathArcCommand:
-               current += 6;
-               break;
-            case CGPathFillStyleCommand:
-               current += 1;
-               break;
-            default:
-               return default_winding;
+         case CGPathMoveCommand:
+            current += 2;
+            break;
+
+         case CGPathLineCommand:
+            current += 2;
+            break;
+
+         case CGPathQuadCommand:
+            current += 4;
+            break;
+
+         case CGPathBezierCommand:
+            current += 6;
+            break;
+
+         case CGPathArcCommand:
+            current += 6;
+            break;
+
+         case CGPathFillStyleCommand:
+            current += 1;
+            break;
+
+         default:
+            return( default_winding);
          }
       }
    }
 
-   return default_winding;
+   return( default_winding);
 }
 
+
+
+/*
+ * CGPathGetPoseAtFraction - Get position and outward-pointing normal at a fraction along the path
+ *
+ * COORDINATE SYSTEM:
+ * - Screen coordinates: Y increases downward (opposite of math coordinates)
+ * - Normals point "outward" from filled areas toward empty space
+ * - For a CCW circle, normals point away from center; for CW circle, normals point toward center
+ *
+ * FILL CONTEXT AWARENESS:
+ * The challenge is that subpaths can be nested (shapes inside holes inside shapes).
+ * Each subpath has an explicit winding direction (CCW=solid, CW=hole), but the visual
+ * "outward" direction depends on the cumulative fill context.
+ *
+ * Examples:
+ * - Shape 1: CCW circle (solid) -> normals point outward from circle
+ * - Shape 2: CW hole inside shape 1 -> creates empty space
+ * - Shape 3: CCW shape inside shape 2's hole -> fills part of the hole
+ *
+ * For Shape 3, even though it's CCW (solid), it's inside a hole, so its normals should
+ * point outward from Shape 3 itself, not inward.
+ *
+ * SOLUTION:
+ * Track cumulative fill context like CGPathContainsFillPoint does. Use total_winding
+ * to determine if we're in a "net solid" or "net hole" area, then adjust normal direction
+ * accordingly.
+ */
 CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 {
    CAPose          result;
@@ -198,6 +139,15 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    int             current_winding;
    int             actual_winding;
    unsigned int    n;
+   CGVector        base_normal;
+   // Fill context tracking variables (similar to CGPathContainsFillPoint)
+   int             subpath_winding;
+   int             total_winding;
+   int             pending_subpath_winding;
+   int             has_pending_subpath;
+   int             closed;
+   int             winding_rule;
+   int             net_fill_direction;  // +1 for net solid, -1 for net hole
 
    if( ! path)
       return( CAPoseZero);
@@ -218,6 +168,14 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    accumulated_length = 0.0f;
    current_winding    = CARotationDirectionCounterClockWise;
 
+   // Initialize fill context tracking
+   subpath_winding         = 0;
+   total_winding           = 0;
+   pending_subpath_winding = 0;
+   has_pending_subpath     = 0;
+   closed                  = 0;
+   net_fill_direction      = 1;  // Start assuming net solid
+
    while( f < sentinel)
    {
       cmd = (int) *f++;
@@ -225,10 +183,25 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
       switch( cmd)
       {
       case CGPathMoveCommand:
-         current_point.x  = *f++;
-         current_point.y  = *f++;
+         // Apply any pending subpath with default winding before starting new subpath
+         if( has_pending_subpath)
+         {
+            // Default to solid area behavior
+            total_winding += (pending_subpath_winding != 0) ? 1 : 0;
+            has_pending_subpath     = 0;
+            pending_subpath_winding = 0;
+         }
+
+         // Start new subpath - reset subpath tracking
+         closed          = 0;
+         subpath_winding = 0;
+         current_point.x = *f++;
+         current_point.y = *f++;
          subpath_start   = current_point;
          current_winding = CARotationDirectionCounterClockWise;
+
+         // Update net fill direction based on current total winding
+         net_fill_direction = (total_winding != 0) ? 1 : -1;
          break;
 
       case CGPathLineCommand:
@@ -244,16 +217,28 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( current_point.x + t * dx,
                                          current_point.y + t * dy);
 
-            // Only override default normal if we have valid geometry
+            // Calculate normal with fill context awareness
             if( segment_length > 0)
             {
+               // Base normal calculation (same as before)
+               CGVector base_normal;
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
+                  base_normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
                else
                {
-                  result.normal = (CGVector) { -dy / segment_length, dx / segment_length};
+                  base_normal = (CGVector) { -dy / segment_length, dx / segment_length};
+               }
+
+               // Adjust for fill context
+               if( net_fill_direction < 0)  // We're in a net hole area
+               {
+                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
+               }
+               else
+               {
+                  result.normal = base_normal;
                }
             }
             return( result);
@@ -261,6 +246,9 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = end_point;
+
+         // Update subpath winding for line segment
+         subpath_winding += CGPointGetWindingNumberForLine( CGPointMake(0, 0), current_point, end_point);
          break;
 
       case CGPathArcCommand:
@@ -316,6 +304,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          {
             t  = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
             u  = 1.0f - t;
+
             result.position = CGPointMake( u * u * current_point.x + 2 * u * t * cp.x + t * t * end.x,
                                          u * u * current_point.y + 2 * u * t * cp.y + t * t * end.y);
 
@@ -326,15 +315,28 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             if( tangent_length > 0)
             {
+               // Base normal calculation (same as before)
+
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
+                  base_normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
                else
                {
-                  result.normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
+                  base_normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
+               }
+
+               // Adjust for fill context
+               if( net_fill_direction < 0)  // We're in a net hole area
+               {
+                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
+               }
+               else
+               {
+                  result.normal = base_normal;
                }
             }
+
             return( result);
          }
 
@@ -396,16 +398,28 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( current_point.x + t * dx,
                                          current_point.y + t * dy);
 
-            // Only override default normal if we have valid geometry
+            // Calculate normal with fill context awareness
             if( segment_length > 0)
             {
+               // Base normal calculation (same as before)
+               CGVector base_normal;
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
+                  base_normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
                else
                {
-                  result.normal = (CGVector) { -dy / segment_length, dx / segment_length};
+                  base_normal = (CGVector) { -dy / segment_length, dx / segment_length};
+               }
+
+               // Adjust for fill context
+               if( net_fill_direction < 0)  // We're in a net hole area
+               {
+                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
+               }
+               else
+               {
+                  result.normal = base_normal;
                }
             }
             return( result);
@@ -413,20 +427,65 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = subpath_start;
+
+         // Close the current subpath - add closing line to subpath winding
+         if( ! closed)
+         {
+            subpath_winding += CGPointGetWindingNumberForLine( CGPointMake(0, 0), current_point, subpath_start);
+
+            // Store the subpath winding but don't add to total yet
+            // Wait for winding command to determine the contribution sign
+            pending_subpath_winding = subpath_winding;
+            has_pending_subpath     = 1;
+            closed                  = 1;
+         }
          break;
 
       case CGPathFillStyleCommand:
-         current_winding = (int) *f++;
+         winding_rule = (int) *f++;
+         current_winding = winding_rule;
+
+         if( has_pending_subpath)
+         {
+            if( winding_rule == CGPathFillStyleHole)
+            {
+               total_winding -= (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);
+            }
+            else
+            {
+               total_winding += (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);
+            }
+            has_pending_subpath = 0;
+            pending_subpath_winding = 0;
+         }
+
+         net_fill_direction = (total_winding != 0) ? 1 : -1;
          break;
       }
    }
 
-   // Fallback: use last known position (from moveto or last segment) with safe normal
-   result.position = current_point;
+   // Handle any remaining pending subpath (if no explicit winding command was given)
+   if( has_pending_subpath)
+   {
+      // Default to solid area behavior (consistent with hit testing)
+      total_winding += (pending_subpath_winding != 0) ? 1 : 0;
+   }
 
-   actual_winding = _CGPathFindWindingForCurrentSubpath(&f, sentinel, current_winding);
+   // Fallback: use last known position with safe normal
+   result.position = current_point;
+   actual_winding  = _CGPathFindWindingForCurrentSubpath( &f, sentinel, current_winding);
+
+   // Final fill context adjustment
+   net_fill_direction = (total_winding != 0) ? 1 : -1;
 
    if (actual_winding != current_winding)
+   {
+      result.normal.dx = -result.normal.dx;
+      result.normal.dy = -result.normal.dy;
+   }
+
+   // Apply final fill context adjustment to fallback normal
+   if( net_fill_direction < 0)
    {
       result.normal.dx = -result.normal.dx;
       result.normal.dy = -result.normal.dy;

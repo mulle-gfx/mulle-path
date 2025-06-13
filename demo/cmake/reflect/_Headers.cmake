@@ -67,6 +67,8 @@ src/generic/include.h
 #
 set( PUBLIC_HEADERS
 ../src/CGPath.h
+../src/CGPoint+Distance.h
+../src/CGPoint+WindingNumber.h
 src/demo-version.h
 ../src/mulle-path.h
 )

@@ -231,7 +231,10 @@ static inline void  CGPathAddArcToPoint( CGPath *path,
 
 //
 // *** this the function you _should_ use, because its much easier to reason
-//     about
+//     about.
+// TODO: store as angle and rotation internally and then covert to nanovg
+//       only as the final step
+//
 void   CGPathAddArcWithCenter( CGPath *path,
                                CGPoint point,
                                CGFloat radius,
@@ -356,6 +359,8 @@ static inline void  CGPathAddArcTo( CGPath *path,
                               CGPointMake( x, y),
                               r);
 }
+
+
 
 
 #endif

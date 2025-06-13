@@ -41,6 +41,8 @@ src/include.h
 #
 set( PUBLIC_HEADERS
 src/CGPath.h
+src/CGPoint+Distance.h
+src/CGPoint+WindingNumber.h
 src/mulle-path.h
 )
 

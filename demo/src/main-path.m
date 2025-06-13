@@ -2,7 +2,7 @@
 
 #import <MulleUI/MulleUI.h>
 
-
+#define DEBUG_NORMAL
 
 
 static CGPath   *examplePath0( BOOL close)
@@ -237,7 +237,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx + 0.7f, cy));         // back to start
    CGPathCloseSubpath(path);
    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid again
-
+#ifndef DEBUG_NORMAL
    // 4. Rectangular hole (smaller, more space)
    CGPathMoveToPoint(path, CGPointMake(cx - 0.15f, cy - 0.12f));
    CGPathAddLineToPoint(path, CGPointMake(cx + 0.15f, cy - 0.12f));  // right
@@ -256,6 +256,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx + 0.08f, cy));        // back to start
    CGPathCloseSubpath(path);
    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
+#endif
 
    return(path);
 }
@@ -286,6 +287,7 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      canvas        = [layer canvas];
      mouseLocation = [context mouseLocation];
 
+#ifndef DEBUG_NORMAL
      index = ([context numberOfFrames] >> 8) % 7;
      switch( index)  // Changed from 6 to 7
      {
@@ -297,9 +299,9 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      case 5  : path = examplePath5( YES); break;  // star + hole
      case 6  : path = examplePath6( YES); break;  // shapes in shapes
      }
-
-     //path = examplePath5( YES);
-
+#else
+     path = examplePath6( YES);
+#endif
      bbox       = CGPathGetBounds( path);
 
      // Scale to fit with 90% of canvas size
