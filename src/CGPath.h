@@ -4,6 +4,45 @@
 #ifndef cgpath_h__
 #define cgpath_h__
 
+/*
+ * =============================================================================
+ * CGPATH LIBRARY OVERVIEW - READ THIS FIRST!
+ * =============================================================================
+ *
+ * PURPOSE:
+ * - C-based 2D vector path library with Core Graphics-style API
+ * - Designed for nanovg compatibility and mulle-geometry integration
+ * - Stores paths as command sequences in flat float arrays for efficiency
+ * - Supports path interpolation, hit testing, and fill operations
+ *
+ * COORDINATE SYSTEM:
+ * - Uses SCREEN COORDINATES: Y increases DOWNWARD (opposite of math coords)
+ * - This affects rotations, angles, normal vectors, and winding calculations
+ * - Common in UI frameworks and display systems
+ *
+ * NANOVG FILL RULES (CRITICAL - READ CAREFULLY):
+ * - DEFAULT BEHAVIOR: All subpaths are FILLED/SOLID unless explicitly marked
+ * - You ONLY call CGPathSetSubpathFillStyle() to mark subpaths as HOLES
+ * - NanoVG internally handles OpenGL winding direction conversion
+ * - Uses non-zero winding rule with INCLUSIVE boundary behavior
+ * - Points exactly on boundaries are considered INSIDE
+ * - Matches SVG/Canvas standard fill semantics
+ *
+ * WINDING DIRECTIONS:
+ * - CGPathFillStyleSolid = CounterClockwise (CCW) = DEFAULT
+ * - CGPathFillStyleHole = Clockwise (CW) = EXPLICIT HOLES ONLY
+ *
+ * ARCHITECTURE:
+ * - Always mutable (no separate mutable/immutable types)
+ * - Caches bounding box and length for performance
+ * - Advanced interpolation with fill-context-aware normal calculations
+ * - Supports complex nested shapes with proper hole handling
+ * - GEOMETRY REWINDING: Hole subpaths are internally rewound to CW direction
+ *   while keeping explicit CGPathFillStyleCommand for nanovg compatibility
+ *
+ * =============================================================================
+ */
+
 #include "include.h"
 
 //#include <math.h>
@@ -22,13 +61,13 @@ enum CGPathFillStyle
 // pure C file, can't use NS_ENUM
 enum CGPathCommand
 {
-   CGPathMoveCommand         = 0,
-   CGPathLineCommand         = 1,
-   CGPathBezierCommand       = 2,
-   CGPathCloseSubpathCommand = 3,
-   CGPathFillStyleCommand    = 4,
-   CGPathQuadCommand         = 5,
-   CGPathArcCommand          = 6,
+   CGPathMoveCommand          = 0,
+   CGPathLineCommand          = 1,
+   CGPathBezierCommand        = 2,
+   CGPathCloseSubpathCommand  = 3,
+   CGPathFillStyleCommand     = 4,
+   CGPathQuadCommand          = 5,
+   CGPathCircleSegmentCommand = 6
 };
 
 
@@ -68,6 +107,9 @@ struct CGPath     *CGPathCreate( struct mulle_allocator *allocator);
 void   _CGPathInit( struct CGPath *path, struct mulle_allocator *allocator);
 void   _CGPathDone( struct CGPath *path);
 void   CGPathDestroy( struct CGPath *path);
+
+// NEW: Internal rewinding function
+void   _CGPathRewindLastSubpath( struct CGPath *path );
 
 struct CGPath   *CGPathCopy( struct CGPath *path,
                              struct mulle_allocator *allocator);
@@ -208,30 +250,34 @@ static inline void  CGPathAddQuadToPoint( CGPath *path,
    _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
 }
 
-
-static inline void  CGPathAddArcToPoint( CGPath *path,
-                                         CGPoint control1,
-                                         CGPoint point,
-                                         CGFloat radius)
+//
+// end_point must not be current_point. Use multiple circle segments to draw a circle.
+//
+static inline void  CGPathAddCircleSegmentToPoint( CGPath *path,
+                                                   CGPoint end_point,
+                                                   CGFloat radius,
+                                                   CARotationDirection direction)
 {
    if( ! path)
       return;
 
-   _mulle_floatarray_guarantee( &path->_floats, 6);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathArcCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 5);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathCircleSegmentCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.y);
    _mulle_floatarray_add_guaranteed( &path->_floats, radius);
+   _mulle_floatarray_add_guaranteed( &path->_floats, (float) direction);
 }
 
 
-
+void  CGPathAddArcToPoint( CGPath *path,
+                          CGPoint control1,
+                          CGPoint point,
+                          CGFloat radius);
 
 //
 // *** this the function you _should_ use, because its much easier to reason
-//     about.
+//     about. At least when doing circles or circle sectors.
 // TODO: store as angle and rotation internally and then covert to nanovg
 //       only as the final step
 //
@@ -278,17 +324,23 @@ static inline void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle va
 {
    float   v;
 
-   // CGPathFillStyleSolid is the default so we could and may issue nothing
    if( ! path)
       return;
 
    assert( value == CGPathFillStyleSolid || value == CGPathFillStyleHole);
    assert( _mulle_floatarray_get_count( &path->_floats));
 
+   // Add the fill style command for nanovg
    v = (float) value;
    _mulle_floatarray_guarantee( &path->_floats, 2);
    _mulle_floatarray_add_guaranteed( &path->_floats, CGPathFillStyleCommand);
    _mulle_floatarray_add( &path->_floats, v);
+
+   // If marking as hole, rewind the geometry of the last subpath
+   if( value == CGPathFillStyleHole)
+   {
+      _CGPathRewindLastSubpath( path );
+   }
 }
 
 
@@ -361,6 +413,10 @@ static inline void  CGPathAddArcTo( CGPath *path,
 }
 
 
+void _CGPathReverseLineSegment(CGPoint *start, CGPoint *end);
+void _CGPathReverseQuadSegment(CGPoint *start, CGPoint *control, CGPoint *end);
+void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGPoint *end);
+void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction);
 
 
 #endif

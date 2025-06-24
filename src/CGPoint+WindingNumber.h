@@ -67,5 +67,10 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
                                      CGFloat startAngle,
                                      CGFloat endAngle,
                                      CARotationDirection direction);
+int   CGPointGetWindingNumberForCircleSegment( CGPoint point,
+                                              CGPoint start_point,
+                                              CGPoint end_point,
+                                              CGFloat radius,
+                                              CARotationDirection direction);
 
 #endif

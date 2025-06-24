@@ -1,0 +1,84 @@
+CGPath Quadratic Curve Reversal Test
+====================================
+
+=== Quadratic Curve Reversal - Basic Tests ===
+
+Test 1: Basic quadratic curve reversal
+Original: start(0.0,0.0) -> control(5.0,10.0) -> end(10.0,0.0)
+Reversed: start(10.0,0.0) -> control(5.0,10.0) -> end(0.0,0.0)
+Start swapped correctly: YES
+Control point unchanged: YES
+End swapped correctly: YES
+
+Test 2: Negative coordinate handling
+Original: start(-5.0,-10.0) -> control(0.0,15.0) -> end(8.0,-3.0)
+Reversed: start(8.0,-3.0) -> control(0.0,15.0) -> end(-5.0,-10.0)
+Reversal correct: YES
+
+Test 3: Control point at origin
+Control at origin preserved: YES
+Endpoints swapped: YES
+
+=== Quadratic Curve Reversal - Edge Cases ===
+
+Test 1: All points identical (degenerate curve)
+All points remain (5,5): YES
+
+Test 2: Start and end identical, control point different
+Start and end remain same: YES
+Control point unchanged: YES
+
+Test 3: Collinear points (degenerate to straight line)
+Collinear reversal: start(10.0,0.0) -> end(0.0,0.0), control unchanged
+Reversal correct: YES
+
+Test 4: Large coordinate values
+Large values handled correctly: YES
+
+Test 5: Floating point precision
+Precision preserved in reversal: YES
+
+=== Quadratic Curve Reversal - Double Reversal ===
+
+Test 1: Double reversal returns to original
+Original: start(2.0,3.0) -> control(8.0,12.0) -> end(15.0,4.0)
+After 1st reversal: start(15.0,4.0) -> control(8.0,12.0) -> end(2.0,3.0)
+After 2nd reversal: start(2.0,3.0) -> control(8.0,12.0) -> end(15.0,4.0)
+Returned to original: YES
+
+=== Quadratic Curve Reversal - Geometric Properties ===
+
+Test 1: Distance relationships preserved
+Original distances: start->control=18.03, control->end=18.03
+Reversed distances: start->control=18.03, control->end=18.03
+Distance relationships swapped correctly: YES
+
+=== Quadratic Curve Reversal - Multiple Curves ===
+
+Before reversal:
+  Curve 0: start(0.0,0.0) -> control(5.0,10.0) -> end(10.0,0.0)
+  Curve 1: start(-5.0,5.0) -> control(0.0,-5.0) -> end(15.0,8.0)
+  Curve 2: start(20.0,20.0) -> control(25.0,10.0) -> end(30.0,20.0)
+After reversal:
+  Curve 0: start(10.0,0.0) -> control(5.0,10.0) -> end(0.0,0.0)
+  Curve 1: start(15.0,8.0) -> control(0.0,-5.0) -> end(-5.0,5.0)
+  Curve 2: start(30.0,20.0) -> control(25.0,10.0) -> end(20.0,20.0)
+All curves reversed correctly: YES
+
+Test 2: Connected curve chain
+Original chain connection: curve0.end(10.0,0.0) == curve1.start(10.0,0.0): YES
+After reversing first curve: connection broken as expected: YES
+
+=== Quadratic Curve Reversal - Control Point Behavior ===
+
+Test 1: Control point far from endpoints
+Control point (100.0,100.0) remains unchanged: YES
+
+Test 2: Control point between endpoints
+Control point between endpoints preserved: YES
+
+Test 3: Control point creates sharp curve
+Sharp curve control point unchanged: YES
+Curve direction reversed (start/end swapped): YES
+
+CGPath Quadratic Curve Reversal Test Complete

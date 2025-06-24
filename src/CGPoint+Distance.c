@@ -88,12 +88,20 @@ CGFloat  CGPointDistanceToArc( CGPoint point,
    float      dist_to_start;
    float      dist_to_end;
 
+   mulle_fprintf( stderr, "DEBUG ARC: center=(%.2f,%.2f), radius=%.2f, start=%.3f, end=%.3f, dir=%d\n",
+                  center.x, center.y, radius, startRadians, endRadians, direction);
+
    dx                 = point.x - center.x;
    dy                 = point.y - center.y;
    distance_to_center = sqrtf( dx * dx + dy * dy);
 
+   mulle_fprintf( stderr, "DEBUG ARC: point=(%.2f,%.2f), dx=%.2f, dy=%.2f, dist_to_center=%.3f\n",
+                  point.x, point.y, dx, dy, distance_to_center);
+
    // Get angle from center to point
    angle = atan2f( dy, dx);
+
+   mulle_fprintf( stderr, "DEBUG ARC: angle=%.3f\n", angle);
 
    // Normalize angles to 0-2π range
    while( startRadians < 0.0f)
@@ -104,6 +112,9 @@ CGFloat  CGPointDistanceToArc( CGPoint point,
       angle += CA_2xPI;
 
    normalized_angle = angle;
+
+   mulle_fprintf( stderr, "DEBUG ARC: normalized - start=%.3f, end=%.3f, angle=%.3f\n",
+                  startRadians, endRadians, normalized_angle);
 
    // Check if angle is within arc range
    if( direction == CARotationDirectionClockWise)
@@ -270,5 +281,60 @@ CGFloat  CGPointDistanceToQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p
    }
 
    return( min_distance);
+}
+
+CGFloat   CGPointDistanceToCircleSegment( CGPoint point,
+                                         CGPoint start_point,
+                                         CGPoint end_point,
+                                         CGFloat radius,
+                                         CARotationDirection direction,
+                                         CGPoint *closest_point)
+{
+   float chord_dx = end_point.x - start_point.x;
+   float chord_dy = end_point.y - start_point.y;
+   float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
+
+   // Handle degenerate cases
+   if( chord_length == 0.0f)
+   {
+      *closest_point = start_point;
+      float dx = point.x - start_point.x;
+      float dy = point.y - start_point.y;
+      return( sqrtf( dx * dx + dy * dy));
+   }
+
+   if( chord_length > 2.0f * radius)
+   {
+      // Treat as straight line when radius is too small
+      return( CGPointDistanceToLine( point, start_point, end_point, closest_point));
+   }
+
+   // Calculate circle center
+   CGPoint mid_point = CGPointMake((start_point.x + end_point.x) / 2.0f,
+                                  (start_point.y + end_point.y) / 2.0f);
+
+   // Distance from chord midpoint to circle center
+   float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
+
+   // Unit vector perpendicular to chord
+   float perp_x = -chord_dy / chord_length;
+   float perp_y = chord_dx / chord_length;
+
+   // Apply direction (CW vs CCW determines which side of chord)
+   if( direction == CARotationDirectionClockWise)
+   {
+      perp_x = -perp_x;
+      perp_y = -perp_y;
+   }
+
+   CGPoint center = CGPointMake(mid_point.x + h * perp_x,
+                               mid_point.y + h * perp_y);
+
+   // Calculate start and end angles
+   float startRadians = atan2f(start_point.y - center.y, start_point.x - center.x);
+   float endRadians = atan2f(end_point.y - center.y, end_point.x - center.x);
+
+   // Use existing CGPointDistanceToArc function
+   return( CGPointDistanceToArc( point, center, radius, startRadians, endRadians, direction, closest_point));
 }
 

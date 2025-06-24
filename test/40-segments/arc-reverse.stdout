@@ -1,0 +1,146 @@
+CGPath Arc Reversal Test
+========================
+
+=== Arc Reversal - Basic Tests ===
+
+Test 1: Basic quarter arc reversal (clockwise)
+Original: center(0.0,0.0) radius=5.0 from 0.00 to 1.57 direction=2
+Reversed: center(0.0,0.0) radius=5.0 from 1.57 to 0.00 direction=1
+Center unchanged: YES
+Radius unchanged: YES
+Angles swapped: YES
+Direction flipped: YES
+
+Test 2: Counter-clockwise arc reversal
+CCW arc reversal correct: YES
+
+Test 3: Large arc reversal
+Large arc reversal correct: YES
+
+=== Arc Reversal - Edge Cases ===
+
+Test 1: Zero angle arc (start == end)
+Zero arc handled: angles remain same, direction flipped: YES
+
+Test 2: Full circle arc
+Full circle reversal: YES
+
+Test 3: Very small arc (minimal angle)
+Tiny arc precision preserved: YES
+
+Test 4: Zero radius arc
+Zero radius handled: YES
+
+Test 5: Negative angles
+Negative angles handled: YES
+
+=== Arc Reversal - Double Reversal ===
+
+Test 1: Double reversal returns to original
+Original: center(15.0,-8.0) radius=4.5 from 0.79 to 5.50 direction=1
+After 1st reversal: center(15.0,-8.0) radius=4.5 from 5.50 to 0.79 direction=2
+After 2nd reversal: center(15.0,-8.0) radius=4.5 from 0.79 to 5.50 direction=1
+Returned to original: YES
+
+=== Arc Reversal - Special Angles ===
+
+Test 1: Cardinal direction arc (0° to 90°)
+Cardinal arc reversal: YES
+
+Diagonal arc reversal: YES
+
+Test 3: Semicircle (180°)
+Semicircle reversal: YES
+
+Test 4: Three-quarter circle (270°)
+Three-quarter circle reversal: YES
+
+=== Arc Reversal - Large Values ===
+
+Test 1: Large radius arc
+Large radius handled: YES
+
+Test 2: Large center coordinates
+Large center coordinates handled: YES
+
+Test 3: Large angles (multiple rotations)
+Multiple rotations handled: YES
+
+=== Arc Reversal - Precision Tests ===
+
+High precision angles
+Before reversal: a0=0.123456791, a1=2.987654209
+After reversal: a0=2.987654209, a1=0.123456791
+Expected: a0=2.987654209, a1=0.123456791
+Differences: a0_diff=0.000000000, a1_diff=0.000000000
+Part 1 (center.x): 0.000000000 < 0.0001 = PASS
+Part 2 (center.y): 0.000000000 < 0.0001 = PASS
+Part 3 (radius): 0.000000000 < 0.0001 = PASS
+Part 6 (direction): 2 == 2 = PASS
+High precision preserved: YES
+
+Test 2: Very small radius
+Tiny radius preserved: YES
+
+=== Arc Reversal - Multiple Arcs ===
+
+Test 1: Multiple independent arcs
+Before reversal:
+  Arc 0: center(0.0,0.0) radius=5.0 from 0.00 to 1.57 direction=2
+  Arc 1: center(10.0,10.0) radius=8.0 from 3.14 to 4.71 direction=1
+  Arc 2: center(-5.0,15.0) radius=3.0 from 0.79 to 5.50 direction=2
+  Arc 3: center(20.0,-10.0) radius=12.0 from 0.00 to 6.28 direction=1
+After reversal:
+  Arc 0: center(0.0,0.0) radius=5.0 from 1.57 to 0.00 direction=1
+  Arc 1: center(10.0,10.0) radius=8.0 from 4.71 to 3.14 direction=2
+  Arc 2: center(-5.0,15.0) radius=3.0 from 5.50 to 0.79 direction=1
+  Arc 3: center(20.0,-10.0) radius=12.0 from 6.28 to 0.00 direction=2
+All arcs reversed correctly: YES
+
+=== Arc Reversal - Geometric Properties ===
+
+Test 1: Arc length preservation
+Original arc: span=3.142 radians, length=31.42
+Reversed arc: span=3.142 radians, length=31.42
+Arc length preserved: YES
+
+Test 2: Distance from center to arc endpoints
+Distance consistency: original(7.50,7.50) reversed(7.50,7.50) all equal radius: YES
+
+=== Arc Reversal - Angle Normalization ===
+
+Test 1: Angles greater than 2π
+Large angles handled: YES
+
+Test 2: Mixed positive and negative angles
+Mixed sign angles handled: YES
+
+Test 3: Equivalent angles (differ by 2π)
+Equivalent angles handled: YES
+
+=== Arc Reversal - Extreme Cases ===
+
+Test 1: Huge radius with tiny angle
+Extreme radius/angle combo handled: YES
+
+Test 2: Tiny radius with large angle
+Tiny radius/large angle combo handled: YES
+
+Test 3: Extreme center coordinates
+Extreme coordinates handled: YES
+
+=== Arc Reversal - Consistency Tests ===
+
+Test 1: Multiple reversals of same arc
+  Iteration 1: PASS
+  Iteration 2: PASS
+  Iteration 3: PASS
+  Iteration 4: PASS
+  Iteration 5: PASS
+
+Test 2: Alternating double reversals
+  After double reversal 1: BACK TO ORIGINAL
+  After double reversal 2: BACK TO ORIGINAL
+  After double reversal 3: BACK TO ORIGINAL
+
+CGPath Arc Reversal Test Complete

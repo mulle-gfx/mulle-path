@@ -1,0 +1,57 @@
+CGPath Line Segment Reversal Test
+=================================
+
+=== Line Segment Reversal - Basic Tests ===
+
+Test 1: Basic coordinate reversal
+Original: start(1.0,2.0) -> end(3.0,4.0)
+Reversed: start(3.0,4.0) -> end(1.0,2.0)
+Start swapped correctly: YES
+End swapped correctly: YES
+
+Test 2: Zero coordinate handling
+Original: start(0.0,0.0) -> end(5.0,-3.0)
+Reversed: start(5.0,-3.0) -> end(0.0,0.0)
+Swap correct: YES
+
+Test 3: Negative coordinate handling
+Original: start(-10.0,-20.0) -> end(-5.0,15.0)
+Reversed: start(-5.0,15.0) -> end(-10.0,-20.0)
+Swap correct: YES
+
+=== Line Segment Reversal - Edge Cases ===
+
+Test 1: Identical start and end points
+Both points (7.0,8.0) -> both points (7.0,8.0)
+Points remain identical: YES
+
+Test 2: Floating point precision
+Original: start(1.23456788,-9.87654305) -> end(0.00001,1000000.00000)
+Reversed: start(0.00001,1000000.00000) -> end(1.23456788,-9.87654305)
+Precision preserved: YES
+
+Test 3: Large coordinate values
+Large values swapped correctly: YES
+
+=== Line Segment Reversal - Double Reversal ===
+
+Test 1: Double reversal returns to original
+Original: start(100.0,200.0) -> end(300.0,400.0)
+After 1st reversal: start(300.0,400.0) -> end(100.0,200.0)
+After 2nd reversal: start(100.0,200.0) -> end(300.0,400.0)
+Returned to original: YES
+
+=== Line Segment Reversal - Multiple Segments ===
+
+Test 1: Multiple independent segments
+Before reversal:
+  Segment 0: (0.0,0.0) -> (10.0,0.0)
+  Segment 1: (5.0,5.0) -> (15.0,15.0)
+  Segment 2: (-5.0,10.0) -> (5.0,-10.0)
+After reversal:
+  Segment 0: (10.0,0.0) -> (0.0,0.0)
+  Segment 1: (15.0,15.0) -> (5.0,5.0)
+  Segment 2: (5.0,-10.0) -> (-5.0,10.0)
+All segments reversed correctly: YES
+
+CGPath Line Segment Reversal Test Complete

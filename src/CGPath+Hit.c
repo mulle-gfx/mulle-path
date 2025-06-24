@@ -103,31 +103,54 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
          break;
       }
 
-      case CGPathArcCommand:
+//     case CGPathArcCommand:
+//     {
+//        float     a0;
+//        float     a1;
+//        CGPoint   center;
+//        int      dir;
+//        float     radius;
+//
+//        center.x = *f++;
+//        center.y = *f++;
+//        radius   = *f++;
+//        a0       = *f++;
+//        a1       = *f++;
+//        dir      = (int) *f++;
+//
+//        distance = CGPointDistanceToArc( point, center, radius, a0, a1, dir, &candidate_point);
+//        if( distance < min_distance)
+//        {
+//           min_distance  = distance;
+//           closest_point = candidate_point;
+//        }
+//
+//        // Update current point to end of arc
+//        current_point.x = center.x + radius * cosf( a1);
+//        current_point.y = center.y + radius * sinf( a1);
+//        break;
+//     }
+
+      case CGPathCircleSegmentCommand:
       {
-         float     a0;
-         float     a1;
-         CGPoint   center;
-         int      dir;
-         float     radius;
+         CGPoint   end_point;
+         float     radius;        // ✅ Add missing declaration
+         float     direction;
 
-         center.x = *f++;
-         center.y = *f++;
-         radius   = *f++;
-         a0       = *f++;
-         a1       = *f++;
-         dir      = (int) *f++;
+         end_point.x = *f++;
+         end_point.y = *f++;
+         radius      = *f++;
+         direction   = *f++;
 
-         distance = CGPointDistanceToArc( point, center, radius, a0, a1, dir, &candidate_point);
+         // Calculate distance to arc (NOT winding number!)
+         distance = CGPointDistanceToCircleSegment( point, current_point, end_point, radius, (int) direction, &candidate_point);
          if( distance < min_distance)
          {
             min_distance  = distance;
             closest_point = candidate_point;
          }
 
-         // Update current point to end of arc
-         current_point.x = center.x + radius * cosf( a1);
-         current_point.y = center.y + radius * sinf( a1);
+         current_point = end_point;  // ✅ Update to end point
          break;
       }
 
@@ -273,7 +296,7 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
          current_point = end_point;
          break;
 
-      case CGPathArcCommand:
+      case CGPathCircleSegmentCommand:
          center.x = *f++;
          center.y = *f++;
          radius   = *f++;

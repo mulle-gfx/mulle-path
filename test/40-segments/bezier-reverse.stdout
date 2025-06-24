@@ -1,0 +1,111 @@
+CGPath Cubic Bezier Reversal Test
+=================================
+
+=== Cubic Bezier Reversal - Basic Tests ===
+
+Test 1: Basic cubic Bezier reversal
+Original: start(0.0,0.0) -> cp1(3.0,10.0) -> cp2(7.0,10.0) -> end(10.0,0.0)
+Reversed: start(10.0,0.0) -> cp1(7.0,10.0) -> cp2(3.0,10.0) -> end(0.0,0.0)
+Start swapped correctly: YES
+CP1 swapped correctly: YES
+CP2 swapped correctly: YES
+End swapped correctly: YES
+
+Test 2: Negative coordinate handling
+Original: start(-10.0,-5.0) -> cp1(-5.0,15.0) -> cp2(5.0,15.0) -> end(10.0,-5.0)
+Reversed: start(10.0,-5.0) -> cp1(5.0,15.0) -> cp2(-5.0,15.0) -> end(-10.0,-5.0)
+All points swapped correctly: YES
+
+Test 3: S-curve Bezier
+S-curve reversal correct: YES
+
+=== Cubic Bezier Reversal - Edge Cases ===
+
+Test 1: All points identical (degenerate curve)
+All points remain (5,5): YES
+
+Test 2: Start and end identical, different control points
+Start and end remain same: YES
+Control points swapped: YES
+
+Test 3: Collinear points (degenerate to straight line)
+Collinear reversal: start(10.0,0.0) -> end(0.0,0.0)
+Control points swapped: cp1(7.0,0.0) -> cp2(3.0,0.0)
+Reversal correct: YES
+
+Test 4: Large coordinate values
+Large values handled correctly: YES
+
+Test 5: Floating point precision
+Precision preserved in reversal: YES
+
+=== Cubic Bezier Reversal - Double Reversal ===
+
+Test 1: Double reversal returns to original
+Original: start(2.0,3.0) -> cp1(8.0,12.0) -> cp2(15.0,-5.0) -> end(20.0,4.0)
+After 1st reversal: start(20.0,4.0) -> cp1(15.0,-5.0) -> cp2(8.0,12.0) -> end(2.0,3.0)
+After 2nd reversal: start(2.0,3.0) -> cp1(8.0,12.0) -> cp2(15.0,-5.0) -> end(20.0,4.0)
+Returned to original: YES
+
+=== Cubic Bezier Reversal - Geometric Properties ===
+
+Test 1: Distance relationships after reversal
+Original distances: start->cp1=18.03, cp1->cp2=10.00, cp2->end=18.03
+Reversed distances: start->cp1=18.03, cp1->cp2=10.00, cp2->end=18.03
+Distance relationships correctly transformed: YES
+
+=== Cubic Bezier Reversal - Control Point Behavior ===
+
+Test 1: Control points with large separation
+Control points swapped correctly: cp1(150.0,-75.0) was cp2, cp2(-50.0,100.0) was cp1
+Control point swap correct: YES
+
+Test 2: Control points creating a loop
+Loop control points swapped: YES
+Start and end remain same (closed loop): YES
+
+Test 3: Control point coincident with endpoint
+Coincident control point handling: YES
+
+=== Cubic Bezier Reversal - Multiple Curves ===
+
+Test 1: Multiple independent curves
+Before reversal:
+  Curve 0: start(0.0,0.0) -> cp1(5.0,10.0) -> cp2(15.0,10.0) -> end(20.0,0.0)
+  Curve 1: start(-10.0,5.0) -> cp1(-5.0,-5.0) -> cp2(5.0,-5.0) -> end(10.0,5.0)
+  Curve 2: start(30.0,20.0) -> cp1(25.0,10.0) -> cp2(35.0,10.0) -> end(40.0,20.0)
+After reversal:
+  Curve 0: start(20.0,0.0) -> cp1(15.0,10.0) -> cp2(5.0,10.0) -> end(0.0,0.0)
+  Curve 1: start(10.0,5.0) -> cp1(5.0,-5.0) -> cp2(-5.0,-5.0) -> end(-10.0,5.0)
+  Curve 2: start(40.0,20.0) -> cp1(35.0,10.0) -> cp2(25.0,10.0) -> end(30.0,20.0)
+All curves reversed correctly: YES
+
+Test 2: Connected Bezier curve chain
+Original chain connection: curve0.end(20.0,0.0) == curve1.start(20.0,0.0): YES
+After reversing first curve: connection broken as expected: YES
+
+=== Cubic Bezier Reversal - Special Shapes ===
+
+Test 1: Circular arc approximation
+Before: quarter circle from (10.0,0.0) to (0.0,10.0)
+After: quarter circle from (0.0,10.0) to (10.0,0.0)
+Direction reversed correctly: YES
+
+Test 2: Heart-like curve
+Heart curve reversed: start/end and control points swapped: YES
+
+Test 3: Spiral-like curve
+Spiral curve reversal maintains shape but reverses direction: YES
+
+=== Cubic Bezier Reversal - Extreme Cases ===
+
+Test 1: Extreme curvature
+Extreme curvature handled: YES
+
+Test 2: Control points far outside bounding box
+Far outside control points handled: YES
+
+Test 3: Micro-scale coordinates
+Micro-scale precision preserved: YES
+
+CGPath Cubic Bezier Reversal Test Complete

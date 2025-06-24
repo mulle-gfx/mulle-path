@@ -1,0 +1,52 @@
+=== Star Path Interpolation Test ===
+
+Star path: center=(0.0,0.0), outer radius=100.0, inner radius=50.0
+
+Star points (outer=O, inner=I):
+Point 0 (O): (-0.0, -100.0)
+Point 1 (I): (29.4, -40.5)
+Point 2 (O): (95.1, -30.9)
+Point 3 (I): (47.6, 15.5)
+Point 4 (O): (58.8, 80.9)
+Point 5 (I): (-0.0, 50.0)
+Point 6 (O): (-58.8, 80.9)
+Point 7 (I): (-47.6, 15.5)
+Point 8 (O): (-95.1, -30.9)
+Point 9 (I): (-29.4, -40.5)
+
+t=0.00: pos=(-0.00, -100.00), normal=(0.897, -0.443)
+t=0.05: pos=(14.69, -70.23), normal=(0.897, -0.443)
+t=0.10: pos=(29.39, -40.45), normal=(0.897, -0.443)
+t=0.15: pos=(62.25, -35.68), normal=(0.144, -0.990)
+t=0.20: pos=(95.11, -30.90), normal=(0.144, -0.990)
+t=0.25: pos=(71.33, -7.73), normal=(0.698, 0.716)
+t=0.30: pos=(47.55, 15.45), normal=(0.986, -0.169)
+t=0.35: pos=(53.17, 48.18), normal=(0.986, -0.169)
+t=0.40: pos=(58.78, 80.90), normal=(-0.465, 0.885)
+t=0.45: pos=(29.39, 65.45), normal=(-0.465, 0.885)
+t=0.50: pos=(-0.00, 50.00), normal=(0.465, 0.885)
+t=0.55: pos=(-29.39, 65.45), normal=(0.465, 0.885)
+t=0.60: pos=(-58.78, 80.90), normal=(-0.986, -0.169)
+t=0.65: pos=(-53.17, 48.18), normal=(-0.986, -0.169)
+t=0.70: pos=(-47.55, 15.45), normal=(-0.698, 0.716)
+t=0.75: pos=(-71.33, -7.73), normal=(-0.698, 0.716)
+t=0.80: pos=(-95.11, -30.90), normal=(-0.144, -0.990)
+t=0.85: pos=(-62.25, -35.68), normal=(-0.144, -0.990)
+t=0.90: pos=(-29.39, -40.45), normal=(-0.897, -0.443)
+t=0.95: pos=(-14.69, -70.23), normal=(-0.897, -0.443)
+
+Correct behavior to verify:
+- t=0.0: Should be at first outer point (0, -100)
+- Path should alternate between outer and inner points
+- t=1.0: Should return to first outer point (0, -100)
+- Normals are GEOMETRIC normals (perpendicular to path tangent)
+- For CCW star traversal: normals point to the RIGHT of travel direction
+- Normals are NOT radial (they don't point toward/away from center)
+- Normal direction is determined by local path geometry, not global star shape
+
+Expected normal verification:
+- t=0.00: normal≈(0.897, -0.443) - perpendicular to first segment
+- t=0.10: normal≈(0.897, -0.443) - same segment as t=0.00
+- t=0.15: normal≈(0.144, -0.990) - perpendicular to second segment
+- Normal changes occur at segment boundaries, not at star points
+

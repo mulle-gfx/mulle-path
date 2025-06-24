@@ -109,18 +109,21 @@ CGFloat   CGPathComputeLength( CGPathRef path)
     float           *f;
     float           *sentinel;
     float           a0, a1, radius;
-    CGFloat         length = 0.0f;
-    CGPoint         current_point = {0, 0};
-    CGPoint         subpath_start = {0, 0};
+    CGFloat         length;
+    CGPoint         current_point;
+    CGPoint         subpath_start;
     CGPoint         point, cp1, cp2;
     float           dx, dy;
 
     if( ! path)
        return 0.0f;
 
-    n        = _mulle_floatarray_get_count(&path->_floats);
-    f        = _mulle_floatarray_get_floats(&path->_floats);
-    sentinel = &f[n];
+    length          = 0.0f;
+    current_point   = CGPointMake( 0, 0);
+    subpath_start   = CGPointMake( 0, 0);
+    n               = _mulle_floatarray_get_count(&path->_floats);
+    f               = _mulle_floatarray_get_floats(&path->_floats);
+    sentinel        = &f[n];
 
     while (f < sentinel) {
         switch ((int)*f++) {
@@ -159,24 +162,62 @@ CGFloat   CGPathComputeLength( CGPathRef path)
             current_point = point;
             break;
 
-        case CGPathArcCommand:
-            point.x = *f++; // center x
-            point.y = *f++; // center y
+        case CGPathCircleSegmentCommand:
+        {
+            CGPoint end_point;
+            float direction;
+
+            end_point.x = *f++;
+            end_point.y = *f++;
             radius = *f++;
-            a0 = *f++;      // start angle
-            a1 = *f++;      // end angle (already correctly calculated)
-            f++;     // direction
+            direction = *f++;
 
-            // The angle difference is already correct, just use it directly
-            float angle_diff = a1 - a0;
+            // Calculate arc length from current_point to end_point
+            float chord_dx = end_point.x - current_point.x;
+            float chord_dy = end_point.y - current_point.y;
+            float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
 
-            // Arc length = radius * |angle_diff|
-            length += radius * fabsf(angle_diff);
+            if(chord_length <= 2.0f * radius && chord_length > 1e-6f)
+            {
+                // Calculate circle center
+                CGPoint mid_point = CGPointMake((current_point.x + end_point.x) / 2.0f,
+                                               (current_point.y + end_point.y) / 2.0f);
 
-            // Update current point to end of arc
-            current_point.x = point.x + radius * cosf(a1);
-            current_point.y = point.y + radius * sinf(a1);
+                float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
+
+                float perp_x = -chord_dy / chord_length;
+                float perp_y = chord_dx / chord_length;
+
+                if(direction == CARotationDirectionClockWise) {
+                    perp_x = -perp_x;
+                    perp_y = -perp_y;
+                }
+
+                CGPoint center = CGPointMake(mid_point.x + h * perp_x,
+                                           mid_point.y + h * perp_y);
+
+                // Calculate angles and arc length
+                float a0 = atan2f(current_point.y - center.y, current_point.x - center.x);
+                float a1 = atan2f(end_point.y - center.y, end_point.x - center.x);
+
+                float angle_diff = a1 - a0;
+                if(direction == CARotationDirectionCounterClockWise && angle_diff < 0) {
+                    angle_diff += 2.0f * M_PI;
+                } else if(direction == CARotationDirectionClockWise && angle_diff > 0) {
+                    angle_diff -= 2.0f * M_PI;
+                }
+
+                length += radius * fabsf(angle_diff);
+            }
+            else
+            {
+                // Degenerate case: treat as straight line
+                length += chord_length;
+            }
+
+            current_point = end_point;
             break;
+        }
 
         case CGPathCloseSubpathCommand:
             dx = subpath_start.x - current_point.x;

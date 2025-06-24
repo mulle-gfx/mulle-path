@@ -56,7 +56,7 @@ int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_
             current += 6;
             break;
 
-         case CGPathArcCommand:
+         case CGPathCircleSegmentCommand:
             current += 6;
             break;
 
@@ -74,32 +74,19 @@ int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_
 }
 
 
-
 /*
  * CGPathGetPoseAtFraction - Get position and outward-pointing normal at a fraction along the path
  *
  * COORDINATE SYSTEM:
  * - Screen coordinates: Y increases downward (opposite of math coordinates)
  * - Normals point "outward" from filled areas toward empty space
- * - For a CCW circle, normals point away from center; for CW circle, normals point toward center
  *
- * FILL CONTEXT AWARENESS:
- * The challenge is that subpaths can be nested (shapes inside holes inside shapes).
- * Each subpath has an explicit winding direction (CCW=solid, CW=hole), but the visual
- * "outward" direction depends on the cumulative fill context.
+ * SIMPLIFIED APPROACH (POST-REWINDING):
+ * Since we now rewind hole geometry to CW direction at path creation time:
+ * - CGPathFillStyleSolid subpaths: CCW geometry -> normals point outward from fill
+ * - CGPathFillStyleHole subpaths: CW geometry (rewound) -> normals point inward toward hole center
  *
- * Examples:
- * - Shape 1: CCW circle (solid) -> normals point outward from circle
- * - Shape 2: CW hole inside shape 1 -> creates empty space
- * - Shape 3: CCW shape inside shape 2's hole -> fills part of the hole
- *
- * For Shape 3, even though it's CCW (solid), it's inside a hole, so its normals should
- * point outward from Shape 3 itself, not inward.
- *
- * SOLUTION:
- * Track cumulative fill context like CGPathContainsFillPoint does. Use total_winding
- * to determine if we're in a "net solid" or "net hole" area, then adjust normal direction
- * accordingly.
+ * This eliminates the need for complex fill context tracking!
  */
 CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 {
@@ -137,17 +124,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    float           u3;
    int             cmd;
    int             current_winding;
-   int             actual_winding;
    unsigned int    n;
-   CGVector        base_normal;
-   // Fill context tracking variables (similar to CGPathContainsFillPoint)
-   int             subpath_winding;
-   int             total_winding;
-   int             pending_subpath_winding;
-   int             has_pending_subpath;
-   int             closed;
-   int             winding_rule;
-   int             net_fill_direction;  // +1 for net solid, -1 for net hole
 
    if( ! path)
       return( CAPoseZero);
@@ -166,15 +143,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    current_point      = CGPointZero;
    subpath_start      = CGPointZero;
    accumulated_length = 0.0f;
-   current_winding    = CARotationDirectionCounterClockWise;
-
-   // Initialize fill context tracking
-   subpath_winding         = 0;
-   total_winding           = 0;
-   pending_subpath_winding = 0;
-   has_pending_subpath     = 0;
-   closed                  = 0;
-   net_fill_direction      = 1;  // Start assuming net solid
+   current_winding    = CARotationDirectionCounterClockWise;  // Default to CCW
 
    while( f < sentinel)
    {
@@ -183,25 +152,10 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
       switch( cmd)
       {
       case CGPathMoveCommand:
-         // Apply any pending subpath with default winding before starting new subpath
-         if( has_pending_subpath)
-         {
-            // Default to solid area behavior
-            total_winding += (pending_subpath_winding != 0) ? 1 : 0;
-            has_pending_subpath     = 0;
-            pending_subpath_winding = 0;
-         }
-
-         // Start new subpath - reset subpath tracking
-         closed          = 0;
-         subpath_winding = 0;
          current_point.x = *f++;
          current_point.y = *f++;
          subpath_start   = current_point;
-         current_winding = CARotationDirectionCounterClockWise;
-
-         // Update net fill direction based on current total winding
-         net_fill_direction = (total_winding != 0) ? 1 : -1;
+         current_winding = CARotationDirectionCounterClockWise;  // Reset to default
          break;
 
       case CGPathLineCommand:
@@ -217,28 +171,16 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( current_point.x + t * dx,
                                          current_point.y + t * dy);
 
-            // Calculate normal with fill context awareness
+            // Simple geometric normal calculation
             if( segment_length > 0)
             {
-               // Base normal calculation (same as before)
-               CGVector base_normal;
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  base_normal = (CGVector) { dy / segment_length, -dx / segment_length};
+                  result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
                else
                {
-                  base_normal = (CGVector) { -dy / segment_length, dx / segment_length};
-               }
-
-               // Adjust for fill context
-               if( net_fill_direction < 0)  // We're in a net hole area
-               {
-                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
-               }
-               else
-               {
-                  result.normal = base_normal;
+                  result.normal = (CGVector) { -dy / segment_length, dx / segment_length};
                }
             }
             return( result);
@@ -246,52 +188,158 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = end_point;
-
-         // Update subpath winding for line segment
-         subpath_winding += CGPointGetWindingNumberForLine( CGPointMake(0, 0), current_point, end_point);
          break;
 
-      case CGPathArcCommand:
-         center.x   = *f++;
-         center.y   = *f++;
-         radius     = *f++;
-         a0         = *f++;
-         a1         = *f++;
-         dir        = *f++;
-         angle_diff = a1 - a0;
+//      case CGPathArcCommand:
+//         center.x   = *f++;
+//         center.y   = *f++;
+//         radius     = *f++;
+//         a0         = *f++;
+//         a1         = *f++;
+//         dir        = *f++;
+//
+//         angle_diff = a1 - a0;
+//         segment_length = radius * fabsf( angle_diff);
+//
+//         if( accumulated_length + segment_length >= target_distance)
+//         {
+//            t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
+//            angle = a0 + t * angle_diff;
+//
+//            float cos_val = cosf(angle);
+//            float sin_val = sinf(angle);
+//            float final_x = center.x + radius * cos_val;
+//            float final_y = center.y + radius * sin_val;
+//
+//            result.position = CGPointMake(final_x, final_y);
+//
+//            // Simple geometric normal calculation for arcs
+//            if( segment_length > 0)
+//            {
+//               if( current_winding == CARotationDirectionCounterClockWise)
+//               {
+//                  result.normal = (CGVector) { cosf( angle), sinf( angle)};
+//               }
+//               else
+//               {
+//                  result.normal = (CGVector) { -cosf( angle), -sinf( angle)};
+//               }
+//            }
+//            return( result);
+//         }
+//
+//         accumulated_length += segment_length;
+//         current_point.x    = center.x + radius * cosf( a1);
+//         current_point.y    = center.y + radius * sinf( a1);
+//         break;
 
-         (void) dir;
-         segment_length = radius * fabsf( angle_diff);
-         if( accumulated_length + segment_length >= target_distance)
+      case CGPathCircleSegmentCommand:
          {
-            t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-            angle = a0 + t * angle_diff;
+            CGPoint end_point;
+            float direction;
 
-            float cos_val = cosf(angle);
-            float sin_val = sinf(angle);
-            float final_x = center.x + radius * cos_val;
-            float final_y = center.y + radius * sin_val;
+            end_point.x = *f++;
+            end_point.y = *f++;
+            radius      = *f++;
+            direction   = *f++;
 
-            result.position = CGPointMake(final_x, final_y);
-            // Only override default normal if we have valid geometry
-            if( segment_length > 0)
+            // Calculate chord length between current_point and end_point
+            float chord_dx = end_point.x - current_point.x;
+            float chord_dy = end_point.y - current_point.y;
+            float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
+
+            if(chord_length > 0.0f && chord_length <= 2.0f * radius)
             {
-               if( current_winding == CARotationDirectionCounterClockWise)
-               {
-                  result.normal = (CGVector) { cosf( angle), sinf( angle)};
-               }
-               else
-               {
-                  result.normal = (CGVector) { -cosf( angle), -sinf( angle)};
-               }
-            }
-            return( result);
-         }
+               // Calculate the center of the circle
+               CGPoint mid_point = CGPointMake((current_point.x + end_point.x) / 2.0f,
+                                              (current_point.y + end_point.y) / 2.0f);
 
-         accumulated_length += segment_length;
-         current_point.x    = center.x + radius * cosf( a1);
-         current_point.y    = center.y + radius * sinf( a1);
-         break;
+               // Distance from chord midpoint to circle center
+               float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
+
+               // Unit vector perpendicular to chord
+               float perp_x = -chord_dy / chord_length;
+               float perp_y = chord_dx / chord_length;
+
+               // Apply direction (CW vs CCW determines which side of chord)
+               if(direction == CARotationDirectionClockWise) {
+                  perp_x = -perp_x;
+                  perp_y = -perp_y;
+               }
+
+               center.x = mid_point.x + h * perp_x;
+               center.y = mid_point.y + h * perp_y;
+
+               // Calculate start and end angles
+               a0 = atan2f(current_point.y - center.y, current_point.x - center.x);
+               a1 = atan2f(end_point.y - center.y, end_point.x - center.x);
+
+               // Calculate angle difference respecting direction
+               angle_diff = a1 - a0;
+               if(direction == CARotationDirectionCounterClockWise && angle_diff < 0) {
+                  angle_diff += 2.0f * M_PI;
+               } else if(direction == CARotationDirectionClockWise && angle_diff > 0) {
+                  angle_diff -= 2.0f * M_PI;
+               }
+
+               segment_length = radius * fabsf(angle_diff);
+
+               if(accumulated_length + segment_length >= target_distance)
+               {
+                  t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
+                  angle = a0 + t * angle_diff;
+
+                  float cos_val = cosf(angle);
+                  float sin_val = sinf(angle);
+                  result.position = CGPointMake(center.x + radius * cos_val,
+                                               center.y + radius * sin_val);
+
+                  // Calculate normal - points radially outward from center
+                  if(current_winding == CARotationDirectionCounterClockWise)
+                  {
+                     result.normal = (CGVector) { cos_val, sin_val };
+                  }
+                  else
+                  {
+                     result.normal = (CGVector) { -cos_val, -sin_val };
+                  }
+                  return result;
+               }
+
+               accumulated_length += segment_length;
+            }
+            else
+            {
+               // Degenerate case: treat as straight line
+               segment_length = chord_length;
+
+               if(accumulated_length + segment_length >= target_distance)
+               {
+                  t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
+                  result.position = CGPointMake(current_point.x + t * chord_dx,
+                                               current_point.y + t * chord_dy);
+
+                  // Line normal
+                  if(segment_length > 0)
+                  {
+                     if(current_winding == CARotationDirectionCounterClockWise)
+                     {
+                        result.normal = (CGVector) { chord_dy / segment_length, -chord_dx / segment_length };
+                     }
+                     else
+                     {
+                        result.normal = (CGVector) { -chord_dy / segment_length, chord_dx / segment_length };
+                     }
+                  }
+                  return result;
+               }
+
+               accumulated_length += segment_length;
+            }
+
+            current_point = end_point;
+            break;
+         }
 
       case CGPathQuadCommand:
          cp.x          = *f++;
@@ -308,35 +356,22 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( u * u * current_point.x + 2 * u * t * cp.x + t * t * end.x,
                                          u * u * current_point.y + 2 * u * t * cp.y + t * t * end.y);
 
-            // Calculate tangent and only override default normal if valid
+            // Calculate tangent and normal
             tx = 2 * u * (cp.x - current_point.x) + 2 * t * (end.x - cp.x);
             ty = 2 * u * (cp.y - current_point.y) + 2 * t * (end.y - cp.y);
             tangent_length = sqrtf( tx * tx + ty * ty);
 
             if( tangent_length > 0)
             {
-               // Base normal calculation (same as before)
-
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  base_normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
+                  result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
                else
                {
-                  base_normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
-               }
-
-               // Adjust for fill context
-               if( net_fill_direction < 0)  // We're in a net hole area
-               {
-                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
-               }
-               else
-               {
-                  result.normal = base_normal;
+                  result.normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
                }
             }
-
             return( result);
          }
 
@@ -364,7 +399,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( u3 * current_point.x + 3 * u2 * t * cp1.x + 3 * u * t2 * cp2.x + t3 * end.x,
                                            u3 * current_point.y + 3 * u2 * t * cp1.y + 3 * u * t2 * cp2.y + t3 * end.y);
 
-            // Calculate tangent and only override default normal if valid
+            // Calculate tangent and normal
             tx = 3 * u2 * (cp1.x - current_point.x) + 6 * u * t * (cp2.x - cp1.x) + 3 * t2 * (end.x - cp2.x);
             ty = 3 * u2 * (cp1.y - current_point.y) + 6 * u * t * (cp2.y - cp1.y) + 3 * t2 * (end.y - cp2.y);
             tangent_length = sqrtf( tx * tx + ty * ty);
@@ -398,28 +433,16 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             result.position = CGPointMake( current_point.x + t * dx,
                                          current_point.y + t * dy);
 
-            // Calculate normal with fill context awareness
+            // Simple geometric normal calculation
             if( segment_length > 0)
             {
-               // Base normal calculation (same as before)
-               CGVector base_normal;
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  base_normal = (CGVector) { dy / segment_length, -dx / segment_length};
+                  result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
                else
                {
-                  base_normal = (CGVector) { -dy / segment_length, dx / segment_length};
-               }
-
-               // Adjust for fill context
-               if( net_fill_direction < 0)  // We're in a net hole area
-               {
-                  result.normal = (CGVector) { -base_normal.dx, -base_normal.dy };
-               }
-               else
-               {
-                  result.normal = base_normal;
+                  result.normal = (CGVector) { -dy / segment_length, dx / segment_length};
                }
             }
             return( result);
@@ -427,69 +450,17 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = subpath_start;
-
-         // Close the current subpath - add closing line to subpath winding
-         if( ! closed)
-         {
-            subpath_winding += CGPointGetWindingNumberForLine( CGPointMake(0, 0), current_point, subpath_start);
-
-            // Store the subpath winding but don't add to total yet
-            // Wait for winding command to determine the contribution sign
-            pending_subpath_winding = subpath_winding;
-            has_pending_subpath     = 1;
-            closed                  = 1;
-         }
          break;
 
       case CGPathFillStyleCommand:
-         winding_rule = (int) *f++;
-         current_winding = winding_rule;
-
-         if( has_pending_subpath)
-         {
-            if( winding_rule == CGPathFillStyleHole)
-            {
-               total_winding -= (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);
-            }
-            else
-            {
-               total_winding += (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);
-            }
-            has_pending_subpath = 0;
-            pending_subpath_winding = 0;
-         }
-
-         net_fill_direction = (total_winding != 0) ? 1 : -1;
+         // This just tells us what the original intent was, but geometry is already rewound
+         // Skip the value but don't change current_winding since geometry is already correct
+         f++; // Skip the winding rule value
          break;
       }
    }
 
-   // Handle any remaining pending subpath (if no explicit winding command was given)
-   if( has_pending_subpath)
-   {
-      // Default to solid area behavior (consistent with hit testing)
-      total_winding += (pending_subpath_winding != 0) ? 1 : 0;
-   }
-
    // Fallback: use last known position with safe normal
    result.position = current_point;
-   actual_winding  = _CGPathFindWindingForCurrentSubpath( &f, sentinel, current_winding);
-
-   // Final fill context adjustment
-   net_fill_direction = (total_winding != 0) ? 1 : -1;
-
-   if (actual_winding != current_winding)
-   {
-      result.normal.dx = -result.normal.dx;
-      result.normal.dy = -result.normal.dy;
-   }
-
-   // Apply final fill context adjustment to fallback normal
-   if( net_fill_direction < 0)
-   {
-      result.normal.dx = -result.normal.dx;
-      result.normal.dy = -result.normal.dy;
-   }
-
    return result;
 }

@@ -63,4 +63,11 @@ CGFloat  CGPointDistanceToArc( CGPoint point,
                                CGFloat endAngle,
                                CARotationDirection direction,
                                CGPoint *closest_point);
+
+CGFloat   CGPointDistanceToCircleSegment( CGPoint point,
+                                         CGPoint start_point,
+                                         CGPoint end_point,
+                                         CGFloat radius,
+                                         CARotationDirection direction,
+                                         CGPoint *closest_point);
 #endif
