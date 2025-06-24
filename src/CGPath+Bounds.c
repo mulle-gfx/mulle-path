@@ -6,6 +6,14 @@
 
 static void _addBezierBounds(CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3)
 {
+      // DEBUG: Print inputs for Test 10
+      static int call_count = 0;
+      call_count++;
+      fprintf(stderr, "BEZIER_DEBUG %d: p0=(%.2f,%.2f) p1=(%.2f,%.2f) p2=(%.2f,%.2f) p3=(%.2f,%.2f)\n",
+              call_count, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+
+      CGRect bbox_before = *bbox;
+
       // Always include endpoints
       *bbox = CGRectEnclosePoint(*bbox, p0);
       *bbox = CGRectEnclosePoint(*bbox, p3);
@@ -80,6 +88,13 @@ static void _addBezierBounds(CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2, C
               *bbox = CGRectEnclosePoint(*bbox, CGPointMake(x, y));
           }
       }
+
+      // DEBUG: Print what changed
+      if (!CGRectEqualToRect(*bbox, bbox_before)) {
+          fprintf(stderr, "BEZIER_DEBUG %d: bbox changed from (%.2f,%.2f,%.2f,%.2f) to (%.2f,%.2f,%.2f,%.2f)\n",
+                  call_count, bbox_before.origin.x, bbox_before.origin.y, bbox_before.size.width, bbox_before.size.height,
+                  bbox->origin.x, bbox->origin.y, bbox->size.width, bbox->size.height);
+      }
 }
 
 static void _addQuadBounds(CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2)
@@ -123,9 +138,6 @@ static void _addArcBounds(CGRect *bbox, CGPoint center, float radius, float a0, 
     int         crosses;
     CGPoint     extrema;
     int         i;
-    float       norm_a0;
-    float       norm_a1;
-    float       norm_cardinal;
 
     // Always include endpoints
     arc_start.x = center.x + radius * cosf( a0);
@@ -145,37 +157,36 @@ static void _addArcBounds(CGRect *bbox, CGPoint center, float radius, float a0, 
     for( i = 0; i < 4; i++)
     {
        cardinal_angle = cardinals[i];
-
-       // Check if this cardinal angle is within the arc
        crosses = 0;
 
-       if( dir == CARotationDirectionCounterClockWise)
+       if( (int)dir == CARotationDirectionCounterClockWise)
        {
-          // Normalize angles for CCW comparison
-          norm_a0       = a0;
-          norm_a1       = a1;
-          norm_cardinal = cardinal_angle;
+          // For CCW: normalize all angles to [a0, a0+2π] range
+          float norm_a1 = a1;
+          float norm_cardinal = cardinal_angle;
 
-          while( norm_a1 < norm_a0)
-             norm_a1 += CA_2xPI;
-          while( norm_cardinal < norm_a0)
-             norm_cardinal += CA_2xPI;
+          // Bring a1 into [a0, a0+2π] range
+          while( norm_a1 < a0) norm_a1 += CA_2xPI;
 
-          crosses = (norm_cardinal >= norm_a0 && norm_cardinal <= norm_a1);
+          // Bring cardinal into [a0, a0+2π] range - both directions!
+          while( norm_cardinal < a0) norm_cardinal += CA_2xPI;
+          while( norm_cardinal > a0 + CA_2xPI) norm_cardinal -= CA_2xPI;
+
+          crosses = (norm_cardinal >= a0 && norm_cardinal <= norm_a1);
        }
        else
        {
-          // Normalize angles for CW comparison
-          norm_a0       = a0;
-          norm_a1       = a1;
-          norm_cardinal = cardinal_angle;
+          // For CW: normalize all angles to [a0-2π, a0] range
+          float norm_a1 = a1;
+          float norm_cardinal = cardinal_angle;
 
-          while( norm_a1 > norm_a0)
-             norm_a1 -= CA_2xPI;
-          while( norm_cardinal > norm_a0)
-             norm_cardinal -= CA_2xPI;
+          // Bring a1 into [a0-2π, a0] range
+          while( norm_a1 > a0) norm_a1 -= CA_2xPI;
 
-          crosses = (norm_cardinal <= norm_a0 && norm_cardinal >= norm_a1);
+          // Bring cardinal into [a0-2π, a0] range
+          while( norm_cardinal > a0) norm_cardinal -= CA_2xPI;
+
+          crosses = (norm_cardinal <= a0 && norm_cardinal >= norm_a1);
        }
 
        if( crosses)
@@ -254,44 +265,39 @@ CGRect   CGPathComputeFineBounds( CGPath *path)
   //      }
 
         case CGPathCircleSegmentCommand: {
-           CGPoint end_point = CGPointMake(*f, *(f+1)); f += 2;
-           float radius = *f++;
-           float direction = *f++;
+           CGPoint center_point;
+           CGPoint end_point;
 
-           float chord_dx = end_point.x - current_point.x;
-           float chord_dy = end_point.y - current_point.y;
-           float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
+           // Read center and end point from storage
+           center_point.x = *f++;
+           center_point.y = *f++;
+           end_point.x = *f++;
+           end_point.y = *f++;
 
-           if(chord_length <= 2.0f * radius && chord_length > 1e-6f)
-           {
-              // Normal arc case - calculate center using perpendicular bisector
-              CGPoint mid_point = CGPointMake((current_point.x + end_point.x) / 2.0f,
-                                          (current_point.y + end_point.y) / 2.0f);
+           // Calculate radius and angles
+           float dx_start = current_point.x - center_point.x;
+           float dy_start = current_point.y - center_point.y;
+           float radius = sqrtf(dx_start * dx_start + dy_start * dy_start);
 
-              float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
+           float a0 = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
+           float a1 = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
 
-              float perp_x = -chord_dy / chord_length;
-              float perp_y = chord_dx / chord_length;
+           fprintf(stderr, "DEBUG BOUNDS: center=(%.2f,%.2f), current=(%.2f,%.2f), end=(%.2f,%.2f), radius=%.2f, a0=%.3f, a1=%.3f\n",
+                   center_point.x, center_point.y, current_point.x, current_point.y,
+                   end_point.x, end_point.y, radius, a0, a1);
 
-              if(direction == CARotationDirectionClockWise) {
-                 perp_x = -perp_x;
-                 perp_y = -perp_y;
-              }
+           // Since our segments are always < 180°, determine direction by shorter path
+           float diff_ccw = a1 - a0;
+           if (diff_ccw < 0) diff_ccw += CA_2xPI;
 
-              CGPoint center = CGPointMake(mid_point.x + h * perp_x,
-                                         mid_point.y + h * perp_y);
+           float diff_cw = a0 - a1;
+           if (diff_cw < 0) diff_cw += CA_2xPI;
 
-              float a0 = atan2f(current_point.y - center.y, current_point.x - center.x);
-              float a1 = atan2f(end_point.y - center.y, end_point.x - center.x);
+           int direction = (diff_ccw <= diff_cw) ? CARotationDirectionCounterClockWise : CARotationDirectionClockWise;
 
-              _addArcBounds(&bbox, center, radius, a0, a1, direction);
-           }
-           else
-           {
-              // Degenerate case: include both endpoints
-              bbox = CGRectEnclosePoint(bbox, current_point);
-              bbox = CGRectEnclosePoint(bbox, end_point);
-           }
+           fprintf(stderr, "DEBUG BOUNDS: diff_ccw=%.3f, diff_cw=%.3f, direction=%d\n", diff_ccw, diff_cw, direction);
+
+           _addArcBounds(&bbox, center_point, radius, a0, a1, direction);
 
            current_point = end_point;
            break;
@@ -373,20 +379,32 @@ CGRect   CGPathComputeCoarseBounds( CGPathRef path)
 
            // TODO: this is crap angles are ignored
          case CGPathCircleSegmentCommand :
-           point.x = *f++;  // end_point.x
-           point.y = *f++;  // end_point.y
-           radius  = *f++;
-           dir     = *f++;  // direction
+           {
+              CGPoint center_point;
+              CGPoint end_point;
+              float radius;
 
-           // For coarse bounds, just include a circle around both current_point and end_point
-           // This is conservative but fast
-           bbox = CGRectEnclosePoint(bbox, CGPointMake(current_point.x - radius, current_point.y - radius));
-           bbox = CGRectEnclosePoint(bbox, CGPointMake(current_point.x + radius, current_point.y + radius));
-           bbox = CGRectEnclosePoint(bbox, CGPointMake(point.x - radius, point.y - radius));
-           bbox = CGRectEnclosePoint(bbox, CGPointMake(point.x + radius, point.y + radius));
+              // Read center and end point directly from storage
+              center_point.x = *f++;
+              center_point.y = *f++;
+              end_point.x = *f++;
+              end_point.y = *f++;
 
-           current_point = point;  // Update to end_point
-           break;
+              // Calculate radius from center to current point
+              float dx_start = current_point.x - center_point.x;
+              float dy_start = current_point.y - center_point.y;
+              radius = sqrtf(dx_start * dx_start + dy_start * dy_start);
+
+              // For coarse bounds, just include a circle around both center and endpoints
+              // This is conservative but fast
+              bbox = CGRectEnclosePoint(bbox, CGPointMake(center_point.x - radius, center_point.y - radius));
+              bbox = CGRectEnclosePoint(bbox, CGPointMake(center_point.x + radius, center_point.y + radius));
+              bbox = CGRectEnclosePoint(bbox, CGPointMake(current_point.x, current_point.y));
+              bbox = CGRectEnclosePoint(bbox, CGPointMake(end_point.x, end_point.y));
+
+              current_point = end_point;
+              break;
+           }
 
         case CGPathFillStyleCommand:
            (void) *f++;

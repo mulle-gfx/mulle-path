@@ -251,22 +251,22 @@ static inline void  CGPathAddQuadToPoint( CGPath *path,
 }
 
 //
-// end_point must not be current_point. Use multiple circle segments to draw a circle.
+// end_point must not be current_point. Angle must be < 180° else
+// use multiple circle segments
 //
 static inline void  CGPathAddCircleSegmentToPoint( CGPath *path,
-                                                   CGPoint end_point,
-                                                   CGFloat radius,
-                                                   CARotationDirection direction)
+                                                   CGPoint center_point,
+                                                   CGPoint end_point)
 {
    if( ! path)
       return;
 
    _mulle_floatarray_guarantee( &path->_floats, 5);
    _mulle_floatarray_add_guaranteed( &path->_floats, CGPathCircleSegmentCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.y);
    _mulle_floatarray_add_guaranteed( &path->_floats, end_point.x);
    _mulle_floatarray_add_guaranteed( &path->_floats, end_point.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, radius);
-   _mulle_floatarray_add_guaranteed( &path->_floats, (float) direction);
 }
 
 

@@ -235,108 +235,57 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
       case CGPathCircleSegmentCommand:
          {
+            CGPoint center_point;
             CGPoint end_point;
-            float direction;
 
+            // Read center and end point directly from storage
+            center_point.x = *f++;
+            center_point.y = *f++;
             end_point.x = *f++;
             end_point.y = *f++;
-            radius      = *f++;
-            direction   = *f++;
 
-            // Calculate chord length between current_point and end_point
-            float chord_dx = end_point.x - current_point.x;
-            float chord_dy = end_point.y - current_point.y;
-            float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
+            // Calculate radius from center to current point
+            float dx_start = current_point.x - center_point.x;
+            float dy_start = current_point.y - center_point.y;
+            radius = sqrtf(dx_start * dx_start + dy_start * dy_start);
 
-            if(chord_length > 0.0f && chord_length <= 2.0f * radius)
-            {
-               // Calculate the center of the circle
-               CGPoint mid_point = CGPointMake((current_point.x + end_point.x) / 2.0f,
-                                              (current_point.y + end_point.y) / 2.0f);
+            // Calculate start and end angles
+            a0 = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
+            a1 = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
 
-               // Distance from chord midpoint to circle center
-               float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
-
-               // Unit vector perpendicular to chord
-               float perp_x = -chord_dy / chord_length;
-               float perp_y = chord_dx / chord_length;
-
-               // Apply direction (CW vs CCW determines which side of chord)
-               if(direction == CARotationDirectionClockWise) {
-                  perp_x = -perp_x;
-                  perp_y = -perp_y;
-               }
-
-               center.x = mid_point.x + h * perp_x;
-               center.y = mid_point.y + h * perp_y;
-
-               // Calculate start and end angles
-               a0 = atan2f(current_point.y - center.y, current_point.x - center.x);
-               a1 = atan2f(end_point.y - center.y, end_point.x - center.x);
-
-               // Calculate angle difference respecting direction
-               angle_diff = a1 - a0;
-               if(direction == CARotationDirectionCounterClockWise && angle_diff < 0) {
-                  angle_diff += 2.0f * M_PI;
-               } else if(direction == CARotationDirectionClockWise && angle_diff > 0) {
-                  angle_diff -= 2.0f * M_PI;
-               }
-
-               segment_length = radius * fabsf(angle_diff);
-
-               if(accumulated_length + segment_length >= target_distance)
-               {
-                  t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-                  angle = a0 + t * angle_diff;
-
-                  float cos_val = cosf(angle);
-                  float sin_val = sinf(angle);
-                  result.position = CGPointMake(center.x + radius * cos_val,
-                                               center.y + radius * sin_val);
-
-                  // Calculate normal - points radially outward from center
-                  if(current_winding == CARotationDirectionCounterClockWise)
-                  {
-                     result.normal = (CGVector) { cos_val, sin_val };
-                  }
-                  else
-                  {
-                     result.normal = (CGVector) { -cos_val, -sin_val };
-                  }
-                  return result;
-               }
-
-               accumulated_length += segment_length;
-            }
-            else
-            {
-               // Degenerate case: treat as straight line
-               segment_length = chord_length;
-
-               if(accumulated_length + segment_length >= target_distance)
-               {
-                  t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-                  result.position = CGPointMake(current_point.x + t * chord_dx,
-                                               current_point.y + t * chord_dy);
-
-                  // Line normal
-                  if(segment_length > 0)
-                  {
-                     if(current_winding == CARotationDirectionCounterClockWise)
-                     {
-                        result.normal = (CGVector) { chord_dy / segment_length, -chord_dx / segment_length };
-                     }
-                     else
-                     {
-                        result.normal = (CGVector) { -chord_dy / segment_length, chord_dx / segment_length };
-                     }
-                  }
-                  return result;
-               }
-
-               accumulated_length += segment_length;
+            // Calculate angle difference - always take shorter arc (<180°)
+            angle_diff = a1 - a0;
+            if (angle_diff > M_PI) {
+                angle_diff -= 2.0f * M_PI;
+            } else if (angle_diff < -M_PI) {
+                angle_diff += 2.0f * M_PI;
             }
 
+            segment_length = radius * fabsf(angle_diff);
+
+            if(accumulated_length + segment_length >= target_distance)
+            {
+               t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
+               angle = a0 + t * angle_diff;
+
+               float cos_val = cosf(angle);
+               float sin_val = sinf(angle);
+               result.position = CGPointMake(center_point.x + radius * cos_val,
+                                            center_point.y + radius * sin_val);
+
+               // Calculate normal - points radially outward from center
+               if(current_winding == CARotationDirectionCounterClockWise)
+               {
+                  result.normal = (CGVector) { cos_val, sin_val };
+               }
+               else
+               {
+                  result.normal = (CGVector) { -cos_val, -sin_val };
+               }
+               return result;
+            }
+
+            accumulated_length += segment_length;
             current_point = end_point;
             break;
          }

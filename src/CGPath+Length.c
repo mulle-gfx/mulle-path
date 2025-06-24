@@ -164,57 +164,34 @@ CGFloat   CGPathComputeLength( CGPathRef path)
 
         case CGPathCircleSegmentCommand:
         {
+            CGPoint center_point;
             CGPoint end_point;
-            float direction;
+            float radius;
 
+            // Read center and end point directly from storage
+            center_point.x = *f++;
+            center_point.y = *f++;
             end_point.x = *f++;
             end_point.y = *f++;
-            radius = *f++;
-            direction = *f++;
 
-            // Calculate arc length from current_point to end_point
-            float chord_dx = end_point.x - current_point.x;
-            float chord_dy = end_point.y - current_point.y;
-            float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
+            // Calculate radius from center to current point
+            float dx_start = current_point.x - center_point.x;
+            float dy_start = current_point.y - center_point.y;
+            radius = sqrtf(dx_start * dx_start + dy_start * dy_start);
 
-            if(chord_length <= 2.0f * radius && chord_length > 1e-6f)
-            {
-                // Calculate circle center
-                CGPoint mid_point = CGPointMake((current_point.x + end_point.x) / 2.0f,
-                                               (current_point.y + end_point.y) / 2.0f);
+            // Calculate arc length using start and end angles
+            float a0 = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
+            float a1 = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
 
-                float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
-
-                float perp_x = -chord_dy / chord_length;
-                float perp_y = chord_dx / chord_length;
-
-                if(direction == CARotationDirectionClockWise) {
-                    perp_x = -perp_x;
-                    perp_y = -perp_y;
-                }
-
-                CGPoint center = CGPointMake(mid_point.x + h * perp_x,
-                                           mid_point.y + h * perp_y);
-
-                // Calculate angles and arc length
-                float a0 = atan2f(current_point.y - center.y, current_point.x - center.x);
-                float a1 = atan2f(end_point.y - center.y, end_point.x - center.x);
-
-                float angle_diff = a1 - a0;
-                if(direction == CARotationDirectionCounterClockWise && angle_diff < 0) {
-                    angle_diff += 2.0f * M_PI;
-                } else if(direction == CARotationDirectionClockWise && angle_diff > 0) {
-                    angle_diff -= 2.0f * M_PI;
-                }
-
-                length += radius * fabsf(angle_diff);
-            }
-            else
-            {
-                // Degenerate case: treat as straight line
-                length += chord_length;
+            // Calculate angle difference - always take shorter arc (<180°)
+            float angle_diff = a1 - a0;
+            if (angle_diff > M_PI) {
+                angle_diff -= 2.0f * M_PI;
+            } else if (angle_diff < -M_PI) {
+                angle_diff += 2.0f * M_PI;
             }
 
+            length += radius * fabsf(angle_diff);
             current_point = end_point;
             break;
         }
