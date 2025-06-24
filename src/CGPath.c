@@ -83,17 +83,26 @@ static void _CGPathConvertArcToCircleSegment(CGPath *path,
 {
    float angle_diff = a1 - a0;
 
+   mulle_fprintf(stderr, "DEBUG: _CGPathConvertArcToCircleSegment: center=(%.3f,%.3f), radius=%.3f, a0=%.3f, a1=%.3f, dir=%d\n",
+          center.x, center.y, radius, a0, a1, direction);
+
    // Handle full circle case first (before normalization)
    if (fabsf(fabsf(angle_diff) - CA_2xPI) < 1e-6f) {
       mulle_fprintf(stderr, "DEBUG: Full circle detected, creating 3 segments\n");
+
       // Full circle: split into 3 segments of 120° each
       float segment_angle = (direction == CARotationDirectionCounterClockWise) ?
                            CA_2xPI / 3.0f : -CA_2xPI / 3.0f;
+
+      mulle_fprintf(stderr, "DEBUG: Segment angle: %.3f radians (%.1f degrees)\n",
+             segment_angle, segment_angle * 180.0f / M_PI);
 
       for (int i = 1; i <= 3; i++) {
          float current_angle = a0 + i * segment_angle;
          CGPoint segment_end = CGPointMake(center.x + radius * cosf(current_angle),
                                           center.y + radius * sinf(current_angle));
+         mulle_fprintf(stderr, "DEBUG: Segment %d: angle=%.3f, end point (%.3f, %.3f)\n",
+                i, current_angle, segment_end.x, segment_end.y);
          CGPathAddCircleSegmentToPoint(path, center, segment_end);
       }
       return;
@@ -308,26 +317,6 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 //          CGPathAddArcWithCenter( new_path, center, radius, CARadiansToAngle(a0), r0);
 //          break;
 
-          case CGPathCircleSegmentCommand:
-             {
-                CGPoint center_point;
-                CGPoint end_point;
-
-                // Read center and end point from storage
-                center_point.x = *f++;
-                center_point.y = *f++;
-                end_point.x = *f++;
-                end_point.y = *f++;
-
-                // Transform both points
-                center_point = CGPointApplyAffineTransform( center_point, transform);
-                end_point = CGPointApplyAffineTransform( end_point, transform);
-
-                // Add transformed segment
-                CGPathAddCircleSegmentToPoint( new_path, center_point, end_point);
-             }
-             break;
-
 
        case CGPathQuadCommand:
           cp  = CGPointMake( *f, *(f+1));
@@ -339,6 +328,18 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 
           CGPathAddQuadToPoint( new_path, cp, end);
           break;
+
+       case CGPathCircleSegmentCommand:
+          cp  = CGPointMake( *f, *(f+1));
+          end = CGPointMake( *(f+2), *(f+3));
+          f  += 4;
+
+          cp  = CGPointApplyAffineTransform( cp, transform);
+          end = CGPointApplyAffineTransform( end, transform);
+
+          CGPathAddCircleSegmentToPoint( new_path, cp, end);
+          break;
+
 
        case CGPathBezierCommand:
           cp1 = CGPointMake( *f, *(f+1));
@@ -431,6 +432,7 @@ void _CGPathRewindLastSubpath( CGPath *path)
          break;
 
       case CGPathQuadCommand:
+      case CGPathCircleSegmentCommand:
          current += 4;
          break;
 
@@ -547,27 +549,24 @@ void _CGPathRewindLastSubpath( CGPath *path)
          break;
 
       case CGPathCircleSegmentCommand:
-         center                  = CGPointMake( *(temp_current + 1), *(temp_current + 2));
-         radius                  = *(temp_current + 3);
-         a0                      = *(temp_current + 4);
-         a1                      = *(temp_current + 5);
-         direction               = *(temp_current + 6);
+         {
+            CGPoint center_point = CGPointMake( *(temp_current + 1), *(temp_current + 2));
+            CGPoint end_point = CGPointMake( *(temp_current + 3), *(temp_current + 4));
 
-         _CGPathReverseArcSegment( &center, &radius, &a0, &a1, &direction);
+            // For circle segments, reversing means the arc goes from end_point back to current_point
+            // Original: current_point -> end_point around center_point
+            // Reversed: end_point -> current_point around center_point
 
-         cmd_size                = 7;
-         write_pos              -= cmd_size;
-         *write_pos              = *temp_current;      // command
-         *(write_pos + 1)        = center.x;           // center (unchanged)
-         *(write_pos + 2)        = center.y;
-         *(write_pos + 3)        = radius;             // radius (unchanged)
-         *(write_pos + 4)        = a0;                 // reversed start angle
-         *(write_pos + 5)        = a1;                 // reversed end angle
-         *(write_pos + 6)        = direction;          // reversed direction
+            cmd_size = 5;  // command + 4 floats (not 7!)
+            write_pos -= cmd_size;
+            *write_pos = *temp_current;           // command
+            *(write_pos + 1) = center_point.x;    // center unchanged
+            *(write_pos + 2) = center_point.y;
+            *(write_pos + 3) = current_point.x;   // new end point is original start
+            *(write_pos + 4) = current_point.y;
 
-         // Update current point to end of original arc
-         current_point.x         = center.x + radius * cosf( *(temp_current + 5));
-         current_point.y         = center.y + radius * sinf( *(temp_current + 5));
+            current_point = end_point;  // advance to original end point
+         }
          break;
 
       default:
@@ -634,31 +633,5 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
    temp = *cp1;
    *cp1 = *cp2;
    *cp2 = temp;
-}
-
-//
-// _CGPathReverseArcSegment - Reverse an arc segment
-//
-// Original: arc from a0 to a1 around center in given direction
-// Reversed: arc from a1 to a0 around center in opposite direction
-// Center and radius remain unchanged, but angles swap and direction flips
-//
-void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction)
-{
-   float temp_angle;
-
-   // Center point and radius remain unchanged - they define the same arc
-
-   // Swap start and end angles
-   temp_angle = *a0;
-   *a0 = *a1;
-   *a1 = temp_angle;
-
-   // Flip the direction
-   if (*direction == (float)CARotationDirectionClockWise)
-      *direction = (float)CARotationDirectionCounterClockWise;
-   else if (*direction == (float)CARotationDirectionCounterClockWise)
-      *direction = (float)CARotationDirectionClockWise;
-   // Note: If direction has an unexpected value, we leave it unchanged
 }
 

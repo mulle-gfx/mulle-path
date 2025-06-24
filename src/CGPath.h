@@ -416,7 +416,8 @@ static inline void  CGPathAddArcTo( CGPath *path,
 void _CGPathReverseLineSegment(CGPoint *start, CGPoint *end);
 void _CGPathReverseQuadSegment(CGPoint *start, CGPoint *control, CGPoint *end);
 void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGPoint *end);
-void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction);
+// Remove this function declaration - it's not needed anymore
+// void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction);
 
 
 #endif

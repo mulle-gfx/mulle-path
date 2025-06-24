@@ -21,18 +21,50 @@ static CGPath *examplePath6(int close)
    CGPathCloseSubpath(path);
    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
 
+   // DEBUG: Print path after first subpath
+   mulle_fprintf(stderr, "=== AFTER CIRCLE SUBPATH ===\n");
+   _debug_print_path_floats(path);
+
    // 2. Bezier curve hole (even larger, almost touching circle)
    CGPathMoveToPoint(path, CGPointMake(cx + 1.05f, cy));
+
+   // DEBUG: Print path after MoveTo
+   mulle_fprintf(stderr, "=== AFTER HOLE MOVETO ===\n");
+   _debug_print_path_floats(path);
+
    CGPathAddCurveToPoint(path,
                         CGPointMake(cx + 1.05f, cy - 0.7f),   // control 1 - up
                         CGPointMake(cx - 1.05f, cy - 0.7f),   // control 2 - up left
                         CGPointMake(cx - 1.05f, cy));          // end left
+
+   // DEBUG: Print path after first bezier
+   mulle_fprintf(stderr, "=== AFTER FIRST BEZIER ===\n");
+   mulle_fprintf(stderr, "Expected: cp1=(%.3f,%.3f) cp2=(%.3f,%.3f) end=(%.3f,%.3f)\n",
+          cx + 1.05f, cy - 0.7f, cx - 1.05f, cy - 0.7f, cx - 1.05f, cy);
+   _debug_print_path_floats(path);
+
    CGPathAddCurveToPoint(path,
                         CGPointMake(cx - 1.05f, cy + 0.7f),   // control 1 - down
                         CGPointMake(cx + 1.05f, cy + 0.7f),   // control 2 - down right
                         CGPointMake(cx + 1.05f, cy));          // back to start
+
+   // DEBUG: Print path after second bezier
+   mulle_fprintf(stderr, "=== AFTER SECOND BEZIER ===\n");
+   mulle_fprintf(stderr, "Expected: cp1=(%.3f,%.3f) cp2=(%.3f,%.3f) end=(%.3f,%.3f)\n",
+          cx - 1.05f, cy + 0.7f, cx + 1.05f, cy + 0.7f, cx + 1.05f, cy);
+   _debug_print_path_floats(path);
+
    CGPathCloseSubpath(path);
+
+   // DEBUG: Print path before hole marking
+   mulle_fprintf(stderr, "=== BEFORE HOLE MARKING ===\n");
+   _debug_print_path_floats(path);
+
    CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
+
+   // DEBUG: Print path after hole marking
+   mulle_fprintf(stderr, "=== AFTER HOLE MARKING ===\n");
+   _debug_print_path_floats(path);
 
    // 3. Quadratic curve inside (much larger - ~4x area) - THE PROBLEM AREA
    CGPathMoveToPoint(path, CGPointMake(cx + 0.7f, cy));
@@ -46,6 +78,19 @@ static CGPath *examplePath6(int close)
    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid again
 
    return(path);
+}
+
+// Helper function to print raw path data
+static void _debug_print_path_floats(CGPath *path)
+{
+   float *f = _mulle_floatarray_get_floats(&path->_floats);
+   unsigned int n = _mulle_floatarray_get_count(&path->_floats);
+
+   mulle_fprintf(stderr, "Path floats (%d total): ", n);
+   for(unsigned int i = 0; i < n; i++) {
+      mulle_fprintf(stderr, "%.3f ", f[i]);
+   }
+   mulle_fprintf(stderr, "\n");
 }
 
 void test_examplePath6_normals(void)

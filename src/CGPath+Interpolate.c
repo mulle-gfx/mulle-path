@@ -137,6 +137,10 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    // Get total length and calculate target distance
    total_length       = CGPathGetLength( path);
    target_distance    = fraction * total_length;
+
+   mulle_fprintf(stderr, "DEBUG: Interpolating fraction %.3f, target_distance=%.3f of total_length=%.3f\n",
+          fraction, target_distance, total_length);
+
    n                  = _mulle_floatarray_get_count( &path->_floats);
    f                  = _mulle_floatarray_get_floats( &path->_floats);
    sentinel           = &f[ n];
@@ -145,9 +149,15 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    accumulated_length = 0.0f;
    current_winding    = CARotationDirectionCounterClockWise;  // Default to CCW
 
+   int segment_count = 0;
+
    while( f < sentinel)
    {
       cmd = (int) *f++;
+      segment_count++;
+
+      mulle_fprintf(stderr, "DEBUG: Segment %d, cmd=%d, accumulated_length=%.3f, current_point=(%.3f,%.3f)\n",
+             segment_count, cmd, accumulated_length, current_point.x, current_point.y);
 
       switch( cmd)
       {
@@ -156,6 +166,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          current_point.y = *f++;
          subpath_start   = current_point;
          current_winding = CARotationDirectionCounterClockWise;  // Reset to default
+         mulle_fprintf(stderr, "DEBUG:   MoveTo (%.3f, %.3f)\n", current_point.x, current_point.y);
          break;
 
       case CGPathLineCommand:
@@ -165,11 +176,16 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          dy              = end_point.y - current_point.y;
          segment_length  = sqrtf( dx * dx + dy * dy);
 
+         mulle_fprintf(stderr, "DEBUG:   LineTo (%.3f, %.3f), length=%.3f\n",
+                end_point.x, end_point.y, segment_length);
+
          if( accumulated_length + segment_length >= target_distance)
          {
             t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
             result.position = CGPointMake( current_point.x + t * dx,
                                          current_point.y + t * dy);
+
+            mulle_fprintf(stderr, "DEBUG:   FOUND in line segment at t=%.3f\n", t);
 
             // Simple geometric normal calculation
             if( segment_length > 0)
@@ -263,6 +279,9 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             segment_length = radius * fabsf(angle_diff);
 
+            mulle_fprintf(stderr, "DEBUG:   CircleSegment: center=(%.3f,%.3f), end=(%.3f,%.3f), radius=%.3f, a0=%.3f, a1=%.3f, length=%.3f\n",
+                   center_point.x, center_point.y, end_point.x, end_point.y, radius, a0, a1, segment_length);
+
             if(accumulated_length + segment_length >= target_distance)
             {
                t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -272,6 +291,8 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
                float sin_val = sinf(angle);
                result.position = CGPointMake(center_point.x + radius * cos_val,
                                             center_point.y + radius * sin_val);
+
+               mulle_fprintf(stderr, "DEBUG:   FOUND in circle segment at t=%.3f, angle=%.3f\n", t, angle);
 
                // Calculate normal - points radially outward from center
                if(current_winding == CARotationDirectionCounterClockWise)
@@ -297,6 +318,9 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          end.y         = *f++;
          segment_length = _CGPathQuadLength( current_point, cp, end, 0);
 
+         mulle_fprintf(stderr, "DEBUG:   QuadCurve: cp=(%.3f,%.3f), end=(%.3f,%.3f), length=%.3f\n",
+                cp.x, cp.y, end.x, end.y, segment_length);
+
          if( accumulated_length + segment_length >= target_distance)
          {
             t  = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -304,6 +328,8 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             result.position = CGPointMake( u * u * current_point.x + 2 * u * t * cp.x + t * t * end.x,
                                          u * u * current_point.y + 2 * u * t * cp.y + t * t * end.y);
+
+            mulle_fprintf(stderr, "DEBUG:   FOUND in quad curve at t=%.3f\n", t);
 
             // Calculate tangent and normal
             tx = 2 * u * (cp.x - current_point.x) + 2 * t * (end.x - cp.x);
@@ -326,6 +352,8 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = end;
+         mulle_fprintf(stderr, "DEBUG:   After quad: current_point=(%.3f,%.3f), accumulated_length=%.3f\n",
+                current_point.x, current_point.y, accumulated_length);
          break;
 
       case CGPathBezierCommand:
@@ -337,6 +365,9 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          end.y          = *f++;
          segment_length = _CGPathBezierLength( current_point, cp1, cp2, end, 0);
 
+         mulle_fprintf(stderr, "DEBUG:   BezierCurve: cp1=(%.3f,%.3f), cp2=(%.3f,%.3f), end=(%.3f,%.3f), length=%.3f\n",
+                cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y, segment_length);
+
          if( accumulated_length + segment_length >= target_distance)
          {
             t   = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -347,6 +378,8 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             t3  = t2 * t;
             result.position = CGPointMake( u3 * current_point.x + 3 * u2 * t * cp1.x + 3 * u * t2 * cp2.x + t3 * end.x,
                                            u3 * current_point.y + 3 * u2 * t * cp1.y + 3 * u * t2 * cp2.y + t3 * end.y);
+
+            mulle_fprintf(stderr, "DEBUG:   FOUND in bezier curve at t=%.3f\n", t);
 
             // Calculate tangent and normal
             tx = 3 * u2 * (cp1.x - current_point.x) + 6 * u * t * (cp2.x - cp1.x) + 3 * t2 * (end.x - cp2.x);
@@ -369,6 +402,8 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
          accumulated_length += segment_length;
          current_point      = end;
+         mulle_fprintf(stderr, "DEBUG:   After bezier: current_point=(%.3f,%.3f), accumulated_length=%.3f\n",
+                current_point.x, current_point.y, accumulated_length);
          break;
 
       case CGPathCloseSubpathCommand:
@@ -402,13 +437,26 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
          break;
 
       case CGPathFillStyleCommand:
-         // This just tells us what the original intent was, but geometry is already rewound
-         // Skip the value but don't change current_winding since geometry is already correct
-         f++; // Skip the winding rule value
+         {
+            int fill_style = (int)*f++;
+            mulle_fprintf(stderr, "DEBUG:   FillStyle: %d\n", fill_style);
+            // Update current_winding to match the actual rewound geometry
+            if( fill_style == CGPathFillStyleHole)
+            {
+               current_winding = CARotationDirectionClockWise;  // Geometry was rewound to CW
+               mulle_fprintf(stderr, "DEBUG:     Winding set to CW (hole)\n");
+            }
+            else
+            {
+               current_winding = CARotationDirectionCounterClockWise;  // Solid remains CCW
+               mulle_fprintf(stderr, "DEBUG:     Winding set to CCW (solid)\n");
+            }
+         }
          break;
       }
    }
 
+   mulle_fprintf(stderr, "DEBUG: Reached end of path, using last position\n");
    // Fallback: use last known position with safe normal
    result.position = current_point;
    return result;
