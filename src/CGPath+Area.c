@@ -8,20 +8,14 @@
 #include "CGPath.h"
 
 //
-// Calculate the signed area of a path or subpath
-// NOTE: This function calculates the raw geometric area of paths.
-// It does not currently handle subpaths marked as holes (CGPathFillStyleHole)
-// by subtracting their areas from the total. Each subpath's area is simply added
-// to the total, regardless of its fill style.
+// Helper function to calculate area for a section of path commands
+// Returns the signed area of the provided commands
 //
-// Returns:
-//   Positive area = Clockwise winding (CW)
-//   Negative area = Counter-clockwise winding (CCW)
-//
-float CGPathCalculateArea(CGPath *path)
+float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
 {
-    float          *floats;
-    unsigned int    count;
+    if (!commands || count == 0)
+        return 0.0f;
+
     float          *f;
     float          *sentinel;
     float           area = 0.0f;
@@ -32,16 +26,8 @@ float CGPathCalculateArea(CGPath *path)
     int             is_first_point = 1;
     int             is_in_subpath = 0;
 
-    if (!path)
-        return 0.0f;
-
-    count = _mulle_floatarray_get_count(&path->_floats);
-    if (count == 0)
-        return 0.0f;
-
-    floats = _mulle_floatarray_get_floats(&path->_floats);
-    f = floats;
-    sentinel = &floats[count];
+    f = commands;
+    sentinel = &commands[count];
 
     while (f < sentinel)
     {
@@ -203,6 +189,32 @@ float CGPathCalculateArea(CGPath *path)
     }
 
     return area * 0.5f;
+}
+
+//
+// Calculate the signed area of a path or subpath
+// NOTE: This function calculates the raw geometric area of paths.
+// It does not currently handle subpaths marked as holes (CGPathFillStyleHole)
+// by subtracting their areas from the total. Each subpath's area is simply added
+// to the total, regardless of its fill style.
+//
+// Returns:
+//   Positive area = Clockwise winding (CW)
+//   Negative area = Counter-clockwise winding (CCW)
+//
+float CGPathCalculateArea(CGPath *path)
+{
+    if (!path)
+        return 0.0f;
+
+    unsigned int count = _mulle_floatarray_get_count(&path->_floats);
+    if (count == 0)
+        return 0.0f;
+
+    float *floats = _mulle_floatarray_get_floats(&path->_floats);
+
+    // Use the helper function to calculate area for the entire path
+    return _CGPathCalculateAreaForCommands(floats, count);
 }
 
 //

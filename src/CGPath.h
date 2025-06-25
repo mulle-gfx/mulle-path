@@ -127,9 +127,19 @@ typedef uintptr_t  CGPathCommand;
 // TODO: store commands in _floats for simplicity and compatiblilty with
 //       nanovg
 //
+typedef enum {
+    CGPathCacheNone          = 0,
+    CGPathCacheBoundsValid   = 1 << 0,
+    CGPathCacheLengthValid   = 1 << 1,
+    CGPathCacheWindingValid  = 1 << 2,
+    // Other cached properties as needed
+} CGPathCacheFlags;
+
 typedef struct CGPath
 {
   struct mulle_floatarray   _floats;
+  unsigned int              _lastLength;  // Length of last command (not offset)
+  unsigned int              _cacheFlags;  // Bitfield of valid cache information
   CGRect                    _bbox;
   CGFloat                   _length;
 } CGPath;
@@ -228,84 +238,16 @@ static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float frac
 // winding is different...
 // https://developer.apple.com/documentation/coregraphics/1411201-cgpathaddpath?language=objc
 //
-static inline void  CGPathMoveToPoint( CGPath *path, CGPoint point)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 3);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathMoveCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-}
-
-
-static inline void  CGPathAddLineToPoint( CGPath *path,
-                                          CGPoint point)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 3);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathLineCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-}
-
-
-
-static inline void  CGPathAddCurveToPoint( CGPath *path,
-                                           CGPoint control1,
-                                           CGPoint control2,                                                                                  
-                                           CGPoint point)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 7);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathBezierCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control2.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control2.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-}
-
-
-static inline void  CGPathAddQuadToPoint( CGPath *path,
-                                          CGPoint control1,
-                                          CGPoint point)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 5);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathQuadCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, control1.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
-}
-
-//
-// end_point must not be current_point. Angle must be < 180° else
-// use multiple circle segments
-//
-static inline void  CGPathAddCircleSegmentToPoint( CGPath *path,
-                                                   CGPoint center_point,
-                                                   CGPoint end_point)
-{
-   if( ! path)
-      return;
-
-   _mulle_floatarray_guarantee( &path->_floats, 5);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathCircleSegmentCommand);
-   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.y);
-   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.x);
-   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.y);
-}
+void CGPathMoveToPoint(CGPath *path, CGPoint point);
+void CGPathAddLineToPoint(CGPath *path, CGPoint point);
+void CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point);
+void CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point);
+void CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point);
+void CGPathCloseSubpath(CGPath *path);
+// next call must be  CGPathMoveToPoint again
+// you must call CGPathSetSubpathFillStyle at the end of the CGPath construction
+// or hittesting may not work properly
+void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value);
 
 
 void  CGPathAddArcToPoint( CGPath *path,
@@ -346,51 +288,6 @@ void  CGPathAddArc( CGPath *path,
                     float radians0,
                     float radians1,
                     CARotationDirection direction);
-
-
-//
-// CGPathSetSubpathFillStyle and CGPathCloseSubpath
-//
-// technically CGPathCloseSubpath and CGPathSetSubpathFillStyle "patch" the last added segment
-// to the path. You can not call them on an empty CGPath. You can not undo a previous
-// CGPathSetSubpathFillStyle of a different value on the same segment.
-// A new segment is even a single MoveTo command. Each segment is
-// by default open and filled solid (CCW). So you only ever need to call
-// CGPathSetSubpathFillStyle with CARotationDirectionClockWise for holes and CGPathCloseSubpath
-// again to close it.
-static inline void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
-{
-   float   v;
-
-   if( ! path)
-      return;
-
-   assert( value == CGPathFillStyleSolid || value == CGPathFillStyleHole);
-   assert( _mulle_floatarray_get_count( &path->_floats));
-
-   // Add the fill style command for nanovg
-   v = (float) value;
-   _mulle_floatarray_guarantee( &path->_floats, 2);
-   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathFillStyleCommand);
-   _mulle_floatarray_add( &path->_floats, v);
-
-   // If marking as hole, rewind the geometry of the last subpath
-   if( value == CGPathFillStyleHole)
-   {
-      _CGPathRewindLastSubpath( path );
-   }
-}
-
-
-static inline void  CGPathCloseSubpath( CGMutablePathRef path)
-{
-   if( ! path)
-      return;
-
-   assert( _mulle_floatarray_get_count( &path->_floats));
-
-   _mulle_floatarray_add( &path->_floats, CGPathCloseSubpathCommand);
-}
 
 
 
@@ -459,10 +356,23 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
 
 // Calculate the signed area of a subpath - positive for CW, negative for CCW
 float CGPathCalculateSubpathArea(CGPath *path, unsigned int subpathStartIndex);
+float _CGPathCalculateAreaForCommands(float *commands, unsigned int count);
 
 // Find indices of all subpaths in the path
 unsigned int* CGPathFindSubpathIndices(CGPath *path, unsigned int *outCount);
 
-// Fix winding directions according to nanovg rules
-void CGPathFixWindingDirections(CGPath *path);
+void _CGPathFixWindingDirections(CGPath *path);
+
+static inline void  CGPathFixWindingDirectionsIfNeeded( CGPath *path)
+{
+    if( ! path)
+       return;
+
+    if( path->_cacheFlags & CGPathCacheWindingValid)
+       return;
+
+    _CGPathFixWindingDirections( path);
+    path->_cacheFlags |= CGPathCacheLengthValid;
+}
+
 #endif

@@ -426,11 +426,13 @@ CGRect   CGPathComputeBounds( CGPath *path)
      if( ! path)
         return( CGRectNull);
 
-     if( ! CGRectIsNull( path->_bbox))
+     if( path->_cacheFlags & CGPathCacheBoundsValid)
         return( path->_bbox);
 
      path->_bbox = CGPathComputeFineBounds( path);
-     return( path->_bbox);
+     path->_cacheFlags |= CGPathCacheBoundsValid;
+     return( path->_bbox)
+     ;
 }
 
 //

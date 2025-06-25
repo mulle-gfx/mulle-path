@@ -103,12 +103,12 @@ float _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth)
 }
 
 
-CGFloat   CGPathComputeLength( CGPathRef path)
+CGFloat   _CGPathComputeLength( CGPathRef path)
 {
     unsigned int    n;
     float           *f;
     float           *sentinel;
-    float           a0, a1, radius;
+    float           a0, a1;
     CGFloat         length;
     CGPoint         current_point;
     CGPoint         subpath_start;
@@ -212,3 +212,16 @@ CGFloat   CGPathComputeLength( CGPathRef path)
     return( length);
 }
 
+CGFloat   CGPathComputeLength( CGPathRef path)
+{
+    if( ! path)
+       return( 0.0f);
+
+    if( path->_cacheFlags & CGPathCacheLengthValid)
+       return( path->_length);
+
+    path->_length = _CGPathComputeLength( path);
+    path->_cacheFlags |= CGPathCacheLengthValid;
+    return( path->_length)
+    ;
+}
