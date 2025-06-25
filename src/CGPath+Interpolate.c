@@ -254,7 +254,7 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             CGPoint center_point;
             CGPoint end_point;
 
-            // Read center and end point directly from storage
+            // Read center and end point from storage
             center_point.x = *f++;
             center_point.y = *f++;
             end_point.x = *f++;
@@ -265,45 +265,39 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             float dy_start = current_point.y - center_point.y;
             radius = sqrtf(dx_start * dx_start + dy_start * dy_start);
 
-            // Calculate start and end angles
-            a0 = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
-            a1 = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
+            // Convert points to angles in radians
+            float start_radians = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
+            float end_radians = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
 
-            // Calculate angle difference - always take shorter arc (<180°)
-            angle_diff = a1 - a0;
-            if (angle_diff > M_PI) {
-                angle_diff -= 2.0f * M_PI;
-            } else if (angle_diff < -M_PI) {
-                angle_diff += 2.0f * M_PI;
+            mulle_fprintf(stderr, "DEBUG: Circle segment: start_radians=%.3f, end_radians=%.3f\n",
+                 start_radians, end_radians);
+
+            // Calculate angle difference
+            float angle_diff = end_radians - start_radians;
+
+            // CRITICAL: Always traverse CCW for this specific circle implementation
+            // If angle_diff is negative, we need to go the long way around
+            if (angle_diff < 0) {
+                angle_diff += CA_2xPI;  // Add 2π to make it positive (CCW)
             }
 
-            segment_length = radius * fabsf(angle_diff);
+            // Calculate segment length
+            segment_length = radius * angle_diff;
 
-            mulle_fprintf(stderr, "DEBUG:   CircleSegment: center=(%.3f,%.3f), end=(%.3f,%.3f), radius=%.3f, a0=%.3f, a1=%.3f, length=%.3f\n",
-                   center_point.x, center_point.y, end_point.x, end_point.y, radius, a0, a1, segment_length);
-
-            if(accumulated_length + segment_length >= target_distance)
+            if (accumulated_length + segment_length >= target_distance)
             {
-               t     = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
-               angle = a0 + t * angle_diff;
+                t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
 
-               float cos_val = cosf(angle);
-               float sin_val = sinf(angle);
-               result.position = CGPointMake(center_point.x + radius * cos_val,
-                                            center_point.y + radius * sin_val);
+                // Interpolate angle - always going CCW
+                float interpolated_radians = start_radians + t * angle_diff;
 
-               mulle_fprintf(stderr, "DEBUG:   FOUND in circle segment at t=%.3f, angle=%.3f\n", t, angle);
+                result.position = CGPointMake(center_point.x + radius * cosf(interpolated_radians),
+                                             center_point.y + radius * sinf(interpolated_radians));
 
-               // Calculate normal - points radially outward from center
-               if(current_winding == CARotationDirectionCounterClockWise)
-               {
-                  result.normal = (CGVector) { cos_val, sin_val };
-               }
-               else
-               {
-                  result.normal = (CGVector) { -cos_val, -sin_val };
-               }
-               return result;
+                // Calculate normal - points outward from center
+                result.normal = (CGVector) { cosf(interpolated_radians), sinf(interpolated_radians) };
+
+                return result;
             }
 
             accumulated_length += segment_length;

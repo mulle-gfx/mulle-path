@@ -3,6 +3,19 @@
 #include <mulle-path/mulle-path.h>
 #include <math.h>
 
+// Helper function to print raw path data
+static void _debug_print_path_floats(CGPath *path)
+{
+   float *f = _mulle_floatarray_get_floats(&path->_floats);
+   unsigned int n = _mulle_floatarray_get_count(&path->_floats);
+
+   mulle_fprintf(stderr, "Path floats (%d total): ", n);
+   for(unsigned int i = 0; i < n; i++) {
+      mulle_fprintf(stderr, "%.3f ", f[i]);
+   }
+   mulle_fprintf(stderr, "\n");
+}
+
 // Exact copy of examplePath6 from demo
 static CGPath *examplePath6(int close)
 {
@@ -80,18 +93,7 @@ static CGPath *examplePath6(int close)
    return(path);
 }
 
-// Helper function to print raw path data
-static void _debug_print_path_floats(CGPath *path)
-{
-   float *f = _mulle_floatarray_get_floats(&path->_floats);
-   unsigned int n = _mulle_floatarray_get_count(&path->_floats);
 
-   mulle_fprintf(stderr, "Path floats (%d total): ", n);
-   for(unsigned int i = 0; i < n; i++) {
-      mulle_fprintf(stderr, "%.3f ", f[i]);
-   }
-   mulle_fprintf(stderr, "\n");
-}
 
 void test_examplePath6_normals(void)
 {
@@ -116,6 +118,19 @@ void test_examplePath6_normals(void)
 
         mulle_printf( "Position: (%.3f, %.3f)\n", pose.position.x, pose.position.y);  // Test result
         mulle_printf( "Normal:   (%.3f, %.3f)\n", pose.normal.dx, pose.normal.dy);    // Test result
+
+        // For CCW direction, we want the intended rotation amount
+        if (direction == CARotationDirectionCounterClockWise) {
+            total_angle = a1 - a0;
+            // Don't normalize! Use the original rotation magnitude
+            // The sign already indicates direction
+        } else {
+            total_angle = a0 - a1;
+            // Don't normalize! Use the original rotation magnitude
+        }
+
+        // Use absolute value only for segment creation logic
+        float abs_total_angle = fabsf(total_angle);
 
         // Calculate normal length (should be 1.0)
         float normal_length = sqrtf(pose.normal.dx * pose.normal.dx + pose.normal.dy * pose.normal.dy);

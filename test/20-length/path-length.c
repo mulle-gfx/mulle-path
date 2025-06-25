@@ -1,3 +1,43 @@
+/*
+ * KEY LEARNINGS FROM ARC/ANGLE DEBUGGING SESSIONS:
+ * ===============================================
+ *
+ * 🚨 CRITICAL ANGLE NORMALIZATION LESSON:
+ * - NEVER normalize angles in arc calculations by adding/subtracting 2π
+ * - This turns intended short arcs into long arcs (90° becomes 270°, 360° becomes 0°)
+ * - Raw angle differences should be used directly: total_angle = a1 - a0 (no loops!)
+ * - Let fabsf() handle absolute values and direction parameter handle CCW vs CW
+ *
+ * 📐 ARC ARCHITECTURE UNDERSTANDING:
+ * - ALL individual arc segments are guaranteed < 180° by design
+ * - Arcs >= 180° are automatically split into multiple segments (~120° each)
+ * - There is NO "long way vs short way" - the code prevents long segments
+ * - Quarter circle (90°) = 1 segment, Full circle (360°) = 3 segments
+ *
+ * 🎯 ROTATION vs ANGLE CONCEPTS:
+ * - CARotation (-0.25) = direction + magnitude (90° counterclockwise)
+ * - Negative rotations indicate direction, NOT magnitude problems
+ * - CARotationToRadiansAsRotation(-0.25) = -π/2 is CORRECT
+ * - The bug was in angle difference calculation, not rotation conversion
+ *
+ * ⚠️  ANGLE NORMALIZATION ANTI-PATTERNS:
+ * - while (angle < 0) angle += 2π  ← DANGEROUS: creates complement angles
+ * - while (angle > 2π) angle -= 2π  ← CAN BREAK: removes intended rotations
+ * - fmodf(angle, 2π) ← RISKY: can change arc direction/magnitude
+ *
+ * ✅ CORRECT ARC CALCULATION:
+ * - total_angle = a1 - a0 (raw difference, no normalization)
+ * - abs_total_angle = fabsf(total_angle) (for segment count)
+ * - direction parameter handles CCW/CW rendering
+ * - Let the automatic segment splitting handle large arcs
+ *
+ * 🔧 DEBUGGING METHODOLOGY:
+ * - Check total_angle calculation first (should match expected arc length)
+ * - Verify segment count: 90° → 1 segment, 180° → 2 segments, 360° → 3 segments
+ * - Debug output angle in degrees: angle * 180.0f / M_PI
+ * - Test with simple cases: quarter circle, semicircle, full circle
+ */
+
 #define _GNU_SOURCE
 
 #include <mulle-path/mulle-path.h>

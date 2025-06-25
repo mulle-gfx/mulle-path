@@ -81,21 +81,28 @@ static void _CGPathConvertArcToCircleSegment(CGPath *path,
                                              CGPoint center, float radius,
                                              float a0, float a1, int direction)
 {
-   float angle_diff = a1 - a0;
+   float total_angle;
 
    mulle_fprintf(stderr, "DEBUG: _CGPathConvertArcToCircleSegment: center=(%.3f,%.3f), radius=%.3f, a0=%.3f, a1=%.3f, dir=%d\n",
           center.x, center.y, radius, a0, a1, direction);
 
-   // Handle full circle case first (before normalization)
-   if (fabsf(fabsf(angle_diff) - CA_2xPI) < 1e-6f) {
+   // Calculate the actual rotation amount based on direction
+   if (direction == CARotationDirectionCounterClockWise) {
+      total_angle = a1 - a0;
+   } else {
+      total_angle = a0 - a1;
+   }
+   // NO NORMALIZATION! Just use the raw angle difference
+
+   mulle_fprintf(stderr, "DEBUG: total_angle=%.3f (%.1f degrees), abs=%.3f\n",
+          total_angle, total_angle * 180.0f / M_PI, fabsf(total_angle));
+
+   // Handle full circle case
+   if (fabsf(fabsf(total_angle) - CA_2xPI) < 1e-6f) {
       mulle_fprintf(stderr, "DEBUG: Full circle detected, creating 3 segments\n");
 
       // Full circle: split into 3 segments of 120° each
-      float segment_angle = (direction == CARotationDirectionCounterClockWise) ?
-                           CA_2xPI / 3.0f : -CA_2xPI / 3.0f;
-
-      mulle_fprintf(stderr, "DEBUG: Segment angle: %.3f radians (%.1f degrees)\n",
-             segment_angle, segment_angle * 180.0f / M_PI);
+      float segment_angle = total_angle / 3.0f;
 
       for (int i = 1; i <= 3; i++) {
          float current_angle = a0 + i * segment_angle;
@@ -108,29 +115,27 @@ static void _CGPathConvertArcToCircleSegment(CGPath *path,
       return;
    }
 
-   // Normalize to always take the shorter path (< π)
-   while (angle_diff > M_PI) angle_diff -= CA_2xPI;
-   while (angle_diff < -M_PI) angle_diff += CA_2xPI;
+   float abs_total_angle = fabsf(total_angle);
 
-   float abs_angle_diff = fabsf(angle_diff);
+   if (abs_total_angle >= M_PI) {
+      // >= 180°: split into multiple segments of ~120° each for better accuracy
+      int num_segments = (int)ceilf(abs_total_angle / (2.0f * M_PI / 3.0f)); // ~120° segments
+      float segment_angle = total_angle / num_segments;
 
-   mulle_fprintf(stderr, "DEBUG: _CGPathConvertArcToCircleSegment: a0=%.3f, a1=%.3f, angle_diff=%.3f, abs_diff=%.3f, direction=%d\n",
-          a0, a1, angle_diff, abs_angle_diff, direction);
+      mulle_fprintf(stderr, "DEBUG: Creating %d segments (>=180°), segment_angle=%.3f\n",
+             num_segments, segment_angle);
 
-   if (abs_angle_diff >= M_PI) {
-      mulle_fprintf(stderr, "DEBUG: Creating 2 segments (>=180°)\n");
-      // >= 180°: split into 2 segments
-      float segment_angle = angle_diff / 2.0f;
-
-      for (int i = 1; i <= 2; i++) {
+      for (int i = 1; i <= num_segments; i++) {
          float current_angle = a0 + i * segment_angle;
          CGPoint segment_end = CGPointMake(center.x + radius * cosf(current_angle),
                                           center.y + radius * sinf(current_angle));
+         mulle_fprintf(stderr, "DEBUG: Segment %d: angle=%.3f, end point (%.3f, %.3f)\n",
+                i, current_angle, segment_end.x, segment_end.y);
          CGPathAddCircleSegmentToPoint(path, center, segment_end);
       }
-   }
-   else {
+   } else {
       mulle_fprintf(stderr, "DEBUG: Creating 1 segment (<180°)\n");
+
       // < 180°: single segment
       CGPoint end_point = CGPointMake(center.x + radius * cosf(a1),
                                      center.y + radius * sinf(a1));
@@ -174,8 +179,10 @@ void   CGPathAddArcWithCenter( CGPath *path,
    float radians0 = CAAngleToRadians(a0);
    float radians1 = radians0 + CARotationToRadiansAsRotation(r0);
 
-   mulle_fprintf(stderr, "DEBUG: CGPathAddArcWithCenter: a0=%.3f, r0=%.3f, radians0=%.3f, radians1=%.3f, winding=%d\n",
-          a0, r0, radians0, radians1, winding);
+   // ADD THIS: Move to the starting point of the arc
+   CGPoint start_point = CGPointMake(point.x + radius * cosf(radians0),
+                                    point.y + radius * sinf(radians0));
+   CGPathMoveToPoint(path, start_point);
 
    _CGPathConvertArcToCircleSegment(path, point, radius, radians0, radians1, winding);
 }
