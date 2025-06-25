@@ -133,24 +133,49 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
 
       case CGPathCircleSegmentCommand:
       {
-         CGPoint   end_point;
-         float     radius;        // ✅ Add missing declaration
-         float     direction;
+         CGPoint center;
+         CGPoint end_point;
 
+         // Read center and end point from the path data
+         center.x = *f++;
+         center.y = *f++;
          end_point.x = *f++;
          end_point.y = *f++;
-         radius      = *f++;
-         direction   = *f++;
 
-         // Calculate distance to arc (NOT winding number!)
-         distance = CGPointDistanceToCircleSegment( point, current_point, end_point, radius, (int) direction, &candidate_point);
-         if( distance < min_distance)
+         // Calculate start and end angles correctly
+         float start_angle = atan2f(current_point.y - center.y, current_point.x - center.x);
+         float end_angle = atan2f(end_point.y - center.y, end_point.x - center.x);
+
+         // Calculate radius (should be the same from center to both points)
+         float dx = current_point.x - center.x;
+         float dy = current_point.y - center.y;
+         float radius = sqrtf(dx * dx + dy * dy);
+
+         // Direction is determined by the arc's geometry
+         // The arc sweeps from current_point to end_point
+         // Determine if this is CW or CCW based on angles
+         int direction;
+         float angle_diff = end_angle - start_angle;
+
+         // Normalize angle difference
+         while (angle_diff > M_PI) angle_diff -= 2.0f * M_PI;
+         while (angle_diff < -M_PI) angle_diff += 2.0f * M_PI;
+
+         // If angle_diff is positive, we're going CCW; if negative, CW
+         direction = (angle_diff >= 0) ? CARotationDirectionCounterClockWise : CARotationDirectionClockWise;
+
+         // Calculate distance to arc
+         distance = CGPointDistanceToArc(point, center, radius,
+                                     start_angle, end_angle, direction, &candidate_point);
+
+         if(distance < min_distance)
          {
-            min_distance  = distance;
+            min_distance = distance;
             closest_point = candidate_point;
          }
 
-         current_point = end_point;  // ✅ Update to end point
+         // Update current point to end point
+         current_point = end_point;
          break;
       }
 
@@ -297,20 +322,40 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
          break;
 
       case CGPathCircleSegmentCommand:
+      {
+         CGPoint center;
+         CGPoint end_point;
+
+         // Read center and end point from the path data
          center.x = *f++;
          center.y = *f++;
-         radius   = *f++;
-         a0       = *f++;
-         a1       = *f++;
-         dir      = *f++;
+         end_point.x = *f++;
+         end_point.y = *f++;
 
-         // Accumulate in subpath_winding
-         arc_winding      = CGPointGetWindingNumberForArc( point, center, radius, a0, a1, (int) dir);
+         // Calculate radius as distance from center to current point
+         float dx = current_point.x - center.x;
+         float dy = current_point.y - center.y;
+         float radius = sqrtf(dx * dx + dy * dy);
+
+         // Calculate angles
+         float start_angle = atan2f(current_point.y - center.y, current_point.x - center.x);
+         float end_angle = atan2f(end_point.y - center.y, end_point.x - center.x);
+
+         // Determine direction from cross product
+         float cross = (current_point.x - center.x) * (end_point.y - center.y) -
+                       (current_point.y - center.y) * (end_point.x - center.x);
+         int direction = (cross < 0) ? CARotationDirectionClockWise :
+                                   CARotationDirectionCounterClockWise;
+
+         // Get winding number contribution
+         arc_winding = CGPointGetWindingNumberForArc(point, center, radius,
+                                                   start_angle, end_angle, direction);
          subpath_winding += arc_winding;
 
-         current_point.x = center.x + radius * cosf( a1);
-         current_point.y = center.y + radius * sinf( a1);
+         // Update current point to the end point
+         current_point = end_point;
          break;
+      }
 
       case CGPathFillStyleCommand:
          winding_rule = (int) *f++;
