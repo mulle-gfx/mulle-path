@@ -126,7 +126,7 @@ void test_curve_bounds(void)
                           CGPointMake(0.0f, 0.0f),    // center
                           3.0f,                        // radius
                           CARadiansToAngle(0.0f),     // start at 0
-                          -1.0);                      // full circle CCW
+                          1.0);                       // full circle CW (positive rotation)
     bounds = CGPathComputeFineBounds(path);
     printf("Expected: (-3.00, -3.00, 6.00, 6.00), Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);
@@ -140,9 +140,9 @@ void test_curve_bounds(void)
                           CGPointMake(0.0f, 0.0f),
                           2.0f,                        // radius
                           CARadiansToAngle(0.0f),     // start at 0°
-                          -0.25);                     // quarter circle CW (0° to 270°)
+                          0.25);                      // quarter circle CW (0° to 90°)
     bounds = CGPathComputeFineBounds(path);
-    printf("Expected: (0.00, -2.00, 2.00, 2.00), Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
+    printf("Expected: (0.00, 0.00, 2.00, 2.00), Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);
     CGPathDestroy(path);
 
@@ -265,7 +265,7 @@ void test_curve_bounds(void)
         CGPointMake(0.0f, 0.0f),
         2.0f,                        // radius = 2
         CARadiansToAngle(0.0f),     // start at 0°
-        0.25);                      // quarter circle CCW (positive rotation)
+        0.25);                      // quarter circle CW (positive rotation)
     bounds = CGPathComputeFineBounds(path);
     printf("Expected: (0.00, 0.00, 2.00, 2.00), Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);

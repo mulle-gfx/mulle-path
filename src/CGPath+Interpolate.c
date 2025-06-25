@@ -275,20 +275,21 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
             // Calculate angle difference
             float angle_diff = end_radians - start_radians;
 
-            // CRITICAL: Always traverse CCW for this specific circle implementation
-            // If angle_diff is negative, we need to go the long way around
-            if (angle_diff < 0) {
-                angle_diff += CA_2xPI;  // Add 2π to make it positive (CCW)
+            // Normalize angle_diff to be in range [-π, π] to always take the shortest path
+            if (angle_diff > M_PI) {
+                angle_diff -= CA_2xPI;
+            } else if (angle_diff < -M_PI) {
+                angle_diff += CA_2xPI;
             }
 
-            // Calculate segment length
-            segment_length = radius * angle_diff;
+            // Calculate segment length using absolute value
+            segment_length = radius * fabsf(angle_diff);
 
             if (accumulated_length + segment_length >= target_distance)
             {
                 t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
 
-                // Interpolate angle - always going CCW
+                // Interpolate angle - respect sign of angle_diff
                 float interpolated_radians = start_radians + t * angle_diff;
 
                 result.position = CGPointMake(center_point.x + radius * cosf(interpolated_radians),
