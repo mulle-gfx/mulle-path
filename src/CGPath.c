@@ -619,4 +619,3 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
    *cp1 = *cp2;
    *cp2 = temp;
 }
-

@@ -42,6 +42,150 @@
 //
 
 
+//
+// ## Signed Area Calculation
+//
+// NanoVG uses the **shoelace formula** (also called the surveyor's formula) to calculate the signed area of a polygon:
+//
+// ```c:src/nanovg.c
+// static float nvg__polyArea(NVGpoint* pts, int npts)
+// {
+//     int i;
+//     float area = 0;
+//     for (i = 0; i < npts; i++) {
+//         int j = (i + 1) % npts;
+//         area += pts[i].x * pts[j].y;
+//         area -= pts[j].x * pts[i].y;
+//     }
+//     return area * 0.5f;
+// }
+// ```
+//
+// ## Winding Direction Detection
+//
+// The sign of the area determines the winding direction:
+//
+// ```c:src/nanovg.c
+// static void nvg__pathWinding(NVGcontext* ctx, int dir)
+// {
+//     NVGpathCache* cache = ctx->cache;
+//     NVGpath* path;
+//     int i, j;
+//
+//     if (cache->npaths > 0) {
+//         path = &cache->paths[cache->npaths-1];
+//
+//         // Calculate signed area
+//         float area = nvg__polyArea(path->fill, path->nfill);
+//
+//         // Determine if reversal is needed
+//         if (dir == NVG_CCW) {
+//             // Want counter-clockwise, but got clockwise
+//             if (area > 0.0f) {
+//                 nvg__polyReverse(path->fill, path->nfill);
+//             }
+//         } else { // NVG_CW
+//             // Want clockwise, but got counter-clockwise
+//             if (area < 0.0f) {
+//                 nvg__polyReverse(path->fill, path->nfill);
+//             }
+//         }
+//     }
+// }
+// ```
+//
+// ## The Reversal Decision Logic
+//
+// Here's the complete decision matrix:
+//
+// ```c:src/nanovg.c
+// // This happens during path flattening
+// static void nvg__flattenPaths(NVGcontext* ctx)
+// {
+//     NVGpathCache* cache = ctx->cache;
+//     NVGpath* path;
+//     int i;
+//
+//     for (i = 0; i < cache->npaths; i++) {
+//         path = &cache->paths[i];
+//
+//         if (path->nfill > 2) {
+//             // Calculate the signed area
+//             float area = 0.0f;
+//             NVGpoint* pts = path->fill;
+//
+//             for (int j = 0; j < path->nfill; j++) {
+//                 int k = (j + 1) % path->nfill;
+//                 area += (pts[k].x - pts[j].x) * (pts[k].y + pts[j].y);
+//             }
+//
+//             // Store the winding direction
+//             path->winding = (area < 0.0f) ? NVG_CCW : NVG_CW;
+//
+//             // Apply reversal based on fill rule and context
+//             if (ctx->fillRule == NVG_NONZERO) {
+//                 // For non-zero fill rule, alternate windings create holes
+//                 if ((i % 2 == 1) && (path->winding == NVG_CW)) {
+//                     // Odd paths should be counter-clockwise (holes)
+//                     nvg__polyReverse(path->fill, path->nfill);
+//                     path->winding = NVG_CCW;
+//                 }
+//             }
+//         }
+//     }
+// }
+// ```
+//
+// ## Visual Example of the Algorithm
+//
+// ```c:example_decision.c
+// // Example: Rectangle drawn in different orders
+//
+// // Case 1: Clockwise rectangle (area > 0)
+// // Points: (0,0) -> (100,0) -> (100,100) -> (0,100)
+// // Calculation: 0*0 + 100*100 + 100*100 + 0*0 - (100*0 + 100*100 + 0*100 + 0*0)
+// //            = 20000 - 10000 = 10000 > 0 (CLOCKWISE)
+//
+// // Case 2: Counter-clockwise rectangle (area < 0)
+// // Points: (0,0) -> (0,100) -> (100,100) -> (100,0)
+// // Calculation: 0*100 + 0*100 + 100*0 + 100*0 - (0*0 + 100*100 + 100*100 + 0*0)
+// //            = 0 - 20000 = -20000 < 0 (COUNTER-CLOCKWISE)
+// ```
+//
+// ## The Actual Reversal Implementation
+//
+// ```c:src/nanovg.c
+// static void nvg__polyReverse(NVGpoint* pts, int npts)
+// {
+//     NVGpoint tmp;
+//     int i = 0, j = npts-1;
+//     while (i < j) {
+//         tmp = pts[i];
+//         pts[i] = pts[j];
+//         pts[j] = tmp;
+//         i++;
+//         j--;
+//     }
+// }
+// ```
+//
+// ## Key Decision Factors
+//
+// 1. **Signed Area Sign**:
+//    - Positive area = Clockwise winding
+//    - Negative area = Counter-clockwise winding
+//
+// 2. **Path Order in Sequence**:
+//    - First path (index 0): Usually kept as fill (clockwise)
+//    - Subsequent paths: May be reversed to create holes
+//
+// 3. **Fill Rule Context**:
+//    - `NVG_NONZERO`: Alternating windings create holes
+//    - `NVG_EVENODD`: All paths can have same winding
+//
+// The reversal decision is made **automatically** based on mathematical calculation of the polygon's signed area, not on user intent. This ensures consistent rendering regardless of how the user originally defined the path vertices.
+//
+
 int   CGPointGetWindingNumberForLine( CGPoint point, CGPoint start, CGPoint end)
 {
    float cross_x;

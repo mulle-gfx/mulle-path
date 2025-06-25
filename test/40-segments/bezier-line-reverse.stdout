@@ -1,0 +1,31 @@
+=== Shape Reverse Test ===
+
+Original curve: start(10.0,10.0) -> bezier -> end(30.0,10.0)
+BEFORE reversal:
+  MoveTo(10.0, 10.0)
+  Bezier cp1(10.0, 30.0) cp2(30.0, 30.0) end(20.0, 15.0)
+  LineTo(30.0, 10.0)
+
+BEFORE interpolation:
+  t=0.00: pos(10.0, 10.0)
+  t=0.25: pos(14.8, 23.5)
+  t=0.50: pos(21.9, 24.8)
+  t=0.75: pos(20.1, 15.0)
+  t=1.00: pos(30.0, 10.0)
+
+AFTER reversal:
+  MoveTo(30.0, 10.0)
+  LineTo(20.0, 15.0)
+  Bezier cp1(30.0, 30.0) cp2(10.0, 30.0) end(10.0, 10.0)
+
+AFTER interpolation:
+  t=0.00: pos(30.0, 10.0)
+  t=0.25: pos(20.1, 15.0)
+  t=0.50: pos(21.9, 24.8)
+  t=0.75: pos(14.8, 23.5)
+  t=1.00: pos(10.0, 10.0)
+
+Expected behavior after reversal:
+- MoveTo should be at end point (30.0, 10.0)
+- Should trace back: end -> bezier (reversed) -> start
+- Interpolation positions should be same points in reverse order

@@ -1,0 +1,53 @@
+=== Quarter Circle Rewind Test ===
+
+PART 1: Original quarter circle
+===== AFTER MOVE_TO =====
+Path contains 3 floats
+[0] CMD: 0 (MoveTo) (4.00, 0.00)
+
+===== AFTER ADDING ARC =====
+Path contains 11 floats
+[0] CMD: 0 (MoveTo) (4.00, 0.00)
+[3] CMD: 0 (MoveTo) (4.00, 0.00)
+[6] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-0.00, 4.00)
+
+t=0.0: Expected (4,0), Got (4.0,0.0)
+t=0.5: Expected (2.83,2.83), Got (2.83,2.83)
+t=1.0: Expected (0,4), Got (-0.0,4.0)
+
+Detailed progression before rewind:
+t=0.0: (4.00,0.00)
+t=0.1: (3.95,0.63)
+t=0.2: (3.80,1.24)
+t=0.3: (3.56,1.82)
+t=0.4: (3.24,2.35)
+t=0.5: (2.83,2.83)
+t=0.6: (2.35,3.24)
+t=0.7: (1.82,3.56)
+t=0.8: (1.24,3.80)
+t=0.9: (0.63,3.95)
+t=1.0: (-0.00,4.00)
+
+PART 2: After rewinding subpath
+===== AFTER REWINDING =====
+Path contains 11 floats
+[0] CMD: 0 (MoveTo) (4.00, 0.00)
+[3] CMD: 0 (MoveTo) (-0.00, 4.00)
+[6] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(4.00, 0.00)
+
+t=0.0: Expected (0,4), Got (-0.0,4.0)
+t=0.5: Expected (2.83,2.83), Got (2.83,2.83)
+t=1.0: Expected (4,0), Got (4.0,0.0)
+
+Detailed progression after rewind:
+t=0.0: (-0.00,4.00)
+t=0.1: (0.63,3.95)
+t=0.2: (1.24,3.80)
+t=0.3: (1.82,3.56)
+t=0.4: (2.35,3.24)
+t=0.5: (2.83,2.83)
+t=0.6: (3.24,2.35)
+t=0.7: (3.56,1.82)
+t=0.8: (3.80,1.24)
+t=0.9: (3.95,0.63)
+t=1.0: (4.00,0.00)

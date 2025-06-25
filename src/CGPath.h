@@ -457,5 +457,12 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
 // Remove this function declaration - it's not needed anymore
 // void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction);
 
+// Calculate the signed area of a subpath - positive for CW, negative for CCW
+float CGPathCalculateSubpathArea(CGPath *path, unsigned int subpathStartIndex);
 
+// Find indices of all subpaths in the path
+unsigned int* CGPathFindSubpathIndices(CGPath *path, unsigned int *outCount);
+
+// Fix winding directions according to nanovg rules
+void CGPathFixWindingDirections(CGPath *path);
 #endif

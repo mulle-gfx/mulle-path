@@ -11,6 +11,7 @@ endif()
 # contents selected with patternfile ??-source--sources
 #
 set( SOURCES
+src/CGPath+Area.c
 src/CGPath+Bounds.c
 src/CGPath+Hit.c
 src/CGPath+Interpolate.c
