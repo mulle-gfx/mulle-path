@@ -6,10 +6,9 @@ Path contains 3 floats
 [0] CMD: 0 (MoveTo) (4.00, 0.00)
 
 ===== AFTER ADDING ARC =====
-Path contains 11 floats
+Path contains 8 floats
 [0] CMD: 0 (MoveTo) (4.00, 0.00)
-[3] CMD: 0 (MoveTo) (4.00, 0.00)
-[6] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-0.00, 4.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-0.00, 4.00)
 
 t=0.0: Expected (4,0), Got (4.0,0.0)
 t=0.5: Expected (2.83,2.83), Got (2.83,2.83)
@@ -30,10 +29,9 @@ t=1.0: (-0.00,4.00)
 
 PART 2: After rewinding subpath
 ===== AFTER REWINDING =====
-Path contains 11 floats
-[0] CMD: 0 (MoveTo) (4.00, 0.00)
-[3] CMD: 0 (MoveTo) (-0.00, 4.00)
-[6] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(4.00, 0.00)
+Path contains 8 floats
+[0] CMD: 0 (MoveTo) (-0.00, 4.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(4.00, 0.00)
 
 t=0.0: Expected (0,4), Got (-0.0,4.0)
 t=0.5: Expected (2.83,2.83), Got (2.83,2.83)

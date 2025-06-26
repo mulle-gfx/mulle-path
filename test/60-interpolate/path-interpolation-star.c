@@ -15,10 +15,10 @@ static CGPath *createStarPath(CGPoint center, CGFloat radius)
 
    path = CGPathCreate(NULL);
 
-   // Create a 5-pointed star by connecting every second point
+   // Create a 5-pointed star with TRUE counterclockwise angle progression
    for(i = 0; i < 10; i++)
    {
-      angle     = (i * M_PI_f) / 5.0;
+      angle     = -(i * M_PI_f) / 5.0;  // NEGATIVE angle for CCW
       r         = (i % 2 == 0) ? radius : radius * 0.5;
       points[i] = CGPointMake(
          center.x + r * cos(angle - M_PI_f/2),
@@ -26,16 +26,15 @@ static CGPath *createStarPath(CGPoint center, CGFloat radius)
       );
    }
 
-   // Start at first outer point and connect alternating outer/inner points
+   // Connect points in natural order (now truly CCW due to angle calculation)
    CGPathMoveToPoint(path, points[0]);
    for(i = 1; i < 10; i++)
    {
       CGPathAddLineToPoint(path, points[i]);
    }
-   CGPathAddLineToPoint(path, points[0]); // Close the star
+   CGPathCloseSubpath(path);
 
 #ifdef STAR_WITH_HOLE
-   // Mark the star as a hole - this should trigger geometry rewinding
    CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
 #endif
 
@@ -95,20 +94,32 @@ void test_star_interpolation(void)
    }
 
    printf("\nCorrect behavior to verify:\n");
+#ifdef STAR_WITH_HOLE
+   printf("- t=0.0: Should be at first point of rewound path (29.39, -40.45)\n");
+#else
    printf("- t=0.0: Should be at first outer point (0, -100)\n");
+#endif
    printf("- Path should alternate between outer and inner points\n");
+#ifdef STAR_WITH_HOLE
+   printf("- t=1.0: Should return to first point of rewound path (29.39, -40.45)\n");
+#else
    printf("- t=1.0: Should return to first outer point (0, -100)\n");
+#endif
    printf("- Normals are GEOMETRIC normals (perpendicular to path tangent)\n");
 
 #ifdef STAR_WITH_HOLE
    printf("- For CW star traversal (HOLE): normals point to the LEFT of travel direction\n");
    printf("- Geometry has been REWOUND to CW direction for hole behavior\n");
-   printf("- Normals point INWARD toward the hole (opposite of solid star)\n");
-   printf("\nExpected normal verification (HOLE - CW traversal):\n");
-   printf("- t=0.00: normal≈(-0.897, 0.443) - opposite of solid star normal\n");
-   printf("- t=0.10: normal≈(-0.897, 0.443) - same segment as t=0.00\n");
-   printf("- t=0.15: normal≈(-0.144, 0.990) - opposite of solid star normal\n");
-   printf("- All normals should be opposite direction compared to solid star\n");
+   printf("- Normals are calculated from the rewound geometry (not flipped from original)\n");
+   printf("\nExpected normal verification (HOLE - CW traversal from rewound geometry):\n");
+   printf("- t=0.00: normal≈(0.144, -0.990) - from rewound geometry first segment\n");
+   printf("- t=0.05: normal≈(0.144, -0.990) - same segment as t=0.00\n");
+   printf("- t=0.10: normal≈(0.698, 0.716) - from rewound geometry second segment\n");
+   printf("- t=0.15: normal≈(0.698, 0.716) - same segment as t=0.10\n");
+   printf("- t=0.20: normal≈(0.986, -0.169) - from rewound geometry third segment\n");
+   printf("- t=0.80: normal≈(-0.897, -0.443) - from rewound geometry ninth segment\n");
+   printf("- t=0.90: normal≈(0.897, -0.443) - from close subpath segment\n");
+   printf("- Normals are calculated from actual rewound path geometry\n");
 #else
    printf("- For CCW star traversal: normals point to the RIGHT of travel direction\n");
    printf("- Normals are NOT radial (they don't point toward/away from center)\n");

@@ -62,7 +62,7 @@ void test_sine_wave_interpolation(void)
 
    for(x = 0.0; x <= 1.0; x += 1.0f / 16.0f)
    {
-      pose = CGPathGetPoseAtFraction(path, x);
+      pose = _CGPathGetPoseAtFraction(path, x);
       printf("t=%.2f: pos=(%.2f, %.2f), normal=(%.3f, %.3f)\n", 
              x, pose.position.x, pose.position.y, pose.normal.dx, pose.normal.dy);
    }

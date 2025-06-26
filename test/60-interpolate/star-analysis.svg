@@ -1,0 +1,141 @@
+<svg width="800" height="600" viewBox="-400 -300 800 600" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7"
+            refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#666" />
+    </marker>
+    <style>
+      .outer-point { fill: #ff4444; stroke: #cc0000; stroke-width: 2; }
+      .inner-point { fill: #4444ff; stroke: #0000cc; stroke-width: 2; }
+      .start-point { fill: #00cc00; stroke: #008800; stroke-width: 3; }
+      .star-path { fill: none; stroke: #333; stroke-width: 3; }
+      .direction-arrow { stroke: #666; stroke-width: 2; marker-end: url(#arrowhead); }
+      .angle-line { stroke: #888; stroke-width: 1; stroke-dasharray: 5,5; }
+      .center { fill: #000; }
+      .label { font-family: monospace; font-size: 12px; text-anchor: middle; }
+      .coord-label { font-family: monospace; font-size: 10px; fill: #666; }
+      .angle-label { font-family: monospace; font-size: 11px; fill: #444; }
+    </style>
+  </defs>
+
+  <!-- White background -->
+  <rect x="-400" y="-300" width="800" height="600" fill="white"/>
+
+  <!-- Grid -->
+  <defs>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#eee" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#grid)" />
+
+  <!-- Coordinate axes -->
+  <line x1="-350" y1="0" x2="350" y2="0" stroke="#ddd" stroke-width="1"/>
+  <line x1="0" y1="-250" x2="0" y2="250" stroke="#ddd" stroke-width="1"/>
+
+  <!-- Radius circles -->
+  <circle cx="0" cy="0" r="100" fill="none" stroke="#eee" stroke-width="1"/>
+  <circle cx="0" cy="0" r="50" fill="none" stroke="#eee" stroke-width="1"/>
+
+  <!-- Center point -->
+  <circle cx="0" cy="0" r="3" class="center"/>
+  <text x="5" y="-5" class="label">Center (0,0)</text>
+
+  <!-- Star path (CCW traversal) -->
+  <path d="M 0,-100 L 29.4,-40.5 L 95.1,-30.9 L 47.6,15.5 L 58.8,80.9 L 0,50 L -58.8,80.9 L -47.6,15.5 L -95.1,-30.9 L -29.4,-40.5 Z"
+        class="star-path"/>
+
+  <!-- Direction arrows along path -->
+  <line x1="14.7" y1="-70.25" x2="22.05" y2="-55.375" class="direction-arrow"/>
+  <line x1="62.25" y1="-35.7" x2="71.35" y2="-7.7" class="direction-arrow"/>
+  <line x1="53.2" y1="48.2" x2="53.2" y2="65" class="direction-arrow"/>
+  <line x1="29.4" y1="65.45" x2="14.7" y2="72.95" class="direction-arrow"/>
+  <line x1="-29.4" y1="65.45" x2="-43.8" y2="48.2" class="direction-arrow"/>
+  <line x1="-71.35" y1="-7.7" x2="-83.2" y2="-19.4" class="direction-arrow"/>
+  <line x1="-62.25" y1="-35.7" x2="-45.85" y2="-38.075" class="direction-arrow"/>
+  <line x1="-14.7" y1="-70.25" x2="-7.35" y2="-85.125" class="direction-arrow"/>
+
+  <!-- Angle lines from center to points -->
+  <line x1="0" y1="0" x2="0" y2="-100" class="angle-line"/>
+  <line x1="0" y1="0" x2="29.4" y2="-40.5" class="angle-line"/>
+  <line x1="0" y1="0" x2="95.1" y2="-30.9" class="angle-line"/>
+  <line x1="0" y1="0" x2="47.6" y2="15.5" class="angle-line"/>
+  <line x1="0" y1="0" x2="58.8" y2="80.9" class="angle-line"/>
+  <line x1="0" y1="0" x2="0" y2="50" class="angle-line"/>
+  <line x1="0" y1="0" x2="-58.8" y2="80.9" class="angle-line"/>
+  <line x1="0" y1="0" x2="-47.6" y2="15.5" class="angle-line"/>
+  <line x1="0" y1="0" x2="-95.1" y2="-30.9" class="angle-line"/>
+  <line x1="0" y1="0" x2="-29.4" y2="-40.5" class="angle-line"/>
+
+  <!-- Star points -->
+  <circle cx="0" cy="-100" r="6" class="start-point"/>
+  <circle cx="29.4" cy="-40.5" r="4" class="inner-point"/>
+  <circle cx="95.1" cy="-30.9" r="5" class="outer-point"/>
+  <circle cx="47.6" cy="15.5" r="4" class="inner-point"/>
+  <circle cx="58.8" cy="80.9" r="5" class="outer-point"/>
+  <circle cx="0" cy="50" r="4" class="inner-point"/>
+  <circle cx="-58.8" cy="80.9" r="5" class="outer-point"/>
+  <circle cx="-47.6" cy="15.5" r="4" class="inner-point"/>
+  <circle cx="-95.1" cy="-30.9" r="5" class="outer-point"/>
+  <circle cx="-29.4" cy="-40.5" r="4" class="inner-point"/>
+
+  <!-- Point labels with indices -->
+  <text x="0" y="-115" class="label" fill="#00cc00" style="font-weight: bold;">0 (START)</text>
+  <text x="40" y="-35" class="label" fill="#4444ff">1 (I)</text>
+  <text x="110" y="-25" class="label" fill="#ff4444">2 (O)</text>
+  <text x="60" y="25" class="label" fill="#4444ff">3 (I)</text>
+  <text x="75" y="95" class="label" fill="#ff4444">4 (O)</text>
+  <text x="0" y="40" class="label" fill="#4444ff">5 (I)</text>
+  <text x="-75" y="95" class="label" fill="#ff4444">6 (O)</text>
+  <text x="-60" y="25" class="label" fill="#4444ff">7 (I)</text>
+  <text x="-110" y="-25" class="label" fill="#ff4444">8 (O)</text>
+  <text x="-40" y="-35" class="label" fill="#4444ff">9 (I)</text>
+
+  <!-- Coordinate labels -->
+  <text x="0" y="-125" class="coord-label">(0.0, -100.0)</text>
+  <text x="29.4" y="-25" class="coord-label">(29.4, -40.5)</text>
+  <text x="95.1" y="-15" class="coord-label">(95.1, -30.9)</text>
+  <text x="47.6" y="35" class="coord-label">(47.6, 15.5)</text>
+  <text x="58.8" y="105" class="coord-label">(58.8, 80.9)</text>
+  <text x="0" y="65" class="coord-label">(0.0, 50.0)</text>
+  <text x="-58.8" y="105" class="coord-label">(-58.8, 80.9)</text>
+  <text x="-47.6" y="35" class="coord-label">(-47.6, 15.5)</text>
+  <text x="-95.1" y="-15" class="coord-label">(-95.1, -30.9)</text>
+  <text x="-29.4" y="-25" class="coord-label">(-29.4, -40.5)</text>
+
+  <!-- Angle annotations -->
+  <text x="15" y="-85" class="angle-label">270° (start)</text>
+  <text x="45" y="-50" class="angle-label">234°</text>
+  <text x="75" y="-40" class="angle-label">198°</text>
+  <text x="55" y="5" class="angle-label">162°</text>
+  <text x="45" y="65" class="angle-label">126°</text>
+  <text x="15" y="45" class="angle-label">90°</text>
+  <text x="-45" y="65" class="angle-label">54°</text>
+  <text x="-55" y="5" class="angle-label">18°</text>
+  <text x="-75" y="-40" class="angle-label">342°</text>
+  <text x="-45" y="-50" class="angle-label">306°</text>
+
+  <!-- Legend -->
+  <g transform="translate(-350, -230)">
+    <rect x="0" y="0" width="280" height="140" fill="white" stroke="#ccc" stroke-width="1" rx="5"/>
+    <text x="10" y="20" class="label" style="font-weight: bold;">Star Construction (CCW)</text>
+
+    <circle cx="20" cy="35" r="5" class="start-point"/>
+    <text x="35" y="40" class="coord-label">Start point (0, -100)</text>
+
+    <circle cx="20" cy="50" r="4" class="outer-point"/>
+    <text x="35" y="55" class="coord-label">Outer points (radius=100)</text>
+
+    <circle cx="20" cy="65" r="3" class="inner-point"/>
+    <text x="35" y="70" class="coord-label">Inner points (radius=50)</text>
+
+    <line x1="15" y1="85" x2="35" y2="85" class="direction-arrow"/>
+    <text x="45" y="90" class="coord-label">Traversal direction</text>
+
+    <text x="10" y="110" class="coord-label">Angle: i × π/5 - π/2</text>
+    <text x="10" y="125" class="coord-label">Points connected: 0→1→2→...→9→0</text>
+  </g>
+
+  <!-- Title -->
+  <text x="0" y="-270" class="label" style="font-size: 16px; font-weight: bold;">5-Pointed Star: CCW Construction &amp; Angle Progression</text>
+</svg>

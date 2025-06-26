@@ -145,7 +145,7 @@ void test_arc(float start_angle_degrees, float rotation_amount)
    printf("Path length: %.2f (expected: %.2f)\n", path_length, expected_length);
 
    // Calculate and report bounding box
-   rect = CGPathComputeBounds(path);
+   rect = CGPathGetBounds(path);
    printf("Bounding box: (%.2f,%.2f) %.2f×%.2f\n",
           rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 

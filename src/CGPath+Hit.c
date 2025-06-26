@@ -250,6 +250,12 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
    if( ! path)
       return( 0);
 
+   // here we ensure that what is a fill is wound counter clockwise and
+   // holes are clockwise, we do it like nanovg does it, our are calculation
+   // is not tesselated like nanovg so in edge cases some areas can be different
+   // on nanovg, but for hittesting it should be ok 
+   CGPathFixWindingDirectionsIfNeeded( path);
+
    closed                  = 0;
    current_point           = CGPointMake( 0.0f, 0.0f);
    n                       = _mulle_floatarray_get_count( &path->_floats);

@@ -11,6 +11,10 @@
 // Helper function to calculate area for a section of path commands
 // Returns the signed area of the provided commands
 //
+// This implementation uses the shoelace formula (also known as the surveyor's formula)
+// for calculating polygon areas. For curved segments (quads, beziers, circles),
+// the curves are approximated with discrete points to apply the same algorithm.
+//
 float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
 {
     if (!commands || count == 0)

@@ -368,7 +368,7 @@ void   CGPathAddArcWithCenter( CGPath *path,
                                CGPoint center,
                                CGFloat radius,
                                CAAngle a0,
-                               CARotation r0) // CW or CCW
+                               CARotation r0)
 {
    CACircle    circle;
    int         num_segments;

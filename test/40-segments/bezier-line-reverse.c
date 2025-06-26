@@ -202,7 +202,8 @@ static void test_interpolation( CGPath *path, const char *label)
 
    for( t = 0.0f; t <= 1.0f; t += 0.25f)
    {
-      pose = CGPathGetPoseAtFraction( path, t);
+      // Use _CGPathGetPoseAtFraction which doesn't auto-correct winding
+      pose = _CGPathGetPoseAtFraction( path, t);
       printf("  t=%.2f: pos(%.1f, %.1f)\n", t, pose.position.x, pose.position.y);
    }
    printf("\n");
@@ -237,8 +238,9 @@ void test_shape_reverse( void)
    print_path_data( path, "BEFORE reversal");
    test_interpolation( path, "BEFORE");
 
-   // Apply reversal using our local test function
-   test_rewind_subpath( path);
+   // Apply reversal directly using the library function
+   mulle_fprintf(stderr, "DEBUG: Using _CGPathRewindLastSubpath for direct path reversal\n");
+   _CGPathRewindLastSubpath(path);
 
    print_path_data( path, "AFTER reversal");
    test_interpolation( path, "AFTER");

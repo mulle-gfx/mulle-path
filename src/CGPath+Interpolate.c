@@ -88,7 +88,7 @@ int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_
  *
  * This eliminates the need for complex fill context tracking!
  */
-CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
+CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
 {
    CAPose          result;
    CGPoint         cp;
@@ -126,8 +126,6 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    int             current_winding;
    unsigned int    n;
 
-   if( ! path)
-      return( CAPoseZero);
 
    assert( fraction >= 0.0f && fraction <= 1.0f);
 
@@ -456,3 +454,15 @@ CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
    result.position = current_point;
    return result;
 }
+
+CAPose   CGPathGetPoseAtFraction( CGPath *path, float fraction)
+{
+   if( ! path)
+      return( CAPoseZero);
+
+   // here we ensure that what is a fill is wound counter clockwise and
+   //
+   CGPathFixWindingDirectionsIfNeeded( path);
+   return( _CGPathGetPoseAtFraction( path, fraction));
+}
+

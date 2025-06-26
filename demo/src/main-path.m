@@ -342,8 +342,8 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      CGContextStrokeWidth( context, 6.0f);
      CGContextStroke( context);
 
-     length       = CGPathComputeLength( path);
-     zoomedLength = CGPathComputeLength( zoomedPath);
+     length       = CGPathGetLength( path);
+     zoomedLength = CGPathGetLength( zoomedPath);
      CGContextFontSize( context, 18.0f);
      CGContextTextColor( context, CGColorMakeBlack());
      CGContextTextBackgroundColor( context, CGColorMakeWhite());

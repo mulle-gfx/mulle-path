@@ -1,0 +1,25 @@
+<svg width="400" height="260" xmlns="http://www.w3.org/2000/svg">
+  <!-- Points -->
+  <circle cx="60" cy="200" r="4" fill="black"/>
+  <text x="45" y="215" font-size="13">currentPoint</text>
+
+  <circle cx="200" cy="60" r="4" fill="black"/>
+  <text x="205" y="60" font-size="13">point1</text>
+
+  <circle cx="340" cy="200" r="4" fill="black"/>
+  <text x="345" y="215" font-size="13">point2</text>
+
+  <!-- Lines -->
+  <line x1="60" y1="200" x2="200" y2="60" stroke="#888" stroke-dasharray="4"/>
+  <line x1="200" y1="60" x2="340" y2="200" stroke="#888" stroke-dasharray="4"/>
+
+  <!-- Arc -->
+  <path d="M60,200 A80,80 0 0,1 200,60 A80,80 0 0,1 340,200" fill="none" stroke="#0074D9" stroke-width="3"/>
+  <text x="170" y="140" font-size="13" fill="#0074D9">arc (radius)</text>
+
+  <!-- Radius lines -->
+  <line x1="200" y1="60" x2="170" y2="120" stroke="#FF4136" stroke-dasharray="2"/>
+  <line x1="200" y1="60" x2="260" y2="90" stroke="#FF4136" stroke-dasharray="2"/>
+  <text x="175" y="120" font-size="12" fill="#FF4136">radius</text>
+  <text x="265" y="95" font-size="12" fill="#FF4136">radius</text>
+</svg>

@@ -1,0 +1,42 @@
+=== Quarter Circle Rewind Test ===
+
+PART 1: Original quarter circle
+===== AFTER MOVE_TO =====
+Path contains 3 floats
+[0] CMD: 0 (MoveTo) (4.00, 0.00)
+
+===== AFTER ADDING ARC =====
+Path contains 8 floats
+[0] CMD: 0 (MoveTo) (4.00, 0.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(0.00, -4.00)
+
+BBox: 0.0,-4.0,4.0,4.0
+
+PART 2: After rewinding subpath
+===== AFTER REWINDING =====
+Path contains 8 floats
+[0] CMD: 0 (MoveTo) (0.00, -4.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(4.00, 0.00)
+
+BBox: 0.0,-4.0,4.0,4.0
+=== 45° Offset Quarter Circle Test ===
+
+PART 1: 45° offset quarter circle
+===== AFTER MOVE_TO =====
+Path contains 3 floats
+[0] CMD: 0 (MoveTo) (2.83, 2.83)
+
+===== AFTER ADDING ARC =====
+Path contains 8 floats
+[0] CMD: 0 (MoveTo) (2.83, 2.83)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(2.83, -2.83)
+
+BBox: 2.8,-2.8,1.2,5.7
+
+PART 2: After rewinding subpath
+===== AFTER REWINDING =====
+Path contains 8 floats
+[0] CMD: 0 (MoveTo) (2.83, -2.83)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(2.83, 2.83)
+
+BBox: 2.8,-2.8,1.2,5.7

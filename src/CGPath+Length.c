@@ -115,9 +115,6 @@ CGFloat   _CGPathComputeLength( CGPathRef path)
     CGPoint         point, cp1, cp2;
     float           dx, dy;
 
-    if( ! path)
-       return 0.0f;
-
     length          = 0.0f;
     current_point   = CGPointMake( 0, 0);
     subpath_start   = CGPointMake( 0, 0);
@@ -212,16 +209,3 @@ CGFloat   _CGPathComputeLength( CGPathRef path)
     return( length);
 }
 
-CGFloat   CGPathComputeLength( CGPathRef path)
-{
-    if( ! path)
-       return( 0.0f);
-
-    if( path->_cacheFlags & CGPathCacheLengthValid)
-       return( path->_length);
-
-    path->_length = _CGPathComputeLength( path);
-    path->_cacheFlags |= CGPathCacheLengthValid;
-    return( path->_length)
-    ;
-}

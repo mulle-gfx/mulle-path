@@ -164,20 +164,20 @@ void   test_quarter_circle_rewind(void)
    // Dump path after adding arc
    dump_path(path, "AFTER ADDING ARC");
 
-   point = CGPathGetPointAtFraction(path, 0.0f);
+   point = _CGPathGetPointAtFraction(path, 0.0f);
    printf("t=0.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
 
-   point = CGPathGetPointAtFraction(path, 0.5f);
+   point = _CGPathGetPointAtFraction(path, 0.5f);
    printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
 
-   point = CGPathGetPointAtFraction(path, 1.0f);
+   point = _CGPathGetPointAtFraction(path, 1.0f);
    printf("t=1.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
 
    // Add detailed progression
    printf("\nDetailed progression before rewind:\n");
    for(int i = 0; i <= 10; i++) {
        float t = i / 10.0f;
-       point = CGPathGetPointAtFraction(path, t);
+       point = _CGPathGetPointAtFraction(path, t);
        printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
    }
 
@@ -188,20 +188,20 @@ void   test_quarter_circle_rewind(void)
    // Dump path after rewinding
    dump_path(path, "AFTER REWINDING");
 
-   point = CGPathGetPointAtFraction(path, 0.0f);
+   point = _CGPathGetPointAtFraction(path, 0.0f);
    printf("t=0.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
 
-   point = CGPathGetPointAtFraction(path, 0.5f);
+   point = _CGPathGetPointAtFraction(path, 0.5f);
    printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
 
-   point = CGPathGetPointAtFraction(path, 1.0f);
+   point = _CGPathGetPointAtFraction(path, 1.0f);
    printf("t=1.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
 
    // Add more detailed steps to see the full progression
    printf("\nDetailed progression after rewind:\n");
    for(int i = 0; i <= 10; i++) {
        float t = i / 10.0f;
-       point = CGPathGetPointAtFraction(path, t);
+       point = _CGPathGetPointAtFraction(path, t);
        printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
    }
 

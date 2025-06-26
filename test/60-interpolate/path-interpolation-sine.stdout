@@ -1,0 +1,33 @@
+=== Sine Wave Path Interpolation Test ===
+
+Sine wave path: bounds=(0.0,0.0,400.0,200.0)
+Amplitude: 60.0, Frequency: 2.0
+Expected: 2 complete sine cycles from x=0 to x=400
+
+t=0.00: pos=(0.00, 100.00), normal=(0.686, -0.728)
+t=0.06: pos=(21.94, 120.26), normal=(0.663, -0.748)
+t=0.12: pos=(45.13, 139.04), normal=(0.577, -0.817)
+t=0.19: pos=(70.98, 153.85), normal=(0.393, -0.919)
+t=0.25: pos=(100.00, 160.00), normal=(0.030, -1.000)
+t=0.31: pos=(129.02, 153.85), normal=(-0.393, -0.919)
+t=0.38: pos=(154.87, 139.04), normal=(-0.577, -0.817)
+t=0.44: pos=(178.06, 120.26), normal=(-0.663, -0.748)
+t=0.50: pos=(200.00, 100.00), normal=(-0.686, -0.728)
+t=0.56: pos=(221.94, 79.74), normal=(-0.663, -0.748)
+t=0.62: pos=(245.13, 60.96), normal=(-0.577, -0.817)
+t=0.69: pos=(270.98, 46.15), normal=(-0.393, -0.919)
+t=0.75: pos=(300.00, 40.00), normal=(-0.030, -1.000)
+t=0.81: pos=(329.02, 46.15), normal=(0.393, -0.919)
+t=0.88: pos=(354.87, 60.96), normal=(0.577, -0.817)
+t=0.94: pos=(378.06, 79.74), normal=(0.663, -0.748)
+t=1.00: pos=(400.00, 100.00), normal=(0.686, -0.728)
+
+Key points to verify:
+- t=0.0: Should be at start (0, 100) - center height
+- t=0.125: Should be at first peak (50, 160)
+- t=0.25: Should be back at center (100, 100)
+- t=0.375: Should be at first trough (150, 40)
+- t=0.5: Should be at center (200, 100)
+- t=1.0: Should be at end (400, 100)
+- Normals should be perpendicular to sine wave tangent
+

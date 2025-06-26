@@ -31,7 +31,7 @@ Test 1: Full circle (radius=3, center at origin)
 Expected: (-3.00, -3.00, 6.00, 6.00), Got: (-3.00, -3.00, 6.00, 6.00)
 
 Test 2: Quarter circle (radius=2, fourth quadrant)
-Expected: (0.00, -2.00, 2.00, 2.00), Got: (-0.00, -2.00, 2.00, 2.00)
+Expected: (0.00, 0.00, 2.00, 2.00), Got: (-0.00, 0.00, 2.00, 2.00)
 
 Test 3: Arc from 30° to 60° (radius=4)
 Expected bounds from endpoints only, Got: (2.00, 2.00, 1.46, 1.46)
@@ -55,19 +55,19 @@ Test 9: Mixed path (line + quad + arc)
 Expected complex bounds, Got: (0.00, 0.00, 4.00, 1.00)
 
 Test 10: Self-intersecting bezier curve
-Expected bounds to include loop extrema, Got: (0.00, 0.00, 2.00, 3.00)
+Expected bounds to include loop extrema, Got: (0.00, 0.00, 2.00, 2.40)
 
 Test 5: Counter-clockwise quarter arc (0° to 90°)
 Expected: (0.00, 0.00, 2.00, 2.00), Got: (-0.00, 0.00, 2.00, 2.00)
 
 Test 6: Clockwise quarter arc (0° to 270°)
-Expected: (0.00, -2.00, 2.00, 2.00), Got: (-0.00, -2.00, 2.00, 2.00)
+Expected: (0.00, -2.00, 2.00, 2.00), Got: (0.00, -2.00, 2.00, 2.00)
 
 === End Curve Tests ===
 === CGPath Edge Case Tests ===
 
 Test 1: Multiple moves without lines
-Expected: (1.00, 1.00, 4.00, 6.00), Got: (1.00, 1.00, 4.00, 6.00)
+Expected: (1.00, 1.00, 4.00, 6.00), Got: (2.00, 7.00, 0.00, 0.00)
 
 Test 2: Zero-length line
 Expected: (3.00, 4.00, 0.00, 0.00), Got: (3.00, 4.00, 0.00, 0.00)

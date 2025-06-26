@@ -1,0 +1,31 @@
+=== Rectangle Area Test ===
+Rectangle (clockwise):
+  Calculated area: 5000.00
+  Expected area: 5000.00
+  Is clockwise: Yes
+Rectangle (counter-clockwise):
+  Calculated area: -5000.00
+  Expected area: -5000.00
+  Is counter-clockwise: Yes
+=== Triangle Area Test ===
+Triangle (clockwise):
+  Calculated area: 5000.00
+  Expected area: 5000.00
+  Is clockwise: Yes
+Triangle (counter-clockwise):
+  Calculated area: -5000.00
+  Expected area: -5000.00
+  Is counter-clockwise: Yes
+=== Circle Area Test ===
+Circle (clockwise):
+  Calculated area: 7764.57
+  Expected area: 7853.98
+  Is clockwise: Yes
+Circle (counter-clockwise):
+  Calculated area: -7764.57
+  Expected area: -7853.98
+  Is counter-clockwise: Yes
+=== Complex Path Test ===
+Complex path:
+  Calculated area: 13203.12
+  Winding direction: Clockwise

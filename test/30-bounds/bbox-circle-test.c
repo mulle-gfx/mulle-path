@@ -157,7 +157,7 @@ void   test_quarter_circle_rewind(void)
    dump_path(path, "AFTER ADDING ARC");
 
 
-   rect = CGPathComputeBounds( path);
+   rect = CGPathGetBounds( path);
    printf("BBox: %.1f,%.1f,%.1f,%.1f\n", rect.origin.x, rect.origin.y, rect.size.width, rect.size.width);
 
 
@@ -168,7 +168,7 @@ void   test_quarter_circle_rewind(void)
    // Dump path after rewinding
    dump_path(path, "AFTER REWINDING");
 
-   rect = CGPathComputeBounds( path);
+   rect = CGPathGetBounds( path);
    printf("BBox: %.1f,%.1f,%.1f,%.1f\n", rect.origin.x, rect.origin.y, rect.size.width, rect.size.width);
 
    CGPathDestroy(path);
@@ -200,7 +200,7 @@ void test_offset_quarter_circle_rewind(void)
 
    dump_path(path, "AFTER ADDING ARC");
 
-   rect = CGPathComputeBounds(path);
+   rect = CGPathGetBounds(path);
    printf("BBox: %.1f,%.1f,%.1f,%.1f\n", rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 
    // PART 2: Rewind the subpath and test again
@@ -209,7 +209,7 @@ void test_offset_quarter_circle_rewind(void)
 
    dump_path(path, "AFTER REWINDING");
 
-   rect = CGPathComputeBounds(path);
+   rect = CGPathGetBounds(path);
    printf("BBox: %.1f,%.1f,%.1f,%.1f\n", rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 
    CGPathDestroy(path);

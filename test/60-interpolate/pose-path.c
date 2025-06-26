@@ -119,19 +119,6 @@ void test_examplePath6_normals(void)
         mulle_printf( "Position: (%.3f, %.3f)\n", pose.position.x, pose.position.y);  // Test result
         mulle_printf( "Normal:   (%.3f, %.3f)\n", pose.normal.dx, pose.normal.dy);    // Test result
 
-        // For CCW direction, we want the intended rotation amount
-        if (direction == CARotationDirectionCounterClockWise) {
-            total_angle = a1 - a0;
-            // Don't normalize! Use the original rotation magnitude
-            // The sign already indicates direction
-        } else {
-            total_angle = a0 - a1;
-            // Don't normalize! Use the original rotation magnitude
-        }
-
-        // Use absolute value only for segment creation logic
-        float abs_total_angle = fabsf(total_angle);
-
         // Calculate normal length (should be 1.0)
         float normal_length = sqrtf(pose.normal.dx * pose.normal.dx + pose.normal.dy * pose.normal.dy);
         mulle_printf( "Normal length: %.6f %s\n", normal_length,

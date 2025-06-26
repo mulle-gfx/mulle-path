@@ -56,7 +56,7 @@ void   test_path_lengths(void)
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(3.0f, 4.0f));
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 5.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -68,7 +68,7 @@ void   test_path_lengths(void)
     CGPathAddLineToPoint(path, CGPointMake(4.0f, 4.0f));  // right side
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 4.0f));  // top side
     CGPathCloseSubpath(path);                             // left side back to start
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 16.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -79,7 +79,7 @@ void   test_path_lengths(void)
     CGPathAddLineToPoint(path, CGPointMake(3.0f, 0.0f));  // base = 3
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 4.0f));  // hypotenuse = 5
     CGPathCloseSubpath(path);                             // height = 4
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 12.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -91,14 +91,14 @@ void   test_path_lengths(void)
     CGPathAddLineToPoint(path, CGPointMake(1.0f, 1.0f));  // length 1
     CGPathAddLineToPoint(path, CGPointMake(2.0f, 1.0f));  // length 1
     CGPathAddLineToPoint(path, CGPointMake(2.0f, 3.0f));  // length 2
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 5.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
     // Test 5: Empty path
     printf("Test 5: Empty path\n");
     path = CGPathCreate(NULL);
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 0.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -106,7 +106,7 @@ void   test_path_lengths(void)
     printf("Test 6: Just a move command\n");
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(5.0f, 5.0f));
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 0.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -115,7 +115,7 @@ void   test_path_lengths(void)
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(1.0f, 1.0f));
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 1.414, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -128,7 +128,7 @@ void   test_path_lengths(void)
     // Second subpath: line of length 4
     CGPathMoveToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 14.0f));
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 7.0, Got: %.2f\n\n", length);
     CGPathDestroy(path);
     
@@ -152,7 +152,7 @@ void test_curve_lengths(void)
                           4.0f,                        // radius = 4
                           CARadiansToAngle(0.0f),     // start at 0 radians
                           -0.25);                     // quarter circle CCW
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 6.283, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -165,7 +165,7 @@ void test_curve_lengths(void)
                           3.0f,                        // radius = 3
                           CARadiansToAngle(0.0f),     // start at 0
                           -0.5);                      // semicircle CCW
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 9.425, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -178,7 +178,7 @@ void test_curve_lengths(void)
                           2.0f,                        // radius = 2
                           CARadiansToAngle(0.0f),     // start at 0
                           -1.0);                      // full circle CCW
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 12.566, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -190,7 +190,7 @@ void test_curve_lengths(void)
     CGPathAddQuadToPoint(path,
                         CGPointMake(2.0f, 0.0f),     // control point on line
                         CGPointMake(4.0f, 0.0f));    // end point
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 4.0, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -202,7 +202,7 @@ void test_curve_lengths(void)
     CGPathAddQuadToPoint(path,
                         CGPointMake(2.0f, 2.0f),     // control point above
                         CGPointMake(4.0f, 0.0f));    // end point
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: >4.0, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -215,7 +215,7 @@ void test_curve_lengths(void)
                          CGPointMake(2.0f, 0.0f),     // control1 on line
                          CGPointMake(4.0f, 0.0f),     // control2 on line  
                          CGPointMake(6.0f, 0.0f));    // end point
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: 6.0, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -227,7 +227,7 @@ void test_curve_lengths(void)
                          CGPointMake(1.0f, 2.0f),     // control1 up
                          CGPointMake(3.0f, -2.0f),    // control2 down
                          CGPointMake(4.0f, 0.0f));    // end point
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: >4.0, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     
@@ -244,7 +244,7 @@ void test_curve_lengths(void)
                           1.0f,                                // radius = 1
                           CARadiansToAngle(-M_PI/2),          // start at -π/2
                           -0.25);                             // quarter circle CCW
-    length = CGPathComputeLength(path);
+    length = CGPathGetLength(path);
     printf("Expected: >4.5, Got: %.3f\n\n", length);
     CGPathDestroy(path);
     

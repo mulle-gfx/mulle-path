@@ -9,8 +9,8 @@ Normal:   (1.000, 0.000)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.250:
-Position: (0.316, 1.695)
-Normal:   (-0.987, 0.163)
+Position: (0.316, 1.305)
+Normal:   (-0.987, -0.163)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.500:
@@ -24,23 +24,23 @@ Normal:   (-0.257, -0.966)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.900:
-Position: (0.824, 1.483)
-Normal:   (-0.568, -0.823)
+Position: (0.824, 1.517)
+Normal:   (-0.568, 0.823)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.950:
-Position: (1.488, 1.750)
-Normal:   (-0.012, 1.000)
+Position: (1.488, 1.250)
+Normal:   (-0.012, -1.000)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.961:
-Position: (1.645, 1.739)
-Normal:   (0.146, 0.989)
+Position: (1.645, 1.261)
+Normal:   (0.146, -0.989)
 Normal length: 1.000000 ✓
 
 Testing fraction 1.000:
 Position: (2.200, 1.500)
-Normal:   (0.581, 0.814)
+Normal:   (0.581, -0.814)
 Normal length: 1.000000 ✓
 
 Test Complete
