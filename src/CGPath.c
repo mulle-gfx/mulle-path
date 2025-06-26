@@ -180,8 +180,9 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
    // If there are previous commands in the path
    if (count > 0)
    {
-      // Check if the last command was a move
-      if (count >= 3 && (int)_mulle_floatarray_get(&path->_floats, count - 3) == CGPathMoveCommand)
+      int lastCmd = CGPathGetLastCommandType(path);
+      // Check if the last command was a move - use new helper function
+      if (lastCmd == CGPathMoveCommand)
       {
          // Update the coordinates of the existing move command
          _mulle_floatarray_set(&path->_floats, count - 2, point.x);
@@ -190,7 +191,6 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
       }
 
       // Check if the last command was NOT a FillStyle or CloseSubpath
-      int lastCmd = (int)_mulle_floatarray_get(&path->_floats, count - 1);
       if (lastCmd != CGPathCloseSubpathCommand)
       {
          // If the last two commands weren't a FillStyle sequence
@@ -200,9 +200,6 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
             _mulle_floatarray_guarantee(&path->_floats, 2);
             _mulle_floatarray_add_guaranteed(&path->_floats, CGPathFillStyleCommand);
             _mulle_floatarray_add_guaranteed(&path->_floats, (float)CGPathFillStyleHole);
-
-            // This will also trigger geometry rewinding via _CGPathRewindLastSubpath
-            // since we added a FillStyleHole command
          }
       }
    }
@@ -215,20 +212,17 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
 // Returns 1 if valid, 0 if not
 int _CGPathHasValidCurrentPoint(CGPath *path)
 {
-    unsigned int count;
     int lastCmd;
 
     if (!path)
         return 0;
 
-    count = _mulle_floatarray_get_count(&path->_floats);
-
     // Path must not be empty
-    if (count == 0)
+    if (_mulle_floatarray_get_count(&path->_floats) == 0)
         return 0;
 
-    // Check last command
-    lastCmd = (int)_mulle_floatarray_get(&path->_floats, 0);
+    // Check last command using helper function
+    lastCmd = CGPathGetLastCommandType(path);
 
     // Last command must not be CloseSubpath or FillStyle
     if (lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
@@ -291,14 +285,15 @@ void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
    // Assert path is not empty
    assert(count > 0);
 
-   // Get the last command
-   int lastCmd = (int)_mulle_floatarray_get(&path->_floats, count - path->_lastLength);
+   // Get the last command using helper function
+   int lastCmd = CGPathGetLastCommandType(path);
 
    // If the last command is a FillStyle command, patch its value
    if(lastCmd == CGPathFillStyleCommand)
    {
       // Update the value (which follows the command)
-      _mulle_floatarray_set(&path->_floats, count - path->_lastLength + 1, (float)value);
+      float *lastCmdPtr = CGPathGetLastCommand(path);
+      *(lastCmdPtr + 1) = (float)value;
 
       // If marking as hole, rewind the geometry of the last subpath
       if(value == CGPathFillStyleHole)
@@ -314,11 +309,7 @@ void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
 
    // Call the internal implementation to add a new FillStyle command
    _CGPathSetSubpathFillStyle(path, value);
-
-   // IMPORTANT: The next call after CGPathSetSubpathFillStyle MUST be CGPathMoveToPoint
-   // to start a new subpath (unless patching with another CGPathSetSubpathFillStyle)
 }
-
 
 void   CGPathCloseSubpath( CGPath *path)
 {
@@ -331,8 +322,8 @@ void   CGPathCloseSubpath( CGPath *path)
    if(count == 0)
       return;
 
-   // Get the last command
-   int lastCmd = (int)_mulle_floatarray_get(&path->_floats, count - path->_lastLength);
+   // Get the last command using helper function
+   int lastCmd = CGPathGetLastCommandType(path);
 
    // If the last command is a MoveTo or FillStyle, or already a CloseSubpath,
    // don't add another CloseSubpath command
@@ -960,221 +951,181 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
 // Automatically fix winding direction of subpaths according to nanovg rules
 void _CGPathFixWindingDirections(CGPath *path)
 {
-    unsigned int count = _mulle_floatarray_get_count(&path->_floats);
-    if (count == 0)
-        return;
+   int              cmd;
+   float           *current;
+   CGPathFillStyle  fill_style;
+   float           *floats;
+   int              found_fill_style;
+   float           *geometry_end;
+   unsigned int     geometry_length;
+   float           *geometry_start;
+   int              has_close_subpath;
+   int              is_clockwise;
+   CGPoint          move_point;
+   float           *sentinel;
+   int              should_be_clockwise;
+   int              subpath_index;
+   float           *subpath_start;
+   float           *subpath_end;
+   unsigned int     count;
+   float            area;
 
-    float *floats = _mulle_floatarray_get_floats(&path->_floats);
-    float *current = floats;
-    float *sentinel = &floats[count];
-    int subpath_index = 0;
+   count = _mulle_floatarray_get_count( &path->_floats);
+   if( count == 0)
+      return;
 
-    mulle_fprintf(stderr, "DEBUG: Starting CGPathFixWindingDirections with %u floats\n", count);
+   floats        = _mulle_floatarray_get_floats( &path->_floats);
+   current       = floats;
+   sentinel      = &floats[count];
+   subpath_index = 0;
 
-    while (current < sentinel)
-    {
-        // Find start of a subpath (MoveTo command)
-        if ((int)*current == CGPathMoveCommand)
-        {
-            float *subpath_start = current;
-            CGPoint move_point = CGPointMake(*(current + 1), *(current + 2));
+   mulle_fprintf( stderr, "DEBUG: Starting CGPathFixWindingDirections with %u floats\n", count);
 
-            mulle_fprintf(stderr, "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
-                         subpath_index, (long)(current - floats), move_point.x, move_point.y);
+   while( current < sentinel)
+   {
+      // Every subpath MUST start with MoveTo (law)
+      assert( (int)*current == CGPathMoveCommand);
 
-            // Find the end of this subpath (next MoveTo or end of path)
-            float *current_scan = current;
-            float *subpath_end = sentinel;
+      subpath_start = current;
+      move_point    = CGPointMake( *(current + 1), *(current + 2));
 
-            // Skip the current MoveTo
-            current_scan++;
-            switch ((int)*(current_scan - 1))
+      mulle_fprintf( stderr, "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
+                     subpath_index, (long)(current - floats), move_point.x, move_point.y);
+
+      // Skip the MoveTo command
+      current += 3;
+
+      // Find the end of this subpath and collect geometry commands
+      subpath_end        = sentinel;
+      geometry_start     = current;
+      geometry_end       = current;
+      has_close_subpath  = 0;
+      fill_style         = CGPathFillStyleSolid; // Default assumption (now CW)
+      found_fill_style   = 0;
+
+      // Scan until next MoveTo or end of path
+      while( current < sentinel)
+      {
+         cmd = (int)*current;
+
+         if( cmd == CGPathMoveCommand)
+         {
+            // Found next subpath
+            subpath_end = current;
+            mulle_fprintf( stderr, "DEBUG: Found end of subpath %d at index %ld (next MoveTo)\n",
+                          subpath_index, (long)(current - floats));
+            break;
+         }
+
+         // Process command within current subpath
+         switch( cmd)
+         {
+case CGPathLineCommand:
+            current += 3;
+            geometry_end = current; // Update geometry end
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - LineToPoint(%.2f, %.2f)\n",
+                          subpath_index, *(current - 2), *(current - 1));
+            break;
+
+case CGPathQuadCommand:
+            current += 5;
+            geometry_end = current; // Update geometry end
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - QuadToPoint via (%.2f, %.2f) to (%.2f, %.2f)\n",
+                          subpath_index, *(current - 4), *(current - 3),
+                          *(current - 2), *(current - 1));
+            break;
+
+case CGPathCircleSegmentCommand:
+            current += 5;
+            geometry_end = current; // Update geometry end
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - CircleSegment center (%.2f, %.2f) to (%.2f, %.2f)\n",
+                          subpath_index, *(current - 4), *(current - 3),
+                          *(current - 2), *(current - 1));
+            break;
+
+case CGPathBezierCommand:
+            current += 7;
+            geometry_end = current; // Update geometry end
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - BezierToPoint via (%.2f, %.2f) and (%.2f, %.2f) to (%.2f, %.2f)\n",
+                          subpath_index, *(current - 6), *(current - 5),
+                          *(current - 4), *(current - 3),
+                          *(current - 2), *(current - 1));
+            break;
+
+case CGPathCloseSubpathCommand:
+            current += 1;
+            has_close_subpath = 1;
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - CloseSubpath\n", subpath_index);
+            break;
+
+case CGPathFillStyleCommand:
+            fill_style       = (CGPathFillStyle)(int)*(current + 1);
+            found_fill_style = 1;
+            current         += 2;
+            mulle_fprintf( stderr, "DEBUG: Subpath %d - FillStyle %d\n",
+                          subpath_index, (int)fill_style);
+            break;
+
+default:
+            mulle_fprintf( stderr, "DEBUG: ERROR - Unknown command %d at index %ld\n",
+                          cmd, (long)(current - floats));
+            goto done;
+         }
+      }
+
+      if( current >= sentinel)
+      {
+         mulle_fprintf( stderr, "DEBUG: Found end of subpath %d at end of path\n", subpath_index);
+         subpath_end = sentinel;
+      }
+
+      // Calculate geometry length (exclude MoveTo, CloseSubpath, FillStyle)
+      geometry_length = geometry_end - geometry_start;
+
+      mulle_fprintf( stderr, "DEBUG: Subpath %d has %u geometry floats, fill_style=%d, has_close=%d\n",
+                     subpath_index, geometry_length, (int)fill_style, has_close_subpath);
+
+      // Only process if we have geometry commands
+      if( geometry_length > 0)
+      {
+         // Calculate area for geometry commands only
+         area = _CGPathCalculateAreaForCommands( geometry_start, geometry_length);
+
+         mulle_fprintf( stderr, "DEBUG: Subpath %d geometry area = %.6f\n", subpath_index, area);
+
+         // Skip subpaths with zero or negligible area - they have no meaningful winding direction
+         if( fabsf(area) < 1e-6f)
+         {
+            mulle_fprintf( stderr, "DEBUG: Subpath %d has zero area - skipping winding direction check\n", subpath_index);
+         }
+         else
+         {
+            // Only process non-zero area subpaths
+            should_be_clockwise = (fill_style == CGPathFillStyleSolid);
+            is_clockwise        = (area > 0.0f);
+
+            mulle_fprintf( stderr, "DEBUG: Subpath %d should be clockwise: %d, is clockwise: %d\n",
+                           subpath_index, should_be_clockwise, is_clockwise);
+
+            if( should_be_clockwise != is_clockwise)
             {
-                case CGPathMoveCommand:
-                    current_scan += 2;
-                    break;
-
-                default:
-                    // Should not happen
-                    break;
+               mulle_fprintf( stderr, "DEBUG: Need to rewind subpath %d geometry\n", subpath_index);
+               if( geometry_length > 0)
+                  _CGPathRewindCommands( geometry_start, geometry_length);
             }
-
-            int command_count = 0;
-
-            // Scan until next MoveTo or end
-            while (current_scan < sentinel)
+            else
             {
-                if ((int)*current_scan == CGPathMoveCommand)
-                {
-                    // Found next subpath
-                    subpath_end = current_scan;
-                    mulle_fprintf(stderr, "DEBUG: Found end of subpath %d at index %ld (next MoveTo)\n",
-                                 subpath_index, (long)(current_scan - floats));
-                    break;
-                }
-
-                // Record command for debugging
-                int cmd = (int)*current_scan;
-                command_count++;
-
-                // Advance to next command
-                current_scan++;
-                switch ((int)*(current_scan - 1))
-                {
-                    case CGPathLineCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: LineToPoint(%.2f, %.2f)\n",
-                                     subpath_index, command_count,
-                                     *(current_scan), *(current_scan + 1));
-                        current_scan += 2;
-                        break;
-
-                    case CGPathQuadCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: QuadToPoint via (%.2f, %.2f) to (%.2f, %.2f)\n",
-                                     subpath_index, command_count,
-                                     *(current_scan), *(current_scan + 1),
-                                     *(current_scan + 2), *(current_scan + 3));
-                        current_scan += 4;
-                        break;
-
-                    case CGPathCircleSegmentCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: CircleSegment center (%.2f, %.2f) to (%.2f, %.2f)\n",
-                                     subpath_index, command_count,
-                                     *(current_scan), *(current_scan + 1),
-                                     *(current_scan + 2), *(current_scan + 3));
-                        current_scan += 4;
-                        break;
-
-                    case CGPathBezierCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: BezierToPoint via (%.2f, %.2f) and (%.2f, %.2f) to (%.2f, %.2f)\n",
-                                     subpath_index, command_count,
-                                     *(current_scan), *(current_scan + 1),
-                                     *(current_scan + 2), *(current_scan + 3),
-                                     *(current_scan + 4), *(current_scan + 5));
-                        current_scan += 6;
-                        break;
-
-                    case CGPathFillStyleCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: FillStyle %d\n",
-                                     subpath_index, command_count, (int)*(current_scan));
-                        current_scan += 1;
-                        break;
-
-                    case CGPathCloseSubpathCommand:
-                        mulle_fprintf(stderr, "DEBUG: Subpath %d - Command %d: CloseSubpath\n",
-                                     subpath_index, command_count);
-                        // No additional data
-                        break;
-                }
+               mulle_fprintf( stderr, "DEBUG: Subpath %d winding is already correct\n", subpath_index);
             }
+         }
+      }
 
-            if (current_scan >= sentinel) {
-                mulle_fprintf(stderr, "DEBUG: Found end of subpath %0d at end of path\n", subpath_index);
-                subpath_end = sentinel;
-            }
+      // Move to next subpath
+      current = subpath_end;
+      subpath_index++;
+   }
 
-            // Calculate area for this subpath
-            unsigned int subpath_length = subpath_end - subpath_start;
-            float area = _CGPathCalculateAreaForCommands(subpath_start, subpath_length);
-
-            mulle_fprintf(stderr, "DEBUG: Subpath %d has %d commands, length %u floats, area %.2f\n",
-                         subpath_index, command_count, subpath_length, area);
-
-            // Determine if winding needs to be fixed
-            int should_be_clockwise = (subpath_index % 2 == 0); // Even indices should be CW
-            int is_clockwise = (area > 0.0f);
-
-            mulle_fprintf(stderr, "DEBUG: Subpath %d should be clockwise: %d, is clockwise: %d\n",
-                         subpath_index, should_be_clockwise, is_clockwise);
-
-            if (should_be_clockwise != is_clockwise)
-            {
-                mulle_fprintf(stderr, "DEBUG: Need to rewind subpath %d\n", subpath_index);
-
-                // Skip the MoveTo command itself to get to the data
-                float *subpath_data = subpath_start + 3;
-
-                // Find the CloseSubpath command
-                float *close_command = NULL;
-                float *current = subpath_data;
-
-                while (current < subpath_end) {
-                    if ((int)*current == CGPathCloseSubpathCommand) {
-                        close_command = current;
-                        break;
-                    }
-
-                    // Advance through commands
-                    current++;
-                    switch ((int)*(current-1)) {
-                        case CGPathLineCommand:
-                            current += 2;
-                            break;
-                        case CGPathQuadCommand:
-                        case CGPathCircleSegmentCommand:
-                            current += 4;
-                            break;
-                        case CGPathBezierCommand:
-                            current += 6;
-                            break;
-                        case CGPathFillStyleCommand:
-                            current += 1;
-                            break;
-                    }
-                }
-
-                // Calculate data length excluding CloseSubpath
-                unsigned int data_length = close_command ? (close_command - subpath_data) : (subpath_end - subpath_data);
-
-                mulle_fprintf(stderr, "DEBUG: Sending %u floats to _CGPathRewindCommands (without CloseSubpath)\n", data_length);
-
-                if (data_length > 0) {
-                    _CGPathRewindCommands(subpath_data, data_length);
-
-                    // The MoveTo point should be updated to match the last current point after rewinding
-                    // This is done in _CGPathRewindCommands already
-                }
-
-                // CloseSubpath stays at the end - no need to modify it
-            }
-
-            // Move to next subpath
-            current = subpath_end;
-            subpath_index++;
-        }
-        else
-        {
-            // Should always start with MoveTo, but just in case
-            mulle_fprintf(stderr, "DEBUG: WARNING - Expected MoveTo but found command %d at index %ld\n",
-                         (int)*current, (long)(current - floats));
-
-            current++;
-            switch ((int)*(current - 1))
-            {
-                case CGPathLineCommand:
-                    current += 2;
-                    break;
-
-                case CGPathQuadCommand:
-                case CGPathCircleSegmentCommand:
-                    current += 4;
-                    break;
-
-                case CGPathBezierCommand:
-                    current += 6;
-                    break;
-
-                case CGPathFillStyleCommand:
-                    current += 1;
-                    break;
-
-                case CGPathCloseSubpathCommand:
-                    // No additional data
-                    break;
-            }
-        }
-    }
-
-    mulle_fprintf(stderr, "DEBUG: Finished processing %d subpaths\n", subpath_index);
+done:
+   mulle_fprintf( stderr, "DEBUG: Finished processing %d subpaths\n", subpath_index);
 }
-
 

@@ -31,7 +31,7 @@ void test_circle_segment_endpoints(void)
      CGPoint expected = CGPointMakeWithPolarPoint(polar);
 
      // Actual from path interpolation
-     CGPoint actual = CGPathGetPointAtFraction(path, t);
+     CGPoint actual = _CGPathGetPointAtFraction(path, t);
 
      // Calculate difference
      float dx = actual.x - expected.x;
@@ -45,15 +45,15 @@ void test_circle_segment_endpoints(void)
 
    mulle_printf("\nKey segment boundaries:\n");
    mulle_printf("1/3 boundary (t=0.333): Expected (0.866, 0.500)\n");
-   CGPoint pt_third = CGPathGetPointAtFraction(path, 1.0f/3.0f);
+   CGPoint pt_third = _CGPathGetPointAtFraction(path, 1.0f/3.0f);
    mulle_printf("                         Actual   (%.3f, %.3f)\n", pt_third.x, pt_third.y);
 
    mulle_printf("2/3 boundary (t=0.667): Expected (-0.866, 0.500)\n");
-   CGPoint pt_two_thirds = CGPathGetPointAtFraction(path, 2.0f/3.0f);
+   CGPoint pt_two_thirds = _CGPathGetPointAtFraction(path, 2.0f/3.0f);
    mulle_printf("                         Actual   (%.3f, %.3f)\n", pt_two_thirds.x, pt_two_thirds.y);
 
    mulle_printf("Full circle (t=1.000):  Expected (0.000, -1.000)\n");
-   CGPoint pt_end = CGPathGetPointAtFraction(path, 1.0f);
+   CGPoint pt_end = _CGPathGetPointAtFraction(path, 1.0f);
    mulle_printf("                         Actual   (%.3f, %.3f)\n", pt_end.x, pt_end.y);
 
    CGPathDestroy(path);

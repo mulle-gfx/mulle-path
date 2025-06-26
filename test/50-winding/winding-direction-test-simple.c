@@ -34,7 +34,7 @@ void test_triangle_winding()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -75,7 +75,7 @@ void test_triangle_winding()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Check the result by extracting and testing the second subpath
    second_subpath = CGPathCreate(NULL);
@@ -116,7 +116,7 @@ void test_rectangle_winding()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -160,7 +160,7 @@ void test_rectangle_winding()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Check the result by extracting and testing the second subpath
    second_subpath = CGPathCreate(NULL);
@@ -205,7 +205,7 @@ void test_circle_winding()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -256,7 +256,7 @@ void test_circle_winding()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Check the result - Note: we can't easily create the reversed path
    // directly since we don't know how _CGPathRewindLastSubpath works internally

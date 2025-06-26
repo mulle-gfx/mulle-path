@@ -40,13 +40,14 @@ Correct behavior to verify:
 - Path should alternate between outer and inner points
 - t=1.0: Should return to first outer point (0, -100)
 - Normals are GEOMETRIC normals (perpendicular to path tangent)
-- For CCW star traversal: normals point to the RIGHT of travel direction
+- For CW star traversal: normals point to the LEFT of travel direction
 - Normals are NOT radial (they don't point toward/away from center)
 - Normal direction is determined by local path geometry, not global star shape
 
 Expected normal verification:
-- t=0.00: normal≈(0.897, -0.443) - perpendicular to first segment
-- t=0.10: normal≈(0.897, -0.443) - same segment as t=0.00
-- t=0.15: normal≈(0.144, -0.990) - perpendicular to second segment
+- t=0.00: normal≈(0.897, -0.443) - perpendicular to first segment ✓
+- t=0.10: normal≈(0.897, -0.443) - same segment as t=0.00 ✓
+- t=0.15: normal≈(0.144, -0.990) - perpendicular to second segment ✓
+- t=0.90: normal≈(-0.897, -0.443) - from close subpath segment ✓
 - Normal changes occur at segment boundaries, not at star points
 

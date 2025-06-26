@@ -6,6 +6,7 @@
    "license" : "UNLICENSED",
    "repo" : "mulle-gfx/mulle-path",
    "src" : [
+      "src/CGPath+Area.c",
       "src/CGPath+Bounds.c",
       "src/CGPath+Hit.c",
       "src/CGPath+Interpolate.c",

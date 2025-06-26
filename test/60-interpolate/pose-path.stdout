@@ -14,13 +14,13 @@ Normal:   (-0.987, -0.163)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.500:
-Position: (2.421, 1.231)
-Normal:   (-0.672, 0.740)
+Position: (2.421, 1.769)
+Normal:   (0.672, 0.740)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.750:
-Position: (2.029, 1.961)
-Normal:   (-0.257, -0.966)
+Position: (2.029, 1.039)
+Normal:   (0.257, -0.966)
 Normal length: 1.000000 ✓
 
 Testing fraction 0.900:

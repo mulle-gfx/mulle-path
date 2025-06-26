@@ -1,0 +1,29 @@
+=== Complex Polygon Winding Test ===
+Complex polygon as first subpath (should be CW):
+  Initial winding: Counter-clockwise (area: -7200.00)
+  After fixing: Clockwise (area: 7200.00)
+  Correctly fixed: Yes
+Complex polygon as second subpath (should be CCW):
+  Initial winding of second subpath: Clockwise (area: 1800.00)
+  After fixing: Counter-clockwise (area: -1800.00)
+  Correctly fixed: Yes
+
+=== Star Shape Winding Test ===
+Star shape as first subpath (should be CW):
+  Initial winding: Clockwise (area: 2938.93)
+  After fixing: Clockwise (area: 2938.93)
+  Correctly fixed: Yes
+Star shape as second subpath (should be CCW):
+  Initial winding of second subpath: Clockwise (area: 734.73)
+  After fixing whole path area: 12062.66
+  Expected: First subpath clockwise, second subpath counter-clockwise
+
+=== Bezier Curve Shape Winding Test ===
+Bezier curve shape as first subpath (should be CW):
+  Initial winding: Clockwise (area: 2137.50)
+  After fixing: Clockwise (area: 2137.50)
+  Correctly fixed: Yes
+Bezier curve shape as second subpath (should be CCW):
+  Initial winding of second subpath: Clockwise (area: 950.00)
+  After fixing: Counter-clockwise (area: -950.00)
+  Correctly fixed: Yes

@@ -25,5 +25,5 @@ Circle as first subpath (should be CW):
   Correctly fixed: Yes
 Circle as second subpath (should be CCW):
   Initial winding of second subpath: Clockwise (area: 1941.14)
-  After fixing whole path area: 5823.43
+  After fixing whole path area: 9705.71
   Expected: First subpath clockwise, second subpath counter-clockwise

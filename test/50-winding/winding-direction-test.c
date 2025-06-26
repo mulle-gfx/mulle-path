@@ -10,7 +10,7 @@
 float CGPathCalculateArea(CGPath *path);
 int CGPathIsClockwise(CGPath *path);
 int CGPathIsCounterClockwise(CGPath *path);
-void CGPathFixWindingDirections(CGPath *path);
+void _CGPathFixWindingDirections(CGPath *path);
 
 void test_complex_polygon_winding()
 {
@@ -38,7 +38,7 @@ void test_complex_polygon_winding()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -91,7 +91,7 @@ void test_complex_polygon_winding()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Create the expected reversed path to check results
    second_subpath = CGPathCreate(NULL);
@@ -148,7 +148,7 @@ void test_star_shape_winding()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -207,7 +207,7 @@ void test_star_shape_winding()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Check the result - Note: we can't easily create the reversed path directly
    area = CGPathCalculateArea(path);
@@ -245,7 +245,7 @@ void test_bezier_curve_shape()
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
    printf("  After fixing: %s (area: %.2f)\n",
@@ -299,7 +299,7 @@ void test_bezier_curve_shape()
    CGPathDestroy(second_subpath);
 
    // Apply winding direction fix
-   CGPathFixWindingDirections(path);
+   _CGPathFixWindingDirections(path);
 
    // Check the result - This is more complex with Bezier curves
    // but we can verify the overall path area has changed

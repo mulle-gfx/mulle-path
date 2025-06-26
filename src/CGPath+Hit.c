@@ -373,7 +373,7 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
             {
                total_winding -= (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);  // Hole contribution
             }
-            else // CARotationDirectionCounterClockWise
+            else // CARotationDirectionClockWise (CGPathFillStyleSolid)
             {
                total_winding += (pending_subpath_winding < 0 ? -pending_subpath_winding : pending_subpath_winding);  // Solid contribution
             }

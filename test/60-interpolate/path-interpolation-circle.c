@@ -61,7 +61,7 @@ void   test_path_interpolation(void)
 
    for( x = 0.0; x <= 1.0; x += 1.0f / 16.0f)
    {
-      point = CGPathGetPointAtFraction( path, x);
+      point = _CGPathGetPointAtFraction( path, x);
       polar = CAPolarPointMakeWithRotation( 1.0f, x);
       check = CGPointMakeWithPolarPoint( polar);
       mulle_printf("t=%.2f: %.3f, %.3f (CAPolarPoint: %.3f %.3f)\n", x, point.x, point.y, check.x, check.y);

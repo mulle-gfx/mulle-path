@@ -53,8 +53,8 @@
  * - Matches SVG/Canvas standard fill semantics
  *
  * WINDING DIRECTIONS:
- * - CGPathFillStyleSolid = CounterClockwise (CCW) = DEFAULT
- * - CGPathFillStyleHole = Clockwise (CW) = EXPLICIT HOLES ONLY
+ * - CGPathFillStyleSolid = Clockwise (CW) = DEFAULT
+ * - CGPathFillStyleHole = CounterClockwise (CCW) = EXPLICIT HOLES ONLY
  *
  * SUBPATH STRUCTURE LAWS (CRITICAL - ENFORCE THESE):
  * - EVERY subpath MUST start with CGPathMoveCommand (assert this)
@@ -73,7 +73,7 @@
  * - Caches bounding box and length for performance
  * - Advanced interpolation with fill-context-aware normal calculations
  * - Supports complex nested shapes with proper hole handling
- * - GEOMETRY REWINDING: Hole subpaths are internally rewound to CW direction
+ * - GEOMETRY REWINDING: Hole subpaths are internally rewound to CCW direction
  *   while keeping explicit CGPathFillStyleCommand for nanovg compatibility
  *
  *  * AS AN AI YOU WILL NEED TO READ THIS:
@@ -93,4 +93,390 @@
  * =============================================================================
  */
 
+
 #include "include.h"
+
+//#include <math.h>
+//#include "CGTypes.h"
+
+// values are nanovg compatible
+
+enum CGPathFillStyle
+{
+   CGPathFillStyleSolid = CARotationDirectionClockWise,  // default
+   CGPathFillStyleHole  = CARotationDirectionCounterClockWise
+};
+
+
+
+// pure C file, can't use NS_ENUM
+enum CGPathCommand
+{
+   CGPathMoveCommand          = 0,
+   CGPathLineCommand          = 1,
+   CGPathBezierCommand        = 2,
+   CGPathCloseSubpathCommand  = 3,
+   CGPathFillStyleCommand     = 4,
+   CGPathQuadCommand          = 5,
+   CGPathCircleSegmentCommand = 6
+};
+
+
+typedef uintptr_t  CGPathFillStyle;
+typedef uintptr_t  CGPathCommand;
+
+//
+// A CGPath can be useful, if you want to keep path information for multiple
+// frames. It will likely also form the basis for creating and managing VBOs.
+// A CGPath is not like a SVG, as it doesn't contain color, fill or strokeWidth
+// information, so it's more low level. We probably need something like
+// CGShape, CGVectorDrawing to support more higher level storage.
+//
+
+//
+// This is always mutable, but CGMutablePathRef is kept in the API for
+// slightly better compatibility.
+//
+// TODO: store commands in _floats for simplicity and compatiblilty with
+//       nanovg
+//
+typedef enum {
+    CGPathCacheNone          = 0,
+    CGPathCacheBoundsValid   = 1 << 0,
+    CGPathCacheLengthValid   = 1 << 1,
+    CGPathCacheWindingValid  = 1 << 2,
+    // Other cached properties as needed
+} CGPathCacheFlags;
+
+typedef struct CGPath
+{
+  struct mulle_floatarray   _floats;
+  unsigned int              _lastLength;  // Length of last command (not offset)
+  unsigned int              _cacheFlags;  // Bitfield of valid cache information
+  CGRect                    _bbox;
+  CGFloat                   _length;
+} CGPath;
+
+
+typedef struct CGPath   *CGPathRef;
+typedef CGPathRef        CGMutablePathRef;
+
+
+// mulle additions
+struct CGPath     *CGPathCreate( struct mulle_allocator *allocator);
+
+void   _CGPathInit( struct CGPath *path, struct mulle_allocator *allocator);
+void   _CGPathDone( struct CGPath *path);
+void   CGPathDestroy( struct CGPath *path);
+
+// NEW: Internal rewinding function
+void   _CGPathRewindLastSubpath( struct CGPath *path );
+
+struct CGPath   *CGPathCopy( struct CGPath *path,
+                             struct mulle_allocator *allocator);
+struct CGPath   *CGPathByApplyingTransform( CGPath *path,
+                                            CGAffineTransform transform,
+                                            struct mulle_allocator *allocator);
+
+// will return CGPointNull if point is not on a stroked path with the given stroke width
+CGPoint   CGPathNearestStrokePoint( CGPath *path, CGPoint point, CGFloat strokeWidth);
+int   CGPathContainsFillPoint( CGPath *path, CGPoint point);
+
+
+static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)
+{
+   return( mulle_floatarray_get_allocator( &path->_floats));
+}
+
+
+// should only be set
+static inline void   _CGPathSetBounds( CGPath *path, CGRect bbox)
+{
+   path->_bbox = bbox;
+   path->_cacheFlags |= CGPathCacheBoundsValid;
+}
+
+// should only be set
+static inline void   _CGPathSetLength( CGPath *path, CGFloat length)
+{
+   path->_length = length;
+   path->_cacheFlags |= CGPathCacheLengthValid;
+}
+
+
+
+CGRect    _CGPathComputeFineBounds( CGPath *path);
+CGRect    _CGPathComputeCoarseBounds( CGPath *path);
+CGFloat   _CGPathComputeLength( CGPath *path);
+
+
+static inline CGRect   CGPathGetBounds( CGPath *path)
+{
+     if( ! path)
+        return( CGRectNull);
+
+     if( path->_cacheFlags & CGPathCacheBoundsValid)
+        return( path->_bbox);
+
+     path->_bbox        = _CGPathComputeFineBounds( path);
+     path->_cacheFlags |= CGPathCacheBoundsValid;
+     return( path->_bbox);
+}
+
+
+static inline CGFloat   CGPathGetLength( CGPath *path)
+{
+    if( ! path)
+       return( 0.0f);
+
+    if( path->_cacheFlags & CGPathCacheLengthValid)
+       return( path->_length);
+
+    path->_length      = _CGPathComputeLength( path);
+    path->_cacheFlags |= CGPathCacheLengthValid;
+    return( path->_length);
+}
+
+/*
+ * Interpolation. As this is probably only used by CAPathAnimation we assert
+ * that fraction is valid only.
+ */
+CAPose   CGPathGetPoseAtFraction(CGPath *path, float fraction);
+// does not check path for NULL, will not call CGPathFixWindingDirectionsIfNeeded
+CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction);
+
+// Public functions
+static inline CGPoint   CGPathGetPointAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetPosition( CGPathGetPoseAtFraction(path, fraction)));
+}
+
+
+static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetRotation( CGPathGetPoseAtFraction( path, fraction)));
+}
+
+// Public functions
+static inline CGPoint   _CGPathGetPointAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetPosition( _CGPathGetPoseAtFraction(path, fraction)));
+}
+
+
+static inline CARotation   _CGPathGetRotationAtFraction( CGPath *path, float fraction)
+{
+    return( CAPoseGetRotation( _CGPathGetPoseAtFraction( path, fraction)));
+}
+
+
+//
+// standard API was too weird...
+// The names are supposed to be the same here, but use mulle-geometry.
+// Many of the parameters are different as well, no transformation f.e.
+// winding is different...
+// https://developer.apple.com/documentation/coregraphics/1411201-cgpathaddpath?language=objc
+//
+void CGPathMoveToPoint(CGPath *path, CGPoint point);
+void CGPathAddLineToPoint(CGPath *path, CGPoint point);
+void CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point);
+void CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point);
+void CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point);
+void CGPathCloseSubpath(CGPath *path);
+// next call must be  CGPathMoveToPoint again
+// you must call CGPathSetSubpathFillStyle at the end of the CGPath construction
+// or hittesting may not work properly
+void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value);
+
+
+void  CGPathAddArcToPoint( CGPath *path,
+                          CGPoint control1,
+                          CGPoint point,
+                          CGFloat radius);
+
+//
+// *** this the function you _should_ use, because its much easier to reason
+//     about. At least when doing circles or circle sectors.
+// TODO: store as angle and rotation internally and then covert to nanovg
+//       only as the final step
+//
+void   CGPathAddArcWithCenter( CGPath *path,
+                               CGPoint point,
+                               CGFloat radius,
+                               CAAngle a0,
+                               CARotation r0);
+
+
+// A.I. finds this easier to use, but CGPathAddArcWithCenter is the
+// preferred method, because you don't have to think about winding
+// If a0==a1 then its a full circle
+//
+void  CGPathAddArcWithCenterAndAngles( CGPath *path,
+                                       CGPoint point,
+                                       CGFloat radius,
+                                       CAAngle a0,
+                                       CAAngle a1,
+                                       CARotationDirection dir);
+
+// not recommended to use this, but AI loves it
+void  CGPathAddArc( CGPath *path,
+                    CGAffineTransform *xform,
+                    float cx,
+                    float cy,
+                    float radius,
+                    float radians0,
+                    float radians1,
+                    CARotationDirection direction);
+
+
+
+// alternative API:
+static inline struct CGPath   *CGPathCreateMutable( void)
+{
+   return( CGPathCreate( NULL));
+}
+
+
+static inline void  CGPathMoveTo( CGPath *path,
+                                  CGAffineTransform *xform,
+                                  float x, float y)
+{
+   CGPathMoveToPoint( path, CGPointMake( x, y));
+}
+
+
+static inline void  CGPathAddLineTo( CGPath *path,
+                                     CGAffineTransform *xform,
+                                     float x, float y)
+{
+   CGPathAddLineToPoint( path, CGPointMake( x, y));
+}
+
+
+static inline void  CGPathAddCurveTo( CGPath *path,
+                                      CGAffineTransform *xform,
+                                      float c1x, float c1y,
+                                      float c2x, float c2y,
+                                      float x, float y)
+{
+   CGPathAddCurveToPoint( path, CGPointMake( c1x, c1y),
+                                CGPointMake( c2x, c2y),
+                                CGPointMake( x, y));
+}
+
+
+static inline void  CGPathAddQuadTo( CGPath *path,
+                                     CGAffineTransform *xform,
+                                     float cx, float cy,
+                                     float x, float y)
+{
+   CGPathAddQuadToPoint( path, CGPointMake( cx, cy),
+                               CGPointMake( x, y));
+}
+
+
+static inline void  CGPathAddArcTo( CGPath *path,
+                                    CGAffineTransform *xform,
+                                    float cx, float cy,
+                                    float x, float y,
+                                    float r)
+{
+   CGPathAddArcToPoint( path, CGPointMake( cx, cy),
+                              CGPointMake( x, y),
+                              r);
+}
+
+
+void _CGPathReverseLineSegment(CGPoint *start, CGPoint *end);
+void _CGPathReverseQuadSegment(CGPoint *start, CGPoint *control, CGPoint *end);
+void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGPoint *end);
+// Remove this function declaration - it's not needed anymore
+// void _CGPathReverseArcSegment(CGPoint *center, float *radius, float *a0, float *a1, float *direction);
+
+// Calculate the signed area of a subpath - positive for CW, negative for CCW
+float CGPathCalculateSubpathArea(CGPath *path, unsigned int subpathStartIndex);
+float _CGPathCalculateAreaForCommands(float *commands, unsigned int count);
+
+// Find indices of all subpaths in the path
+unsigned int* CGPathFindSubpathIndices(CGPath *path, unsigned int *outCount);
+
+void _CGPathFixWindingDirections(CGPath *path);
+
+static inline void  CGPathFixWindingDirectionsIfNeeded( CGPath *path)
+{
+    if( ! path)
+       return;
+
+    if( path->_cacheFlags & CGPathCacheWindingValid)
+       return;
+
+    _CGPathFixWindingDirections( path);
+    path->_cacheFlags |= CGPathCacheWindingValid;
+}
+
+
+//
+// Calculate the signed area of a path or subpath
+// NOTE: This function calculates the raw geometric area of paths.
+// It does not currently handle subpaths marked as holes (CGPathFillStyleHole)
+// by subtracting their areas from the total. Each subpath's area is simply added
+// to the total, regardless of its fill style.
+//
+// Returns:
+//   Positive area = Clockwise winding (CW)
+//   Negative area = Counter-clockwise winding (CCW)
+//
+static inline float   CGPathCalculateArea(CGPath *path)
+{
+    if (!path)
+        return 0.0f;
+
+    unsigned int count = _mulle_floatarray_get_count(&path->_floats);
+    if (count == 0)
+        return 0.0f;
+
+    float *floats = _mulle_floatarray_get_floats(&path->_floats);
+
+    // Use the helper function to calculate area for the entire path
+    return _CGPathCalculateAreaForCommands(floats, count);
+}
+
+//
+// Check if a path has clockwise winding (positive area)
+//
+static inline int   CGPathIsClockwise(CGPath *path)
+{
+    return( CGPathCalculateArea(path) > 0.0f);
+}
+
+//
+// Check if a path has counter-clockwise winding (negative area)
+//
+static inline int CGPathIsCounterClockwise(CGPath *path)
+{
+    return( CGPathCalculateArea(path) < 0.0f);
+}
+
+// Get pointer to the last command in the path, or NULL if path is empty
+static inline float *CGPathGetLastCommand(CGPath *path)
+{
+   unsigned int count;
+
+   if (!path)
+      return NULL;
+
+   count = _mulle_floatarray_get_count(&path->_floats);
+
+   if (count == 0 || path->_lastLength == 0 || count < path->_lastLength)
+      return NULL;
+
+   return _mulle_floatarray_get_floats(&path->_floats) + (count - path->_lastLength);
+}
+
+// Get the last command type, or -1 if no command exists
+static inline int CGPathGetLastCommandType(CGPath *path)
+{
+   float *lastCmd = CGPathGetLastCommand(path);
+   return lastCmd ? (int)*lastCmd : -1;
+}
+#endif

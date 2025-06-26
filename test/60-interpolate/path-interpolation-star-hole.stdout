@@ -14,37 +14,37 @@ Point 7 (I): (-47.6, 15.5)
 Point 8 (O): (-95.1, -30.9)
 Point 9 (I): (-29.4, -40.5)
 
-t=0.00: pos=(29.39, -40.45), normal=(0.144, -0.990)
-t=0.05: pos=(62.25, -35.68), normal=(0.144, -0.990)
-t=0.10: pos=(95.11, -30.90), normal=(0.698, 0.716)
-t=0.15: pos=(71.33, -7.73), normal=(0.698, 0.716)
-t=0.20: pos=(47.55, 15.45), normal=(0.986, -0.169)
-t=0.25: pos=(53.17, 48.18), normal=(0.986, -0.169)
-t=0.30: pos=(58.78, 80.90), normal=(-0.465, 0.885)
-t=0.35: pos=(29.39, 65.45), normal=(-0.465, 0.885)
-t=0.40: pos=(-0.00, 50.00), normal=(0.465, 0.885)
-t=0.45: pos=(-29.39, 65.45), normal=(0.465, 0.885)
-t=0.50: pos=(-58.78, 80.90), normal=(-0.986, -0.169)
-t=0.55: pos=(-53.17, 48.18), normal=(-0.986, -0.169)
-t=0.60: pos=(-47.55, 15.45), normal=(-0.698, 0.716)
-t=0.65: pos=(-71.33, -7.73), normal=(-0.698, 0.716)
-t=0.70: pos=(-95.11, -30.90), normal=(-0.144, -0.990)
-t=0.75: pos=(-62.25, -35.68), normal=(-0.144, -0.990)
-t=0.80: pos=(-29.39, -40.45), normal=(-0.897, -0.443)
-t=0.85: pos=(-14.69, -70.23), normal=(-0.897, -0.443)
-t=0.90: pos=(0.00, -100.00), normal=(0.897, -0.443)
-t=0.95: pos=(14.69, -70.23), normal=(0.897, -0.443)
+t=0.00: pos=(-29.39, -40.45), normal=(0.144, 0.990)
+t=0.05: pos=(-62.25, -35.68), normal=(0.144, 0.990)
+t=0.10: pos=(-95.11, -30.90), normal=(0.698, -0.716)
+t=0.15: pos=(-71.33, -7.73), normal=(0.698, -0.716)
+t=0.20: pos=(-47.55, 15.45), normal=(0.986, 0.169)
+t=0.25: pos=(-53.17, 48.18), normal=(0.986, 0.169)
+t=0.30: pos=(-58.78, 80.90), normal=(-0.465, -0.885)
+t=0.35: pos=(-29.39, 65.45), normal=(-0.465, -0.885)
+t=0.40: pos=(0.00, 50.00), normal=(0.465, -0.885)
+t=0.45: pos=(29.39, 65.45), normal=(0.465, -0.885)
+t=0.50: pos=(58.78, 80.90), normal=(-0.986, 0.169)
+t=0.55: pos=(53.17, 48.18), normal=(-0.986, 0.169)
+t=0.60: pos=(47.55, 15.45), normal=(-0.698, -0.716)
+t=0.65: pos=(71.33, -7.73), normal=(-0.698, -0.716)
+t=0.70: pos=(95.11, -30.90), normal=(-0.144, 0.990)
+t=0.75: pos=(62.25, -35.68), normal=(-0.144, 0.990)
+t=0.80: pos=(29.39, -40.45), normal=(-0.897, 0.443)
+t=0.85: pos=(14.69, -70.23), normal=(-0.897, 0.443)
+t=0.90: pos=(-0.00, -100.00), normal=(0.897, 0.443)
+t=0.95: pos=(-14.69, -70.23), normal=(0.897, 0.443)
 
 Correct behavior to verify:
-- t=0.0: Should be at first point of rewound path (29.39, -40.45)
+- t=0.0: Should be at first point of rewound path
 - Path should alternate between outer and inner points
-- t=1.0: Should return to first point of rewound path (29.39, -40.45)
+- t=1.0: Should return to first point of rewound path
 - Normals are GEOMETRIC normals (perpendicular to path tangent)
-- For CW star traversal (HOLE): normals point to the LEFT of travel direction
-- Geometry has been REWOUND to CW direction for hole behavior
+- For CCW star traversal (HOLE): normals point to the RIGHT of travel direction
+- Geometry has been REWOUND to CCW direction for hole behavior
 - Normals are calculated from the rewound geometry (not flipped from original)
 
-Expected normal verification (HOLE - CW traversal from rewound geometry):
+Expected normal verification (HOLE - CCW traversal from rewound geometry):
 - t=0.00: normal≈(0.144, -0.990) - from rewound geometry first segment
 - t=0.05: normal≈(0.144, -0.990) - same segment as t=0.00
 - t=0.10: normal≈(0.698, 0.716) - from rewound geometry second segment
