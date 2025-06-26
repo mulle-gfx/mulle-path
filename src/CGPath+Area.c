@@ -174,6 +174,7 @@ float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
                 // Close the path by connecting back to the first point
                 area += (prev_point.x * first_point.y - first_point.x * prev_point.y);
                 is_in_subpath = 0;
+                current_point = first_point;
                 break;
 
             case CGPathFillStyleCommand:

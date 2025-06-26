@@ -224,6 +224,7 @@ CGRect   _CGPathComputeFineBounds( CGPath *path)
     float           *sentinel;
     CGPoint         point;
     CGPoint         current_point;
+    CGPoint         start_point;
     CGRect          bbox;
 
     bbox          = CGRectNull; // sic!
@@ -240,6 +241,7 @@ CGRect   _CGPathComputeFineBounds( CGPath *path)
           point.x = *f++;
           point.y = *f++;
           current_point = point;
+          start_point   = point;
           bbox    = CGRectEnclosePoint( bbox, point);
           break;
 
@@ -327,6 +329,7 @@ CGRect   _CGPathComputeFineBounds( CGPath *path)
           break;
 
        case CGPathCloseSubpathCommand :
+          current_point = start_point;
           break;
        }
     }

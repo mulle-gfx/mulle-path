@@ -11,6 +11,7 @@ endif()
 # contents selected with patternfile ??-source--sources
 #
 set( SOURCES
+../src/CGPath+Area.c
 ../src/CGPath+Bounds.c
 ../src/CGPath+Hit.c
 ../src/CGPath+Interpolate.c
@@ -18,5 +19,6 @@ set( SOURCES
 ../src/CGPath.c
 ../src/CGPoint+Distance.c
 ../src/CGPoint+WindingNumber.c
+src/main-draw-circle.m
 src/main-path.m
 )
