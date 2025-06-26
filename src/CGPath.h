@@ -99,7 +99,7 @@
 //#include <math.h>
 //#include "CGTypes.h"
 
-// values are nanovg compatible
+// values are NOT nanovg compatible
 
 enum CGPathFillStyle
 {
