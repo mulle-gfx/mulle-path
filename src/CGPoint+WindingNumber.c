@@ -352,4 +352,3 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
 
    return( winding);
 }
-

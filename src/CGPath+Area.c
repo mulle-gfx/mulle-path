@@ -15,13 +15,13 @@
 // for calculating polygon areas. For curved segments (quads, beziers, circles),
 // the curves are approximated with discrete points to apply the same algorithm.
 //
-float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
+float   _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
 {
     if (!commands || count == 0)
         return 0.0f;
 
-    float     f;
-    float     sentinel;
+    float     *f;
+    float     *sentinel;
     float     area = 0.0f;
     CGPoint   first_point = CGPointZero;
     CGPoint   prev_point = CGPointZero;
@@ -41,9 +41,11 @@ float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
         {
             case CGPathMoveCommand:
                 // If we were in a previous subpath, close it
-                if (is_in_subpath && !is_first_point) {
+                if (is_in_subpath && !is_first_point)
+                {
                     // Add final segment back to first point
                     area += (prev_point.x * first_point.y - first_point.x * prev_point.y);
+                    area  = fabsf(area);  // Make sure area is positive (clockwise)
                 }
 
                 current_point = CGPointMake(*f, *(f+1));
@@ -190,7 +192,8 @@ float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
 
     // If we ended without a close command, close it implicitly
     if (is_in_subpath && !is_first_point) {
-        area += (prev_point.x * first_point.y - first_point.x * prev_point.y);
+        area += (prev_point.x * first_point.y - first_point.x * prev_point.y);  // Flipped sign
+        area  = fabsf(area);  // Make sure area is positive (clockwise)
     }
 
     return area * 0.5f;

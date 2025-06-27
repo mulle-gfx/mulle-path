@@ -5,9 +5,33 @@
 
 #include "CGPoint+WindingNumber.h"
 
+//#define DEBUG_VERBOSE
 
 extern float   _CGPathBezierLength(CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, int depth);
 extern float   _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth);
+
+/*
+ * Helper function to convert geometric normal to topology-aware normal
+ */
+static CGVector   _CGPathGetTopologyAwareNormal( CGPath *path,
+                                                float fraction,
+                                                CGPoint position,
+                                                CGVector geometricNormal)
+{
+   CARotation   geometricRotation;
+   CARotation   correctedRotation;
+   float        correctedAngle;
+
+   // Convert geometric normal vector to rotation
+   geometricRotation = CARadiansAsAngleToRotation( atan2f( geometricNormal.dy, geometricNormal.dx));
+
+   // Get topology-aware corrected normal
+   correctedRotation = CGPathGetTopologyAwareNormalAtFraction( path, fraction, position, geometricRotation);
+
+   // Convert back to vector
+   correctedAngle = CARotationToAngle( correctedRotation);
+   return( (CGVector) { cosf( correctedAngle), sinf( correctedAngle) });
+}
 
 /*
  * CGPathGetPoseAtFraction - Get position and outward-pointing normal at a fraction along the path
@@ -16,12 +40,9 @@ extern float   _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth);
  * - Screen coordinates: Y increases downward (opposite of math coordinates)
  * - Normals point "outward" from filled areas toward empty space
  *
- * SIMPLIFIED APPROACH (POST-REWINDING):
- * Since we now rewind hole geometry to CW direction at path creation time:
- * - CGPathFillStyleSolid subpaths: CCW geometry -> normals point outward from fill
- * - CGPathFillStyleHole subpaths: CW geometry (rewound) -> normals point inward toward hole center
- *
- * This eliminates the need for complex fill context tracking!
+ * TOPOLOGY-AWARE APPROACH:
+ * Now uses CGPathGetTopologyAwareNormalAtFraction to ensure normals are correctly oriented
+ * based on the actual fill topology, including virtual closure for open paths.
  */
 CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
 {
@@ -54,7 +75,7 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
    int             cmd;
    int             current_winding;
    unsigned int    n;
-
+   CGVector        geometricNormal;
 
    assert( fraction >= 0.0f && fraction <= 1.0f);
 
@@ -83,9 +104,10 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
       cmd = (int) *f++;
       segment_count++;
 
+#ifdef DEBUG_VERBOSE
       mulle_fprintf(stderr, "DEBUG: Segment %d, cmd=%d, accumulated_length=%.3f, current_point=(%.3f,%.3f)\n",
              segment_count, cmd, accumulated_length, current_point.x, current_point.y);
-
+#endif
       switch( cmd)
       {
       case CGPathMoveCommand:
@@ -93,7 +115,9 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
          current_point.y = *f++;
          subpath_start   = current_point;
          current_winding = CARotationDirectionCounterClockWise;  // Reset to default
+#ifdef DEBUG_VERBOSE
          mulle_fprintf(stderr, "DEBUG:   MoveTo (%.3f, %.3f)\n", current_point.x, current_point.y);
+#endif
          break;
 
       case CGPathLineCommand:
@@ -103,9 +127,10 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
          dy              = end_point.y - current_point.y;
          segment_length  = sqrtf( dx * dx + dy * dy);
 
+#ifdef DEBUG_VERBOSE
          mulle_fprintf(stderr, "DEBUG:   LineTo (%.3f, %.3f), length=%.3f\n",
                 end_point.x, end_point.y, segment_length);
-
+#endif
          if( accumulated_length + segment_length >= target_distance)
          {
             t = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -114,17 +139,20 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             mulle_fprintf(stderr, "DEBUG:   FOUND in line segment at t=%.3f\n", t);
 
-            // Simple geometric normal calculation
+            // Calculate geometric normal first
             if( segment_length > 0)
             {
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { dy / segment_length, -dx / segment_length};
+                  geometricNormal = (CGVector) { dy / segment_length, -dx / segment_length};
                }
                else
                {
-                  result.normal = (CGVector) { -dy / segment_length, dx / segment_length};
+                  geometricNormal = (CGVector) { -dy / segment_length, dx / segment_length};
                }
+
+               // Apply topology-aware correction
+               result.normal = _CGPathGetTopologyAwareNormal( path, fraction, result.position, geometricNormal);
             }
             return( result);
          }
@@ -196,9 +224,10 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
             float start_radians = atan2f(current_point.y - center_point.y, current_point.x - center_point.x);
             float end_radians = atan2f(end_point.y - center_point.y, end_point.x - center_point.x);
 
+#ifdef DEBUG_VERBOSE
             mulle_fprintf(stderr, "DEBUG: Circle segment: start_radians=%.3f, end_radians=%.3f\n",
                  start_radians, end_radians);
-
+#endif
             // Calculate angle difference
             float angle_diff = end_radians - start_radians;
 
@@ -222,8 +251,11 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
                 result.position = CGPointMake(center_point.x + radius * cosf(interpolated_radians),
                                              center_point.y + radius * sinf(interpolated_radians));
 
-                // Calculate normal - points outward from center
-                result.normal = (CGVector) { cosf(interpolated_radians), sinf(interpolated_radians) };
+                // Calculate geometric normal - points outward from center
+                geometricNormal = (CGVector) { cosf(interpolated_radians), sinf(interpolated_radians) };
+
+                // Apply topology-aware correction
+                result.normal = _CGPathGetTopologyAwareNormal( path, fraction, result.position, geometricNormal);
 
                 return result;
             }
@@ -240,9 +272,10 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
          end.y         = *f++;
          segment_length = _CGPathQuadLength( current_point, cp, end, 0);
 
+#ifdef DEBUG_VERBOSE
          mulle_fprintf(stderr, "DEBUG:   QuadCurve: cp=(%.3f,%.3f), end=(%.3f,%.3f), length=%.3f\n",
                 cp.x, cp.y, end.x, end.y, segment_length);
-
+#endif
          if( accumulated_length + segment_length >= target_distance)
          {
             t  = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -253,7 +286,7 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             mulle_fprintf(stderr, "DEBUG:   FOUND in quad curve at t=%.3f\n", t);
 
-            // Calculate tangent and normal
+            // Calculate tangent and geometric normal
             tx = 2 * u * (cp.x - current_point.x) + 2 * t * (end.x - cp.x);
             ty = 2 * u * (cp.y - current_point.y) + 2 * t * (end.y - cp.y);
             tangent_length = sqrtf( tx * tx + ty * ty);
@@ -262,12 +295,15 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
             {
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
+                  geometricNormal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
                else
                {
-                  result.normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
+                  geometricNormal = (CGVector) { -ty / tangent_length, tx / tangent_length};
                }
+
+               // Apply topology-aware correction
+               result.normal = _CGPathGetTopologyAwareNormal( path, fraction, result.position, geometricNormal);
             }
             return( result);
          }
@@ -287,9 +323,10 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
          end.y          = *f++;
          segment_length = _CGPathBezierLength( current_point, cp1, cp2, end, 0);
 
+#ifdef DEBUG_VERBOSE
          mulle_fprintf(stderr, "DEBUG:   BezierCurve: cp1=(%.3f,%.3f), cp2=(%.3f,%.3f), end=(%.3f,%.3f), length=%.3f\n",
                 cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y, segment_length);
-
+#endif
          if( accumulated_length + segment_length >= target_distance)
          {
             t   = (segment_length > 0) ? (target_distance - accumulated_length) / segment_length : 0.0f;
@@ -303,7 +340,7 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
 
             mulle_fprintf(stderr, "DEBUG:   FOUND in bezier curve at t=%.3f\n", t);
 
-            // Calculate tangent and normal
+            // Calculate tangent and geometric normal
             tx = 3 * u2 * (cp1.x - current_point.x) + 6 * u * t * (cp2.x - cp1.x) + 3 * t2 * (end.x - cp2.x);
             ty = 3 * u2 * (cp1.y - current_point.y) + 6 * u * t * (cp2.y - cp1.y) + 3 * t2 * (end.y - cp2.y);
             tangent_length = sqrtf( tx * tx + ty * ty);
@@ -312,12 +349,15 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
             {
                if( current_winding == CARotationDirectionCounterClockWise)
                {
-                  result.normal = (CGVector) { ty / tangent_length, -tx / tangent_length};
+                  geometricNormal = (CGVector) { ty / tangent_length, -tx / tangent_length};
                }
                else
                {
-                  result.normal = (CGVector) { -ty / tangent_length, tx / tangent_length};
+                  geometricNormal = (CGVector) { -ty / tangent_length, tx / tangent_length};
                }
+
+               // Apply topology-aware correction
+               result.normal = _CGPathGetTopologyAwareNormal( path, fraction, result.position, geometricNormal);
             }
             return( result);
          }

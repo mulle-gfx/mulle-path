@@ -259,6 +259,23 @@ static inline CARotation   _CGPathGetRotationAtFraction( CGPath *path, float fra
 }
 
 
+// rarely useful, but sometimes you have a better idea, what the bbox
+// is supposed to be (like freetype f.e.)
+static inline void   _CGPathSetBounds( CGPath *path, CGRect bbox)
+{
+   path->_bbox        = bbox;
+   path->_cacheFlags |= CGPathCacheBoundsValid;
+}
+
+// even less useful, could play havoc with interpolation
+static inline void   _CGPathSetLength( CGPath *path, CGFloat length)
+{
+   path->_length      = length;
+   path->_cacheFlags |= CGPathCacheLengthValid;
+}
+
+
+
 //
 // standard API was too weird...
 // The names are supposed to be the same here, but use mulle-geometry.
@@ -474,4 +491,11 @@ static inline int CGPathGetLastCommandType(CGPath *path)
    lastCmd = CGPathGetLastCommand( path);
    return lastCmd ? (int) *lastCmd : -1;
 }
+
+int         CGPathGetWindingNumberAtPoint( CGPath *path, CGPoint point);
+int         CGPathGetWindingNumberAtPointWithVirtualClosure( CGPath *path, CGPoint point);
+CARotation  CGPathGetTopologyAwareNormalAtFraction( CGPath *path,
+                                                    float fraction,
+                                                    CGPoint position,
+                                                    CARotation geometricNormal);
 #endif

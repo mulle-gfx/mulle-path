@@ -1002,12 +1002,14 @@ void _CGPathFixWindingDirections(CGPath *path)
       mulle_fprintf( stderr, "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
                      subpath_index, (long)(current - floats), move_point.x, move_point.y);
 
-      // Skip the MoveTo command
+      // DON'T skip the MoveTo - include it in geometry_start
+      geometry_start = current;  // ← Include the MoveTo command
+
+      // Skip MoveTo for continuing the loop
       current += 3;
 
       // Find the end of this subpath and collect geometry commands
       subpath_end        = sentinel;
-      geometry_start     = current;
       geometry_end       = current;
       has_close_subpath  = 0;
       fill_style         = CGPathFillStyleSolid; // Default assumption (now CW)
@@ -1089,7 +1091,7 @@ void _CGPathFixWindingDirections(CGPath *path)
          subpath_end = sentinel;
       }
 
-      // Calculate geometry length (exclude MoveTo, CloseSubpath, FillStyle)
+      // Calculate geometry length (now includes MoveTo)
       geometry_length = geometry_end - geometry_start;
 
       mulle_fprintf( stderr, "DEBUG: Subpath %d has %u geometry floats, fill_style=%d, has_close=%d\n",
@@ -1098,7 +1100,7 @@ void _CGPathFixWindingDirections(CGPath *path)
       // Only process if we have geometry commands
       if( geometry_length > 0)
       {
-         // Calculate area for geometry commands only
+         // Calculate area with MoveTo included
          area = _CGPathCalculateAreaForCommands( geometry_start, geometry_length);
 
          mulle_fprintf( stderr, "DEBUG: Subpath %d geometry area = %.6f\n", subpath_index, area);
@@ -1112,7 +1114,7 @@ void _CGPathFixWindingDirections(CGPath *path)
          {
             // Only process non-zero area subpaths
             should_be_clockwise = (fill_style == CGPathFillStyleSolid);
-            is_clockwise        = (area > 0.0f);
+            is_clockwise        = (area >= 0.0f);
 
             mulle_fprintf( stderr, "DEBUG: Subpath %d should be clockwise: %d, is clockwise: %d\n",
                            subpath_index, should_be_clockwise, is_clockwise);
