@@ -20,15 +20,15 @@ float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
     if (!commands || count == 0)
         return 0.0f;
 
-    float          *f;
-    float          *sentinel;
-    float           area = 0.0f;
-    CGPoint         first_point = CGPointZero;
-    CGPoint         prev_point = CGPointZero;
-    CGPoint         current_point = CGPointZero;
-    int             cmd;
-    int             is_first_point = 1;
-    int             is_in_subpath = 0;
+    float     f;
+    float     sentinel;
+    float     area = 0.0f;
+    CGPoint   first_point = CGPointZero;
+    CGPoint   prev_point = CGPointZero;
+    CGPoint   current_point = CGPointZero;
+    int       cmd;
+    int       is_first_point = 1;
+    int       is_in_subpath = 0;
 
     f        = commands;
     sentinel = &commands[count];

@@ -282,11 +282,11 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      CGColor             fillColor;
      CGPoint             mouseLocation;
      NSUInteger          index;
-     CAQuadratic         quadratic;
+     CACubic         quadratic;
 
      canvas        = [layer canvas];
      mouseLocation = [context mouseLocation];
-     quadratic     = CAQuadraticLinear;
+     quadratic     = CACubicLinear;
 
 #ifndef DEBUG_NORMAL
      index = ([context numberOfFrames] >> 8) % 7;
@@ -298,7 +298,7 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      case 3  : path = examplePath3( YES); break;  // squares + hole
      case 4  : path = examplePath1( YES); break;  // star
      case 5  : path = examplePath5( YES); break;  // star + hole
-     case 6  : path = examplePath6( YES); quadratic = CAQuadraticMake( 0.0f, 0.7f, 0.96f, 1.0f); break;  // shapes in shapes
+     case 6  : path = examplePath6( YES); quadratic = CACubicMake( 0.0f, 0.7f, 0.96f, 1.0f); break;  // shapes in shapes
      }
 #else
      path       = examplePath6( YES);
@@ -356,7 +356,7 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 
      // draw circle gliding along path with hair
      fraction = ([context numberOfFrames] & 0xFF) / (float) 0xFF;
-     fraction = _CAQuadraticGetValue( quadratic, fraction);
+     fraction = _CACubicGetValue( quadratic, fraction);
 
      CAPose pointAndNormal = CGPathGetPoseAtFraction( zoomedPath, fraction);
      center = pointAndNormal.position;

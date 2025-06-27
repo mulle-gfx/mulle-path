@@ -128,7 +128,7 @@ enum CGPathCommand
 
 
 typedef uintptr_t  CGPathFillStyle;
-typedef uintptr_t  CGPathCommand;
+typedef intptr_t   CGPathCommand;
 
 //
 // A CGPath can be useful, if you want to keep path information for multiple
@@ -185,29 +185,13 @@ struct CGPath   *CGPathByApplyingTransform( CGPath *path,
 
 // will return CGPointNull if point is not on a stroked path with the given stroke width
 CGPoint   CGPathNearestStrokePoint( CGPath *path, CGPoint point, CGFloat strokeWidth);
-int   CGPathContainsFillPoint( CGPath *path, CGPoint point);
+int       CGPathContainsFillPoint( CGPath *path, CGPoint point);
 
 
 static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)
 {
    return( mulle_floatarray_get_allocator( &path->_floats));
 }
-
-// TODO: i think this should die
-// should only be set
-static inline void   _CGPathSetBounds( CGPath *path, CGRect bbox)
-{
-   path->_bbox        = bbox;
-   path->_cacheFlags |= CGPathCacheBoundsValid;
-}
-
-// should only be set
-static inline void   _CGPathSetLength( CGPath *path, CGFloat length)
-{
-   path->_length      = length;
-   path->_cacheFlags |= CGPathCacheLengthValid;
-}
-
 
 
 CGRect    _CGPathComputeFineBounds( CGPath *path);

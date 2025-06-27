@@ -20,6 +20,5 @@ set( SOURCES
 ../src/CGPoint+Distance.c
 ../src/CGPoint+WindingNumber.c
 src/main-draw-circle.m
-src/main-hole.m
 src/main-path.m
 )

@@ -39,21 +39,11 @@
 
 
 
-// The upward/downward crossing terminology comes from the mathematical definition:
-//
-//     Upward crossing: When a line segment crosses the horizontal ray from left to right while going from below the ray to above it (y increases)
-//     Downward crossing: When a line segment crosses the horizontal ray from left to right while going from above the ray to below it (y decreases)
-//
 // This is part of the standard winding number algorithm, which you can find in:
 //
 //     "Computational Geometry: Algorithms and Applications" by de Berg, Cheong, van Kreveld, and Overmars
 //     "Computational Geometry in C" by Joseph O'Rourke
 //     Various ACM and IEEE papers on point-in-polygon testing
-//
-// The +1/-1 values correspond to:
-//
-//     +1: Counterclockwise contribution to winding number
-//     -1: Clockwise contribution to winding number
 //
 // When you sum all these contributions around a closed polygon, you get the total winding number, which tells you if a point is inside (non-zero winding) or outside (zero winding) the polygon.
 
@@ -67,10 +57,5 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
                                      CGFloat startAngle,
                                      CGFloat endAngle,
                                      CARotationDirection direction);
-int   CGPointGetWindingNumberForCircleSegment( CGPoint point,
-                                              CGPoint start_point,
-                                              CGPoint end_point,
-                                              CGFloat radius,
-                                              CARotationDirection direction);
 
 #endif

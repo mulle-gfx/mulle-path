@@ -225,7 +225,7 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
  * 1. First checking if point is near boundary using CGPathNearestStrokePoint()
  * 2. Then calling this function only for non-boundary points
  */
-int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
+int   CGPathContainsFillPoint( CGPath *path, CGPoint point)
 {
    int            closed;
    CGPoint        current_point;

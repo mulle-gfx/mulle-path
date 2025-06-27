@@ -2,7 +2,7 @@
 //  CGPoint+WindingNumber.c
 //  mulle-path
 //
-//  Copyright (c) <|YEAR|> Nat! - Mulle kybernetiK.
+//  Copyright (c) 2025 Nat! - Mulle kybernetiK.
 //  All rights reserved.
 //
 //
@@ -32,6 +32,127 @@
 //  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 //  POSSIBILITY OF SUCH DAMAGE.
 //
+
+/*
+ * =============================================================================
+ * WINDING NUMBERS AND FILL RULES - TECHNICAL REFERENCE
+ * =============================================================================
+ *
+ * PURPOSE:
+ * This file implements winding number calculations for point-in-polygon testing
+ * using the ray casting algorithm. It supports the non-zero winding rule used
+ * by mulle-path and nanovg for complex polygon filling with holes.
+ *
+ * FUNDAMENTAL CONCEPTS:
+ *
+ * ## What is a Winding Number?
+ * The winding number is an integer that measures how many times a polygon winds
+ * around a given point. It's calculated by casting a ray from the point to
+ * infinity and counting edge crossings:
+ * - Each upward crossing (edge goes from below to above the ray) adds +1
+ * - Each downward crossing (edge goes from above to below the ray) subtracts -1
+ * - The final sum is the winding number
+ *
+ * ## Coordinate System Impact:
+ * mulle-path uses SCREEN COORDINATES (Y increases downward), which affects
+ * the relationship between geometric winding direction and fill behavior:
+ *
+ * GEOMETRIC WINDING vs FILL BEHAVIOR:
+ * - Clockwise geometric winding    → Positive winding number → SOLID FILL
+ * - CounterClockwise geometric winding → Negative winding number → HOLE FILL
+ *
+ * ## Fill Style Mappings:
+ *
+ * enum CGPathFillStyle {
+ *    CGPathFillStyleSolid = CARotationDirectionClockWise,       // +1 winding
+ *    CGPathFillStyleHole  = CARotationDirectionCounterClockWise // -1 winding
+ * };
+ *
+ *
+ * ## Non-Zero Winding Rule:
+ * A point is considered INSIDE the filled region if its total winding number
+ * is NON-ZERO after considering all subpaths:
+ * - Solid subpaths contribute positive winding numbers
+ * - Hole subpaths contribute negative winding numbers
+ * - Final winding number ≠ 0 → point is INSIDE (filled)
+ * - Final winding number = 0 → point is OUTSIDE (not filled)
+ *
+ * PRACTICAL EXAMPLE - SQUARE WITH CIRCULAR HOLE:
+ *
+ * // Create outer square (clockwise = solid fill)
+ * CGPathMoveToPoint(path, CGPointMake(0, 0));     // Start top-left
+ * CGPathAddLineToPoint(path, CGPointMake(10, 0)); // → top-right
+ * CGPathAddLineToPoint(path, CGPointMake(10, 10));// ↓ bottom-right
+ * CGPathAddLineToPoint(path, CGPointMake(0, 10)); // ← bottom-left
+ * CGPathCloseSubpath(path);                       // ↑ back to start
+ * // Winding: Clockwise → +1 for points inside square
+ *
+ * // Create inner circle (counterclockwise = hole)
+ * CGPathMoveToPoint(path, CGPointMake(8, 5));     // Start right side
+ * CGPathAddArcWithCenter(path,
+ *                       CGPointMake(5, 5),        // center
+ *                       3.0f,                     // radius
+ *                       CARadiansToAngle(0),      // start angle 0°
+ *                       0.5);                     // +180° (CCW)
+ * CGPathCloseSubpath(path);
+ * CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
+ * // Winding: CounterClockwise → -1 for points inside circle
+ *
+ * // WINDING NUMBER ANALYSIS:
+ * // Point at (2, 2) - inside square, outside circle:
+ * //   Square contributes: +1, Circle contributes: 0 → Total: +1 → FILLED
+ * // Point at (5, 5) - inside square, inside circle:
+ * //   Square contributes: +1, Circle contributes: -1 → Total: 0 → NOT FILLED
+ * // Point at (15, 15) - outside both:
+ * //   Square contributes: 0, Circle contributes: 0 → Total: 0 → NOT FILLED
+ *
+ *
+ * ## Ray Casting Algorithm Details:
+ * For each polygon edge from point A to point B:
+ * 1. Check if edge crosses horizontal ray extending right from test point
+ * 2. Calculate X-coordinate where edge intersects ray:
+ *    cross_x = A.x + (test_y - A.y) * (B.x - A.x) / (B.y - A.y)
+ * 3. If cross_x > test_x (crossing is to the right of test point):
+ *    - Upward crossing (A.y ≤ test_y < B.y): winding += 1
+ *    - Downward crossing (A.y > test_y ≥ B.y): winding -= 1
+ * 4. Sum all crossings to get final winding number
+ *
+ * ## Edge Cases Handled:
+ * - Horizontal edges: Never contribute to winding (parallel to ray)
+ * - Vertex touching: Careful inequality handling prevents double-counting
+ * - Curved segments: Approximated using linear segments via sampling
+ * - Degenerate paths: Zero-length segments return 0 winding contribution
+ *
+ * ## Performance Considerations:
+ * - Bezier curves: Sampled with 20 linear segments for accuracy vs speed
+ * - Quadratic curves: Sampled with 15 linear segments
+ * - Arcs: Sampled with 20 linear segments with proper angle normalization
+ * - Early termination possible when winding number suffices for fill decision
+ *
+ * ## Integration with nanovg:
+ * This implementation provides the mathematical foundation for nanovg's
+ * non-zero winding rule. The winding directions are automatically corrected
+ * during path processing to ensure consistent fill behavior regardless of
+ * how the user originally defined the path vertices.
+ *
+ * ## CRITICAL: nanovg vs mulle-path Winding Conventions:
+ * **nanovg and mulle-path use OPPOSITE default winding conventions:**
+ *
+ *
+ * // nanovg: CCW = fill, CW = hole
+ * #define NVG_CCW  1    // Counter-clockwise = DEFAULT FILL
+ * #define NVG_CW   2    // Clockwise = HOLE
+ *
+ * // mulle-path: CW = fill, CCW = hole
+ * CGPathFillStyleSolid = CARotationDirectionClockWise,     // CW = DEFAULT FILL
+ * CGPathFillStyleHole  = CARotationDirectionCounterClockWise // CCW = HOLE
+ *
+ *
+ * The path processing system handles this conversion automatically during rendering.
+ *
+ * =============================================================================
+ */
+
 #include "CGPoint+WindingNumber.h"
 
 //
@@ -40,171 +161,35 @@
 //
 // https://github.com/memononen/nanovg/issues/598
 //
-
-
 //
-// ## Signed Area Calculation
-//
-// NanoVG uses the **shoelace formula** (also called the surveyor's formula) to calculate the signed area of a polygon:
-//
-// ```c:src/nanovg.c
-// static float nvg__polyArea(NVGpoint* pts, int npts)
-// {
-//     int i;
-//     float area = 0;
-//     for (i = 0; i < npts; i++) {
-//         int j = (i + 1) % npts;
-//         area += pts[i].x * pts[j].y;
-//         area -= pts[j].x * pts[i].y;
-//     }
-//     return area * 0.5f;
-// }
-// ```
-//
-// ## Winding Direction Detection
-//
-// The sign of the area determines the winding direction:
-//
-// ```c:src/nanovg.c
-// static void nvg__pathWinding(NVGcontext* ctx, int dir)
-// {
-//     NVGpathCache* cache = ctx->cache;
-//     NVGpath* path;
-//     int i, j;
-//
-//     if (cache->npaths > 0) {
-//         path = &cache->paths[cache->npaths-1];
-//
-//         // Calculate signed area
-//         float area = nvg__polyArea(path->fill, path->nfill);
-//
-//         // Determine if reversal is needed
-//         if (dir == NVG_CCW) {
-//             // Want counter-clockwise, but got clockwise
-//             if (area > 0.0f) {
-//                 nvg__polyReverse(path->fill, path->nfill);
-//             }
-//         } else { // NVG_CW
-//             // Want clockwise, but got counter-clockwise
-//             if (area < 0.0f) {
-//                 nvg__polyReverse(path->fill, path->nfill);
-//             }
-//         }
-//     }
-// }
-// ```
-//
-// ## The Reversal Decision Logic
-//
-// Here's the complete decision matrix:
-//
-// ```c:src/nanovg.c
-// // This happens during path flattening
-// static void nvg__flattenPaths(NVGcontext* ctx)
-// {
-//     NVGpathCache* cache = ctx->cache;
-//     NVGpath* path;
-//     int i;
-//
-//     for (i = 0; i < cache->npaths; i++) {
-//         path = &cache->paths[i];
-//
-//         if (path->nfill > 2) {
-//             // Calculate the signed area
-//             float area = 0.0f;
-//             NVGpoint* pts = path->fill;
-//
-//             for (int j = 0; j < path->nfill; j++) {
-//                 int k = (j + 1) % path->nfill;
-//                 area += (pts[k].x - pts[j].x) * (pts[k].y + pts[j].y);
-//             }
-//
-//             // Store the winding direction
-//             path->winding = (area < 0.0f) ? NVG_CCW : NVG_CW;
-//
-//             // Apply reversal based on fill rule and context
-//             if (ctx->fillRule == NVG_NONZERO) {
-//                 // For non-zero fill rule, alternate windings create holes
-//                 if ((i % 2 == 1) && (path->winding == NVG_CW)) {
-//                     // Odd paths should be counter-clockwise (holes)
-//                     nvg__polyReverse(path->fill, path->nfill);
-//                     path->winding = NVG_CCW;
-//                 }
-//             }
-//         }
-//     }
-// }
-// ```
-//
-// ## Visual Example of the Algorithm
-//
-// ```c:example_decision.c
-// // Example: Rectangle drawn in different orders
-//
-// // Case 1: Clockwise rectangle (area > 0)
-// // Points: (0,0) -> (100,0) -> (100,100) -> (0,100)
-// // Calculation: 0*0 + 100*100 + 100*100 + 0*0 - (100*0 + 100*100 + 0*100 + 0*0)
-// //            = 20000 - 10000 = 10000 > 0 (CLOCKWISE)
-//
-// // Case 2: Counter-clockwise rectangle (area < 0)
-// // Points: (0,0) -> (0,100) -> (100,100) -> (100,0)
-// // Calculation: 0*100 + 0*100 + 100*0 + 100*0 - (0*0 + 100*100 + 100*100 + 0*0)
-// //            = 0 - 20000 = -20000 < 0 (COUNTER-CLOCKWISE)
-// ```
-//
-// ## The Actual Reversal Implementation
-//
-// ```c:src/nanovg.c
-// static void nvg__polyReverse(NVGpoint* pts, int npts)
-// {
-//     NVGpoint tmp;
-//     int i = 0, j = npts-1;
-//     while (i < j) {
-//         tmp = pts[i];
-//         pts[i] = pts[j];
-//         pts[j] = tmp;
-//         i++;
-//         j--;
-//     }
-// }
-// ```
-//
-// ## Key Decision Factors
-//
-// 1. **Signed Area Sign**:
-//    - Positive area = Clockwise winding
-//    - Negative area = Counter-clockwise winding
-//
-// 2. **Path Order in Sequence**:
-//    - First path (index 0): Usually kept as fill (clockwise)
-//    - Subsequent paths: May be reversed to create holes
-//
-// 3. **Fill Rule Context**:
-//    - `NVG_NONZERO`: Alternating windings create holes
-//    - `NVG_EVENODD`: All paths can have same winding
-//
-// The reversal decision is made **automatically** based on mathematical calculation of the polygon's signed area, not on user intent. This ensures consistent rendering regardless of how the user originally defined the path vertices.
-//
-
 int   CGPointGetWindingNumberForLine( CGPoint point, CGPoint start, CGPoint end)
 {
    float cross_x;
 
    // Check if segment crosses horizontal ray from point to the right
-   if (start.y <= point.y) {
-      if (end.y > point.y) { // Upward crossing
+   if( start.y <= point.y)
+   {
+      if( end.y > point.y) // Upward crossing
+      {
          cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
-         if (cross_x > point.x)
-            return 1;
-      }
-   } else {
-      if (end.y <= point.y) { // Downward crossing
-         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
-         if (cross_x > point.x)
-            return -1;
+         if( cross_x > point.x)
+         {
+            return( 1);
+         }
       }
    }
-   return 0;
+   else
+   {
+      if( end.y <= point.y) // Downward crossing
+      {
+         cross_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y);
+         if( cross_x > point.x)
+         {
+            return( -1);
+         }
+      }
+   }
+   return( 0);
 }
 
 
@@ -368,53 +353,3 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
    return( winding);
 }
 
-int   CGPointGetWindingNumberForCircleSegment( CGPoint point,
-                                              CGPoint start_point,
-                                              CGPoint end_point,
-                                              CGFloat radius,
-                                              CARotationDirection direction)
-{
-   float chord_dx = end_point.x - start_point.x;
-   float chord_dy = end_point.y - start_point.y;
-   float chord_length = sqrtf(chord_dx * chord_dx + chord_dy * chord_dy);
-
-   // Handle degenerate cases
-   if( chord_length == 0.0f)
-   {
-      return( 0); // No winding contribution for zero-length segment
-   }
-
-   if( chord_length > 2.0f * radius)
-   {
-      // Treat as straight line when radius is too small
-      return( CGPointGetWindingNumberForLine( point, start_point, end_point));
-   }
-
-   // Calculate circle center
-   CGPoint mid_point = CGPointMake((start_point.x + end_point.x) / 2.0f,
-                                  (start_point.y + end_point.y) / 2.0f);
-
-   // Distance from chord midpoint to circle center
-   float h = sqrtf(radius * radius - (chord_length * chord_length) / 4.0f);
-
-   // Unit vector perpendicular to chord
-   float perp_x = -chord_dy / chord_length;
-   float perp_y = chord_dx / chord_length;
-
-   // Apply direction (CW vs CCW determines which side of chord)
-   if( direction == CARotationDirectionClockWise)
-   {
-      perp_x = -perp_x;
-      perp_y = -perp_y;
-   }
-
-   CGPoint center = CGPointMake(mid_point.x + h * perp_x,
-                               mid_point.y + h * perp_y);
-
-   // Calculate start and end angles
-   float startAngle = atan2f(start_point.y - center.y, start_point.x - center.x);
-   float endAngle = atan2f(end_point.y - center.y, end_point.x - center.x);
-
-   // Use existing CGPointGetWindingNumberForArc function
-   return( CGPointGetWindingNumberForArc( point, center, radius, startAngle, endAngle, direction));
-}
