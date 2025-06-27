@@ -11,9 +11,9 @@ extern float   _CGPathQuadLength(CGPoint p0, CGPoint p1, CGPoint p2, int depth);
 
 int _CGPathFindWindingForCurrentSubpath(float **f, float *sentinel, int default_winding)
 {
-   int cmd;
-   float *current;
-   int winding;
+   int     cmd;
+   float   *current;
+   int      winding;
 
    current = *f;
 
@@ -94,19 +94,13 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
    CGPoint         cp;
    CGPoint         cp1;
    CGPoint         cp2;
-   CGPoint         center;
    CGPoint         current_point;
    CGPoint         end;
    CGPoint         end_point;
    CGPoint         subpath_start;
    float          *f;
    float          *sentinel;
-   float           a0;
-   float           a1;
    float           accumulated_length;
-   float           angle;
-   float           angle_diff;
-   float           dir;
    float           dx;
    float           dy;
    float           radius;

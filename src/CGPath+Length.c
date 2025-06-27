@@ -108,7 +108,6 @@ CGFloat   _CGPathComputeLength( CGPathRef path)
     unsigned int    n;
     float           *f;
     float           *sentinel;
-    float           a0, a1;
     CGFloat         length;
     CGPoint         current_point;
     CGPoint         subpath_start;

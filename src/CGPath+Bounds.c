@@ -342,11 +342,6 @@ CGRect   _CGPathComputeCoarseBounds( CGPathRef path)
     unsigned int    n;
     float           *f;
     float           *sentinel;
-    float           a0;
-    float           a1;
-    float           dir;
-    float           tmp;
-    float           radius;
     CGPoint         point;
     CGPoint         current_point;
     CGRect          bbox;

@@ -36,12 +36,12 @@
  * - Start point is implicit (current point), end point is explicit
  * - Angles are normalized using fmodf for consistency
  * - Last segment always ends precisely at the specified end angle
- * - Direction (CW/CCW) is preserved through sign of angle step
+ * - Direction (CW/CCW) is preserved through angle differences (pick shortest)
  *
  * REWINDING BEHAVIOR:
- * - When subpaths are marked as holes, geometry is rewound (reversed)
+ * - When subpaths are marked as holes, geometry is **rewound (reversed) when needed**
  * - For circle segments: center remains the same, start/end points swap
- * - Properly preserves geometric correctness via shortest arc path
+ * - Properly preserves geometric correctness
  * - Critical for correct normal calculations and fill operations
  *
  * NANOVG FILL RULES (CRITICAL - READ CAREFULLY):
@@ -64,11 +64,11 @@
  *   2. [Geometry commands...] (optional: Line, Quad, Bezier, CircleSegment)
  *   3. [CGPathCloseSubpathCommand] (optional, at most one per subpath)
  *   4. [CGPathFillStyleCommand] (optional, at most one per subpath)
- * - IF both CloseSubpath AND FillStyle are present, FillStyle MUST follow CloseSubpath
- * - CloseSubpath and FillStyle are metadata - they don't affect geometry area calculations
+ * - IF FillStyle is present, FillStyle MUST follow a CloseSubpath
+ * - CloseSubpath and FillStyle are metadata - they don't add geometry
  * - Only geometry commands (Line, Quad, Bezier, CircleSegment) count for winding/area
  *
- * ARCHITECTURE:
+ * * ARCHITECTURE:
  * - Always mutable (no separate mutable/immutable types)
  * - Caches bounding box and length for performance
  * - Advanced interpolation with fill-context-aware normal calculations
@@ -77,18 +77,14 @@
  *   while keeping explicit CGPathFillStyleCommand for nanovg compatibility
  *
  *  * AS AN AI YOU WILL NEED TO READ THIS:
+ *
  * These are your usual problems:
- *
- * I was overthinking everything instead of keeping it simple
- * I kept adding unnecessary complexity to handle edge cases that didn't need special treatment
- * I focused too much on angle normalization minutiae rather than the overall algorithm
- * I missed the elegant solution of forcing the last segment to end exactly at a1
- * The solution you provided is clean, direct, and handles all cases properly without unnecessary complexity.
- * It's exactly what was needed - simple rules for segment count, proper direction handling, and precise
- * endpoint control.
- *
- * I should have stepped back and thought about the fundamental approach rather than diving into complicated
- * special-case handling. This is a good reminder that sometimes the simplest solution is the best.
+ * - You overthink everything instead of keeping it simple
+ * - You keep adding unnecessary complexity to handle edge cases that don't need special treatment
+ * - You focus too much on angle normalization minutiae rather than the overall algorithm
+ * - You miss the elegant solutions consistently. So you should step back and think about the
+ * - fundamental approach rather than diving into complicated special-case handling.
+ * - The simplest solution is ususally best.
  *
  * =============================================================================
  */
@@ -99,8 +95,17 @@
 //#include <math.h>
 //#include "CGTypes.h"
 
-// values are NOT nanovg compatible
 
+
+// MEMO: to future self. CGPath is legacy support. Create a new
+//       API, just with simple shapes. Only one Move (or bette NO)
+//       and one Close command (also could be just transformed to lineTo)
+//       And one fillStyle preferably set beforehand. Complex paths
+//       are then "just" an array of these simple shapes and you can
+//       nicely interpolate over them still. Simplifies so much
+//       for most use cases.
+
+// values are NOT nanovg compatible
 enum CGPathFillStyle
 {
    CGPathFillStyleSolid = CARotationDirectionClockWise,  // default
@@ -135,7 +140,7 @@ typedef uintptr_t  CGPathCommand;
 
 //
 // This is always mutable, but CGMutablePathRef is kept in the API for
-// slightly better compatibility.
+// slightly better compatibility with legacy code.
 //
 // TODO: store commands in _floats for simplicity and compatiblilty with
 //       nanovg
@@ -188,18 +193,18 @@ static inline struct mulle_allocator  *_CGPathGetAllocator( struct CGPath *path)
    return( mulle_floatarray_get_allocator( &path->_floats));
 }
 
-
+// TODO: i think this should die
 // should only be set
 static inline void   _CGPathSetBounds( CGPath *path, CGRect bbox)
 {
-   path->_bbox = bbox;
+   path->_bbox        = bbox;
    path->_cacheFlags |= CGPathCacheBoundsValid;
 }
 
 // should only be set
 static inline void   _CGPathSetLength( CGPath *path, CGFloat length)
 {
-   path->_length = length;
+   path->_length      = length;
    path->_cacheFlags |= CGPathCacheLengthValid;
 }
 
@@ -248,25 +253,25 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction);
 // Public functions
 static inline CGPoint   CGPathGetPointAtFraction( CGPath *path, float fraction)
 {
-    return( CAPoseGetPosition( CGPathGetPoseAtFraction(path, fraction)));
+   return( CAPoseGetPosition( CGPathGetPoseAtFraction(path, fraction)));
 }
 
 
 static inline CARotation   CGPathGetRotationAtFraction( CGPath *path, float fraction)
 {
-    return( CAPoseGetRotation( CGPathGetPoseAtFraction( path, fraction)));
+   return( CAPoseGetRotation( CGPathGetPoseAtFraction( path, fraction)));
 }
 
 // Public functions
 static inline CGPoint   _CGPathGetPointAtFraction( CGPath *path, float fraction)
 {
-    return( CAPoseGetPosition( _CGPathGetPoseAtFraction(path, fraction)));
+   return( CAPoseGetPosition( _CGPathGetPoseAtFraction(path, fraction)));
 }
 
 
 static inline CARotation   _CGPathGetRotationAtFraction( CGPath *path, float fraction)
 {
-    return( CAPoseGetRotation( _CGPathGetPoseAtFraction( path, fraction)));
+   return( CAPoseGetRotation( _CGPathGetPoseAtFraction( path, fraction)));
 }
 
 
@@ -277,22 +282,27 @@ static inline CARotation   _CGPathGetRotationAtFraction( CGPath *path, float fra
 // winding is different...
 // https://developer.apple.com/documentation/coregraphics/1411201-cgpathaddpath?language=objc
 //
-void CGPathMoveToPoint(CGPath *path, CGPoint point);
-void CGPathAddLineToPoint(CGPath *path, CGPoint point);
-void CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point);
-void CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point);
-void CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point);
-void CGPathCloseSubpath(CGPath *path);
+void   CGPathMoveToPoint(CGPath *path, CGPoint point);
+void   CGPathAddLineToPoint(CGPath *path, CGPoint point);
+void   CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point);
+void   CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point);
+void   CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point);
 // next call must be  CGPathMoveToPoint again
-// you must call CGPathSetSubpathFillStyle at the end of the CGPath construction
-// or hittesting may not work properly
-void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value);
+void   CGPathCloseSubpath(CGPath *path);
+// you must call CGPathCloseSubpath if you want to create a hole, you can
+// not have an open hole. If you need this you can need to draw manually
+// nanovg can do this
+
+// you need to call this only to create a hole, so
+// CGPathSetSubpathFillStyle( path, CGPathFillStyleFill) is superflous in
+// all cases
+void   CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value);
 
 
-void  CGPathAddArcToPoint( CGPath *path,
-                          CGPoint control1,
-                          CGPoint point,
-                          CGFloat radius);
+void   CGPathAddArcToPoint( CGPath *path,
+                            CGPoint control1,
+                            CGPoint point,
+                            CGFloat radius);
 
 //
 // *** this the function you _should_ use, because its much easier to reason
@@ -428,17 +438,16 @@ static inline void  CGPathFixWindingDirectionsIfNeeded( CGPath *path)
 //
 static inline float   CGPathCalculateArea(CGPath *path)
 {
-    if (!path)
+    unsigned int   count;
+    float          *floats;
+
+    if( ! path)
         return 0.0f;
 
-    unsigned int count = _mulle_floatarray_get_count(&path->_floats);
-    if (count == 0)
-        return 0.0f;
+    count  = _mulle_floatarray_get_count( &path->_floats);
+    floats = _mulle_floatarray_get_floats( &path->_floats);
 
-    float *floats = _mulle_floatarray_get_floats(&path->_floats);
-
-    // Use the helper function to calculate area for the entire path
-    return _CGPathCalculateAreaForCommands(floats, count);
+    return( _CGPathCalculateAreaForCommands( floats, count));
 }
 
 //
@@ -458,25 +467,27 @@ static inline int CGPathIsCounterClockwise(CGPath *path)
 }
 
 // Get pointer to the last command in the path, or NULL if path is empty
-static inline float *CGPathGetLastCommand(CGPath *path)
+static inline float   *CGPathGetLastCommand(CGPath *path)
 {
-   unsigned int count;
+   unsigned int   count;
 
-   if (!path)
-      return NULL;
+   if( ! path)
+      return( NULL);
 
    count = _mulle_floatarray_get_count(&path->_floats);
 
-   if (count == 0 || path->_lastLength == 0 || count < path->_lastLength)
-      return NULL;
+   if( count == 0 || count < path->_lastLength)
+      return( NULL);
 
-   return _mulle_floatarray_get_floats(&path->_floats) + (count - path->_lastLength);
+   return( _mulle_floatarray_get_floats(&path->_floats) + (count - path->_lastLength));
 }
 
 // Get the last command type, or -1 if no command exists
 static inline int CGPathGetLastCommandType(CGPath *path)
 {
-   float *lastCmd = CGPathGetLastCommand(path);
-   return lastCmd ? (int)*lastCmd : -1;
+   float *lastCmd;
+
+   lastCmd = CGPathGetLastCommand( path);
+   return lastCmd ? (int) *lastCmd : -1;
 }
 #endif

@@ -172,7 +172,7 @@ void _CGPathCloseSubpath(CGMutablePathRef path)
 // Public function does checks and either updates or adds a move command
 void CGPathMoveToPoint(CGPath *path, CGPoint point)
 {
-   if(!path)
+   if( ! path)
       return;
 
    unsigned int count = _mulle_floatarray_get_count(&path->_floats);
@@ -187,20 +187,8 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
          // Update the coordinates of the existing move command
          _mulle_floatarray_set(&path->_floats, count - 2, point.x);
          _mulle_floatarray_set(&path->_floats, count - 1, point.y);
+         path->_cacheFlags = CGPathCacheNone;
          return;
-      }
-
-      // Check if the last command was NOT a FillStyle or CloseSubpath
-      if (lastCmd != CGPathCloseSubpathCommand)
-      {
-         // If the last two commands weren't a FillStyle sequence
-         if (count < 2 || (int)_mulle_floatarray_get(&path->_floats, count - 2) != CGPathFillStyleCommand)
-         {
-            // Implicitly add a FillStyle Hole command
-            _mulle_floatarray_guarantee(&path->_floats, 2);
-            _mulle_floatarray_add_guaranteed(&path->_floats, CGPathFillStyleCommand);
-            _mulle_floatarray_add_guaranteed(&path->_floats, (float)CGPathFillStyleHole);
-         }
       }
    }
 
@@ -210,7 +198,7 @@ void CGPathMoveToPoint(CGPath *path, CGPoint point)
 
 // Helper function to check the path has a valid current point
 // Returns 1 if valid, 0 if not
-int _CGPathHasValidCurrentPoint(CGPath *path)
+int _CGPathHasValidGeometryCurrentPoint(CGPath *path)
 {
     int lastCmd;
 
@@ -225,7 +213,7 @@ int _CGPathHasValidCurrentPoint(CGPath *path)
     lastCmd = CGPathGetLastCommandType(path);
 
     // Last command must not be CloseSubpath or FillStyle
-    if (lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
+    if( lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
         return 0;
 
     return 1;
@@ -237,29 +225,29 @@ void CGPathAddLineToPoint(CGPath *path, CGPoint point)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidCurrentPoint(path));
+   assert(_CGPathHasValidGeometryCurrentPoint(path));
 
    _CGPathAddLineToPoint(path, point);
 }
 
 void CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point)
 {
-   if(!path)
+   if( ! path)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidCurrentPoint(path));
+   assert(_CGPathHasValidGeometryCurrentPoint(path));
 
    _CGPathAddCurveToPoint(path, control1, control2, point);
 }
 
 void CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point)
 {
-   if(!path)
+   if( ! path)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidCurrentPoint(path));
+   assert(_CGPathHasValidGeometryCurrentPoint(path));
 
    _CGPathAddQuadToPoint(path, control1, point);
 }
@@ -270,42 +258,36 @@ void CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint e
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidCurrentPoint(path));
+   assert(_CGPathHasValidGeometryCurrentPoint(path));
 
    _CGPathAddCircleSegmentToPoint(path, center_point, end_point);
 }
+
 
 void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
 {
    if(!path)
       return;
 
-   unsigned int count = _mulle_floatarray_get_count(&path->_floats);
-
-   // Assert path is not empty
-   assert(count > 0);
-
    // Get the last command using helper function
    int lastCmd = CGPathGetLastCommandType(path);
 
    // If the last command is a FillStyle command, patch its value
-   if(lastCmd == CGPathFillStyleCommand)
+   if( lastCmd == CGPathFillStyleCommand)
    {
       // Update the value (which follows the command)
       float *lastCmdPtr = CGPathGetLastCommand(path);
       *(lastCmdPtr + 1) = (float)value;
-
-      // If marking as hole, rewind the geometry of the last subpath
-      if(value == CGPathFillStyleHole)
-      {
-         _CGPathRewindLastSubpath(path);
-      }
-
+      path->_cacheFlags &= ~CGPathCacheWindingValid;
       return;
    }
 
    // Cannot set fill style after a MoveTo (must have geometry first)
-   assert(lastCmd != CGPathMoveCommand);
+   if( lastCmd != CGPathCloseSubpathCommand)
+   {
+      assert( 0 || "call CGPathSetSubpathFillStyle only after CGPathCloseSubpath");
+      return;
+   }
 
    // Call the internal implementation to add a new FillStyle command
    _CGPathSetSubpathFillStyle(path, value);
@@ -468,24 +450,15 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
                                     CGAffineTransform transform,
                                     struct mulle_allocator *allocator)
 {
-    float          a0;
-    float          a1;
-    float          avg_scale;
-    CGPoint        center;
     int            cmd;
     CGPoint        cp;
     CGPoint        cp1;
     CGPoint        cp2;
-    float          dir;
     CGPoint        end;
     float          *f;
     unsigned int   n;
     CGPath         *new_path;
     CGPoint        pt;
-    float          radius;
-    float          rotation;
-    float          scale_x;
-    float          scale_y;
     float          *sentinel;
     int            winding;
 
@@ -597,13 +570,56 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
     return( new_path);
 }
 
-// Helper function that takes the command array and count
-void _CGPathRewindCommands(float *subpath_data_start, unsigned int subpath_data_length)
-{
-   if (!subpath_data_start || subpath_data_length == 0)
-      return;
+//
+// ============================================================================
+// PATH REWINDING ARCHITECTURE
+// ============================================================================
+//
+// CORE PRINCIPLE: Rewinding must happen at subpath boundaries, not at individual commands
+//
+// WHY REWINDING AT COMMAND LEVEL DOESN't WORK:
+// - Commands like MoveTo, CloseSubpath, and FillStyle don't have explicit coordinates
+// - They represent logical boundaries and state changes, not geometric primitives
+// - CloseSubpath creates an *implicit* line segment back to the MoveTo point
+// - FillStyle affects the entire subpath's rendering behavior
+// - These boundary commands cannot be "geometrically reversed" in isolation
+//
+// CURRENT ARCHITECTURE:
+// 1. High-level functions (CGPathSetSubpathFillStyle) decide WHEN to rewind
+// 2. _CGPathRewindLastSubpath() finds the subpath boundaries (MoveTo to FillStyle/CloseSubpath)
+// 3. _CGPathRewindCommands() reverses the geometric commands within those boundaries
+// 4. Boundary commands (MoveTo, CloseSubpath, FillStyle) are handled as logical units
+//
+// WHAT GETS REWOUND:
+// - LineCommand: endpoints swap (A→B becomes B→A)
+// - QuadCommand: endpoints swap, control point stays same
+// - BezierCommand: endpoints swap, control points swap
+// - CircleSegmentCommand: start/end points swap around same center
+// - MoveTo: updated to new starting point after reversal
+// - CloseSubpath: remains as logical boundary (implicit segment handled in geometry)
+// - FillStyle: triggers rewinding but is not itself reversed
+//
+// CRITICAL INSIGHT:
+// CloseSubpath creates an implicit line segment from last_point → MoveTo_point.
+// This implicit segment must be included in area calculations and rewinding logic,
+// even though CloseSubpath itself has no explicit coordinates to reverse.
+//
+// DOUBLE-REWINDING PREVENTION:
+// - Only CGPathSetSubpathFillStyle() triggers rewinding
+// - _CGPathRewindCommands() processes FillStyle as data, not as rewind trigger
+// - This prevents double-reversal when processing existing paths with FillStyle commands
+//
+// SUBPATH STRUCTURE:
+// MoveTo(x,y) → [geometry commands] → [CloseSubpath] → [FillStyle] → [next MoveTo...]
+//     ↑                                    ↑              ↑
+//  boundary                           boundary        boundary
+// (updates coordinates)              (implicit         (triggers
+//                                   line segment)      rewinding)
+// ============================================================================
 
-   float                      *current;
+// Helper function that takes the command array and count
+void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data_length)
+{
    float                      *temp_current;
    CGPoint                     current_point;
    CGPoint                     subpath_start_point;
@@ -617,12 +633,10 @@ void _CGPathRewindCommands(float *subpath_data_start, unsigned int subpath_data_
    CGPoint                     control;
    CGPoint                     cp1;
    CGPoint                     cp2;
-   CGPoint                     center;
-   float                       direction;
-   float                       a0;
-   float                       a1;
-   float                       radius;
    CGPoint                     original_end; // For saving original endpoints
+
+   if( ! subpath_data_length)
+      return;
 
    // Get the start point (which is before our subpath_data_start)
    subpath_start_point = CGPointMake(*(subpath_data_start - 2), *(subpath_data_start - 1));
@@ -808,23 +822,21 @@ done:
 //
 void _CGPathRewindLastSubpath(CGPath *path)
 {
-   if (!path)
-      return;
-
-   unsigned int               n;
-   float                     *f;
-   float                     *sentinel;
-   float                     *original_subpath_start;
-   float                     *current;
-   float                     *subpath_data_start;
-   unsigned int               subpath_data_length;
-   float                     *close_command = NULL;
+   unsigned int    n;
+   float          *f;
+   float          *sentinel;
+   float          *original_subpath_start;
+   float          *current;
+   float          *subpath_data_start;
+   unsigned int   subpath_data_length;
+   float          *close_command;
 
    n                       = _mulle_floatarray_get_count(&path->_floats);
    f                       = _mulle_floatarray_get_floats(&path->_floats);
    sentinel                = &f[n];
    original_subpath_start  = NULL;
    current                 = f;
+   close_command           = NULL;
 
    // Find last MoveTo
    while(current < sentinel)
@@ -955,7 +967,6 @@ void _CGPathFixWindingDirections(CGPath *path)
    float           *current;
    CGPathFillStyle  fill_style;
    float           *floats;
-   int              found_fill_style;
    float           *geometry_end;
    unsigned int     geometry_length;
    float           *geometry_start;
@@ -965,7 +976,6 @@ void _CGPathFixWindingDirections(CGPath *path)
    float           *sentinel;
    int              should_be_clockwise;
    int              subpath_index;
-   float           *subpath_start;
    float           *subpath_end;
    unsigned int     count;
    float            area;
@@ -986,7 +996,7 @@ void _CGPathFixWindingDirections(CGPath *path)
       // Every subpath MUST start with MoveTo (law)
       assert( (int)*current == CGPathMoveCommand);
 
-      subpath_start = current;
+      //subpath_start = current;
       move_point    = CGPointMake( *(current + 1), *(current + 2));
 
       mulle_fprintf( stderr, "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
@@ -1001,7 +1011,7 @@ void _CGPathFixWindingDirections(CGPath *path)
       geometry_end       = current;
       has_close_subpath  = 0;
       fill_style         = CGPathFillStyleSolid; // Default assumption (now CW)
-      found_fill_style   = 0;
+      //found_fill_style   = 0;
 
       // Scan until next MoveTo or end of path
       while( current < sentinel)
@@ -1020,14 +1030,14 @@ void _CGPathFixWindingDirections(CGPath *path)
          // Process command within current subpath
          switch( cmd)
          {
-case CGPathLineCommand:
+         case CGPathLineCommand:
             current += 3;
             geometry_end = current; // Update geometry end
             mulle_fprintf( stderr, "DEBUG: Subpath %d - LineToPoint(%.2f, %.2f)\n",
                           subpath_index, *(current - 2), *(current - 1));
             break;
 
-case CGPathQuadCommand:
+         case CGPathQuadCommand:
             current += 5;
             geometry_end = current; // Update geometry end
             mulle_fprintf( stderr, "DEBUG: Subpath %d - QuadToPoint via (%.2f, %.2f) to (%.2f, %.2f)\n",
@@ -1035,7 +1045,7 @@ case CGPathQuadCommand:
                           *(current - 2), *(current - 1));
             break;
 
-case CGPathCircleSegmentCommand:
+         case CGPathCircleSegmentCommand:
             current += 5;
             geometry_end = current; // Update geometry end
             mulle_fprintf( stderr, "DEBUG: Subpath %d - CircleSegment center (%.2f, %.2f) to (%.2f, %.2f)\n",
@@ -1043,7 +1053,7 @@ case CGPathCircleSegmentCommand:
                           *(current - 2), *(current - 1));
             break;
 
-case CGPathBezierCommand:
+         case CGPathBezierCommand:
             current += 7;
             geometry_end = current; // Update geometry end
             mulle_fprintf( stderr, "DEBUG: Subpath %d - BezierToPoint via (%.2f, %.2f) and (%.2f, %.2f) to (%.2f, %.2f)\n",
@@ -1052,21 +1062,21 @@ case CGPathBezierCommand:
                           *(current - 2), *(current - 1));
             break;
 
-case CGPathCloseSubpathCommand:
+         case CGPathCloseSubpathCommand:
             current += 1;
             has_close_subpath = 1;
             mulle_fprintf( stderr, "DEBUG: Subpath %d - CloseSubpath\n", subpath_index);
             break;
 
-case CGPathFillStyleCommand:
+         case CGPathFillStyleCommand:
             fill_style       = (CGPathFillStyle)(int)*(current + 1);
-            found_fill_style = 1;
+            //found_fill_style = 1;
             current         += 2;
             mulle_fprintf( stderr, "DEBUG: Subpath %d - FillStyle %d\n",
                           subpath_index, (int)fill_style);
             break;
 
-default:
+         default:
             mulle_fprintf( stderr, "DEBUG: ERROR - Unknown command %d at index %ld\n",
                           cmd, (long)(current - floats));
             goto done;
@@ -1110,8 +1120,7 @@ default:
             if( should_be_clockwise != is_clockwise)
             {
                mulle_fprintf( stderr, "DEBUG: Need to rewind subpath %d geometry\n", subpath_index);
-               if( geometry_length > 0)
-                  _CGPathRewindCommands( geometry_start, geometry_length);
+               _CGPathRewindCommands( geometry_start, geometry_length);
             }
             else
             {

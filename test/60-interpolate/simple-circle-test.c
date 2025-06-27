@@ -24,15 +24,15 @@ void test_simple_quarter_circle(void)
                          -0.25);                    // -π/2 = -90° = (0,-4) in screen coords
 
     // Start point should be (4,0)
-    point = CGPathGetPointAtFraction(path, 0.0f);
+    point = _CGPathGetPointAtFraction(path, 0.0f);
     printf("t=0.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
 
     // Mid-point should be approximately (2.83,-2.83)
-    point = CGPathGetPointAtFraction(path, 0.5f);
+    point = _CGPathGetPointAtFraction(path, 0.5f);
     printf("t=0.5: Expected (2.83,-2.83), Got (%.2f,%.2f)\n", point.x, point.y);
 
     // End point should be (0,-4)
-    point = CGPathGetPointAtFraction(path, 1.0f);
+    point = _CGPathGetPointAtFraction(path, 1.0f);
     printf("t=1.0: Expected (0,-4), Got (%.1f,%.1f)\n", point.x, point.y);
 
     // Add debug info to help understand the calculations
@@ -46,7 +46,7 @@ void test_simple_quarter_circle(void)
     printf("\nFiner interpolation steps:\n");
     for(int i = 0; i <= 10; i++) {
         float t = i / 10.0f;
-        point = CGPathGetPointAtFraction(path, t);
+        point = _CGPathGetPointAtFraction(path, t);
         printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
     }
 

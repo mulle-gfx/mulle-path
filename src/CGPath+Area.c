@@ -30,7 +30,7 @@ float _CGPathCalculateAreaForCommands(float *commands, unsigned int count)
     int             is_first_point = 1;
     int             is_in_subpath = 0;
 
-    f = commands;
+    f        = commands;
     sentinel = &commands[count];
 
     while (f < sentinel)

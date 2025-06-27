@@ -241,8 +241,6 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
    int            inside_shape;
    int            pending_subpath_winding;  // Store winding of closed subpath waiting for winding command
    int            has_pending_subpath;
-   float          a0, a1, dir, radius;
-   CGPoint        center;
    CGPoint        cp1, cp2;
    CGPoint        cp, end_point;
 
