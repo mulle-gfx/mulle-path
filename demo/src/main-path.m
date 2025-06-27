@@ -2,7 +2,7 @@
 
 #import <MulleUI/MulleUI.h>
 
-#define DEBUG_NORMAL
+//#define DEBUG_NORMAL
 
 
 static CGPath   *examplePath0( BOOL close)
@@ -77,15 +77,14 @@ static CGPath   *examplePath2( BOOL close) // box with square hole - FIX INNER W
    CGPathAddLineToPoint( path, CGPointMake( 3.0f, 3.0f));   // up
    CGPathAddLineToPoint( path, CGPointMake( 0.0f, 3.0f));   // left
    CGPathCloseSubpath( path);
-   CGPathSetSubpathFillStyle( path, CARotationDirectionCounterClockWise);
+   CGPathSetSubpathFillStyle( path, CGPathFillStyleSolid);
 
-//   CGPathWinding( path, CARotationDirectionClockWise);
    CGPathMoveToPoint( path, CGPointMake( 1.0f, 1.0f));
    CGPathAddLineToPoint( path, CGPointMake( 1.0f, 2.0f));   // up
    CGPathAddLineToPoint( path, CGPointMake( 2.0f, 2.0f));   // right
    CGPathAddLineToPoint( path, CGPointMake( 2.0f, 1.0f));   // down
    CGPathCloseSubpath( path);
-   CGPathSetSubpathFillStyle( path, CARotationDirectionClockWise);
+   CGPathSetSubpathFillStyle( path, CGPathFillStyleHole);
 
    return( path);
 }
@@ -178,8 +177,8 @@ static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with e
    if(close)
       CGPathCloseSubpath(path);
 
-   // Make the star solid (CCW winding)
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
+   // Make the star solid
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);
 
    // Add inscribed circle in the central pentagon
    CGPathMoveToPoint(path, CGPointMake(cx + inner_circle_radius, cy));
@@ -187,11 +186,11 @@ static CGPath   *examplePath5( BOOL close) // Self-intersecting pentagram with e
                          CGPointMake(cx, cy),    // center
                          inner_circle_radius,    // properly sized for central pentagon
                          CARadiansToAngle(0.0f), // start angle
-                         -1.0);                  // full circle CCW
+                         -1.0);                  // full circle
    CGPathCloseSubpath(path);
 
-   // Try to make the center circle a hole (CW winding)
-   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
+   // Try to make the center circle a hole
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
 
    return(path);
 }
@@ -210,9 +209,9 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                          CGPointMake(cx, cy),    // center
                          1.2f,                   // radius
                          CARadiansToAngle(0.0f), // start angle
-                         -1.0);                  // full circle CCW
+                         -1.0);                  // full circle
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);  // Solid
 
    // 2. Bezier curve hole (even larger, almost touching circle)
    CGPathMoveToPoint(path, CGPointMake(cx + 1.05f, cy));
@@ -225,7 +224,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                         CGPointMake(cx + 1.05f, cy + 0.7f),   // control 2 - down right
                         CGPointMake(cx + 1.05f, cy));          // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);   // Hole
 
    // 3. Quadratic curve inside (much larger - ~4x area)
    CGPathMoveToPoint(path, CGPointMake(cx + 0.7f, cy));
@@ -236,7 +235,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx, cy + 0.5f),          // control point down
                        CGPointMake(cx + 0.7f, cy));         // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid again
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);  // Solid again
 #ifndef DEBUG_NORMAL
    // 4. Rectangular hole (smaller, more space)
    CGPathMoveToPoint(path, CGPointMake(cx - 0.15f, cy - 0.12f));
@@ -244,7 +243,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
    CGPathAddLineToPoint(path, CGPointMake(cx + 0.15f, cy + 0.12f));  // down
    CGPathAddLineToPoint(path, CGPointMake(cx - 0.15f, cy + 0.12f));  // left
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);   // Hole
 
    // 5. Small filled quad in the center (tiny)
    CGPathMoveToPoint(path, CGPointMake(cx + 0.08f, cy));
@@ -255,7 +254,7 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
                        CGPointMake(cx, cy + 0.06f),         // control point down
                        CGPointMake(cx + 0.08f, cy));        // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);  // Solid
 #endif
 
    return(path);
@@ -283,9 +282,11 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      CGColor             fillColor;
      CGPoint             mouseLocation;
      NSUInteger          index;
+     CAQuadratic         quadratic;
 
      canvas        = [layer canvas];
      mouseLocation = [context mouseLocation];
+     quadratic     = CAQuadraticLinear;
 
 #ifndef DEBUG_NORMAL
      index = ([context numberOfFrames] >> 8) % 7;
@@ -297,10 +298,10 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
      case 3  : path = examplePath3( YES); break;  // squares + hole
      case 4  : path = examplePath1( YES); break;  // star
      case 5  : path = examplePath5( YES); break;  // star + hole
-     case 6  : path = examplePath6( YES); break;  // shapes in shapes
+     case 6  : path = examplePath6( YES); quadratic = CAQuadraticMake( 0.0f, 0.7f, 0.96f, 1.0f); break;  // shapes in shapes
      }
 #else
-     path = examplePath6( YES);
+     path       = examplePath6( YES);
 #endif
      bbox       = CGPathGetBounds( path);
 
@@ -355,6 +356,7 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 
      // draw circle gliding along path with hair
      fraction = ([context numberOfFrames] & 0xFF) / (float) 0xFF;
+     fraction = _CAQuadraticGetValue( quadratic, fraction);
 
      CAPose pointAndNormal = CGPathGetPoseAtFraction( zoomedPath, fraction);
      center = pointAndNormal.position;
@@ -394,6 +396,7 @@ int   main( int argc, char *argv[])
      app       = [UIApplication sharedInstance];
 
      styleMask = UIWindowStyleMaskDefault;
+     styleMask = UIWindowStyleMaskBySetting( styleMask, UIWindowStyleRetained, NO);
      styleMask = UIWindowStyleMaskBySetting( styleMask, UIWindowStyleMousePolling, YES);
 
      window    = [UIWindow windowWithFrame:CGRectMake( 0, 0, 640, 400)

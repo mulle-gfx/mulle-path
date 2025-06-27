@@ -120,8 +120,8 @@ static void   debug_mvgAddCGPath( NVGcontext *vg, CGPath *path)
                                 x1, y1, circle.radius, start_angle, end_angle,
                                 (nvg_dir == NVG_CCW) ? "NVG_CCW" : "NVG_CW");
          mulle_fprintf( stderr, "==========================================\n\n");
-
          nvgArc(vg, x1, y1, circle.radius, start_angle, end_angle, nvg_dir);
+
          current_point = CGPointMake( x, y);
          break;
 
