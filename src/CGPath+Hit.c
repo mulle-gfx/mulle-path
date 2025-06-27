@@ -349,7 +349,7 @@ int   CGPathContainsFillPoint(CGPath *path, CGPoint point)
          float cross = (current_point.x - center.x) * (end_point.y - center.y) -
                        (current_point.y - center.y) * (end_point.x - center.x);
          int direction = (cross < 0) ? CARotationDirectionClockWise :
-                                   CARotationDirectionCounterClockWise;
+                                       CARotationDirectionCounterClockWise;
 
          // Get winding number contribution
          arc_winding = CGPointGetWindingNumberForArc(point, center, radius,

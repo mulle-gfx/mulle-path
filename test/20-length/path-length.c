@@ -151,7 +151,7 @@ void test_curve_lengths(void)
                           CGPointMake(0.0f, 0.0f),    // center at origin
                           4.0f,                        // radius = 4
                           CARadiansToAngle(0.0f),     // start at 0 radians
-                          -0.25);                     // quarter circle CCW
+                          -0.25);                     // quarter circle
     length = CGPathGetLength(path);
     printf("Expected: 6.283, Got: %.3f\n\n", length);
     CGPathDestroy(path);
@@ -164,7 +164,7 @@ void test_curve_lengths(void)
                           CGPointMake(0.0f, 0.0f),    // center
                           3.0f,                        // radius = 3
                           CARadiansToAngle(0.0f),     // start at 0
-                          -0.5);                      // semicircle CCW
+                          -0.5);                      // semicircle
     length = CGPathGetLength(path);
     printf("Expected: 9.425, Got: %.3f\n\n", length);
     CGPathDestroy(path);
@@ -177,7 +177,7 @@ void test_curve_lengths(void)
                           CGPointMake(0.0f, 0.0f),
                           2.0f,                        // radius = 2
                           CARadiansToAngle(0.0f),     // start at 0
-                          -1.0);                      // full circle CCW
+                          -1.0);                      // full circle
     length = CGPathGetLength(path);
     printf("Expected: 12.566, Got: %.3f\n\n", length);
     CGPathDestroy(path);
@@ -243,7 +243,7 @@ void test_curve_lengths(void)
                           CGPointMake(4.0f, 1.0f),            // center
                           1.0f,                                // radius = 1
                           CARadiansToAngle(-M_PI/2),          // start at -π/2
-                          -0.25);                             // quarter circle CCW
+                          -0.25);                             // quarter circle
     length = CGPathGetLength(path);
     printf("Expected: >4.5, Got: %.3f\n\n", length);
     CGPathDestroy(path);

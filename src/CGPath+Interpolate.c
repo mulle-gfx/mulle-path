@@ -139,7 +139,7 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
    current_point      = CGPointZero;
    subpath_start      = CGPointZero;
    accumulated_length = 0.0f;
-   current_winding    = CARotationDirectionCounterClockWise;  // Default to CCW
+   current_winding    = CARotationDirectionCounterClockWise;
 
    int segment_count = 0;
 
@@ -430,12 +430,12 @@ CAPose   _CGPathGetPoseAtFraction( CGPath *path, float fraction)
             // Update current_winding to match the actual rewound geometry
             if( fill_style == CGPathFillStyleHole)
             {
-               current_winding = CARotationDirectionClockWise;  // Geometry was rewound to CW
+               current_winding = CARotationDirectionClockWise;
                mulle_fprintf(stderr, "DEBUG:     Winding set to CW (hole)\n");
             }
             else
             {
-               current_winding = CARotationDirectionCounterClockWise;  // Solid remains CCW
+               current_winding = CARotationDirectionCounterClockWise;
                mulle_fprintf(stderr, "DEBUG:     Winding set to CCW (solid)\n");
             }
          }

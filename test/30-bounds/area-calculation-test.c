@@ -45,7 +45,7 @@ void test_rectangle_area()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   expected_area = -100.0f * 50.0f; // Negative for CCW
+   expected_area = -100.0f * 50.0f;
 
    printf("Rectangle (counter-clockwise):\n");
    printf("  Calculated area: %.2f\n", area);
@@ -87,7 +87,7 @@ void test_triangle_area()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   expected_area = -0.5f * 100.0f * 100.0f; // Negative for CCW
+   expected_area = -0.5f * 100.0f * 100.0f;
 
    printf("Triangle (counter-clockwise):\n");
    printf("  Calculated area: %.2f\n", area);

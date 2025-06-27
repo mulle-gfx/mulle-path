@@ -30,9 +30,9 @@ static CGPath *examplePath6(int close)
                          CGPointMake(cx, cy),    // center
                          1.2f,                   // radius
                          0.0f,                   // start angle
-                         -1.0);                  // full circle CCW
+                         -1.0);                  // full circle
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);  //
 
    // DEBUG: Print path after first subpath
    mulle_fprintf(stderr, "=== AFTER CIRCLE SUBPATH ===\n");
@@ -73,7 +73,7 @@ static CGPath *examplePath6(int close)
    mulle_fprintf(stderr, "=== BEFORE HOLE MARKING ===\n");
    _debug_print_path_floats(path);
 
-   CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);   // Hole
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);
 
    // DEBUG: Print path after hole marking
    mulle_fprintf(stderr, "=== AFTER HOLE MARKING ===\n");
@@ -88,7 +88,7 @@ static CGPath *examplePath6(int close)
                        CGPointMake(cx, cy + 0.5f),          // control point down
                        CGPointMake(cx + 0.7f, cy));         // back to start
    CGPathCloseSubpath(path);
-   CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);  // Solid again
+   CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
 
    return(path);
 }

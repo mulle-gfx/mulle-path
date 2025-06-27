@@ -19,9 +19,9 @@ Point (6,0) outside circle: Expected NO, Got: NO
 
 === CGPath Fill Hit Test - Winding Rules ===
 
-Test 1: Clockwise winding
+Test 1: Hole winding
 CW square, point inside: Expected YES, Got: YES
-Test 2: Counter-clockwise winding
+Test 2: Solid winding
 CCW square, point inside: Expected YES, Got: YES
 
 === CGPath Fill Hit Test - Complex Shapes ===

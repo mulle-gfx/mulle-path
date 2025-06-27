@@ -95,14 +95,14 @@ void   test_fill_hittest_winding_rules(void)
     printf("=== CGPath Fill Hit Test - Winding Rules ===\n\n");
 
     // Test 1: Clockwise square
-    printf("Test 1: Clockwise winding\n");
+    printf("Test 1: Hole winding\n");
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 10.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
+    CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -111,14 +111,14 @@ void   test_fill_hittest_winding_rules(void)
     CGPathDestroy(path);
 
     // Test 2: Counter-clockwise square
-    printf("Test 2: Counter-clockwise winding\n");
+    printf("Test 2: Solid winding\n");
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 10.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
+    CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);
 
     test_point = CGPointMake(5.0f, 5.0f);
     result = CGPathContainsFillPoint(path, test_point);
@@ -140,21 +140,21 @@ void   test_fill_hittest_complex_shapes(void)
     printf("Test 1: Square with square hole\n");
     path = CGPathCreate(NULL);
 
-    // Outer square (CCW)
+    // Outer square
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(0.0f, 20.0f));
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 20.0f));
     CGPathAddLineToPoint(path, CGPointMake(20.0f, 0.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CARotationDirectionCounterClockWise);
+    CGPathSetSubpathFillStyle(path, CGPathFillStyleSolid);
 
-    // Inner square hole (CW)
+    // Inner square hole
     CGPathMoveToPoint(path, CGPointMake(5.0f, 5.0f));
     CGPathAddLineToPoint(path, CGPointMake(15.0f, 5.0f));
     CGPathAddLineToPoint(path, CGPointMake(15.0f, 15.0f));
     CGPathAddLineToPoint(path, CGPointMake(5.0f, 15.0f));
     CGPathCloseSubpath(path);
-    CGPathSetSubpathFillStyle(path, CARotationDirectionClockWise);
+    CGPathSetSubpathFillStyle(path, CGPathFillStyleHole);
 
     // Point in outer area
     test_point = CGPointMake(2.0f, 2.0f);

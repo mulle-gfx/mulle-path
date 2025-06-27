@@ -220,7 +220,7 @@ void test_curve_bounds(void)
                           CGPointMake(5.0f, 5.0f),    // center at (5,5)
                           2.0f,                        // radius = 2
                           CARadiansToAngle(0.0f),     // start at 0
-                          -1.0);                      // full circle CCW
+                          -1.0);                      // full circle
     bounds = _CGPathComputeFineBounds(path);
     printf("Expected: (3.00, 3.00, 4.00, 4.00), Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);
@@ -238,7 +238,7 @@ void test_curve_bounds(void)
       CGPointMake(4.0f, 1.0f),            // center above endpoint
       1.0f,                                // radius = 1
       CARadiansToAngle(-M_PI/2),          // start at bottom (-π/2)
-      -0.25);                             // quarter circle CCW
+      -0.25);                             // quarter circle
     bounds = _CGPathComputeFineBounds(path);
     printf("Expected complex bounds, Got: (%.2f, %.2f, %.2f, %.2f)\n\n",
            bounds.origin.x, bounds.origin.y, bounds.size.width, bounds.size.height);

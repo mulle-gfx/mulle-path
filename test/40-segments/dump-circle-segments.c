@@ -99,7 +99,7 @@ int main(void)
                           CGPointMake(0.0f, 0.0f),    // center
                           1.0f,                        // radius
                           CAAngleN,                    // start angle (270°)
-                          1.0);                        // full circle CCW
+                          1.0);                        // full circle
 
     dump_path_segments(path);
 
