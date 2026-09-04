@@ -11,10 +11,10 @@ void   test_bezier_reverse_basic(void)
         CGPoint start, cp1, cp2, end;
         CGPoint original_start, original_cp1, original_cp2, original_end;
 
-        printf("=== Cubic Bezier Reversal - Basic Tests ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Basic Tests ===\n\n");
 
         // Test 1: Simple cubic Bezier curve reversal
-        printf("Test 1: Basic cubic Bezier reversal\n");
+        mulle_printf("Test 1: Basic cubic Bezier reversal\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(3.0f, 10.0f);
         cp2 = CGPointMake(7.0f, 10.0f);
@@ -26,23 +26,23 @@ void   test_bezier_reverse_basic(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                original_start.x, original_start.y, original_cp1.x, original_cp1.y,
                original_cp2.x, original_cp2.y, original_end.x, original_end.y);
-        printf("Reversed: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Reversed: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
-        printf("Start swapped correctly: %s\n",
+        mulle_printf("Start swapped correctly: %s\n",
                (CGPointEqualToPoint(start, original_end)) ? "YES" : "NO");
-        printf("CP1 swapped correctly: %s\n",
+        mulle_printf("CP1 swapped correctly: %s\n",
                (CGPointEqualToPoint(cp1, original_cp2)) ? "YES" : "NO");
-        printf("CP2 swapped correctly: %s\n",
+        mulle_printf("CP2 swapped correctly: %s\n",
                (CGPointEqualToPoint(cp2, original_cp1)) ? "YES" : "NO");
-        printf("End swapped correctly: %s\n",
+        mulle_printf("End swapped correctly: %s\n",
                (CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 2: Cubic Bezier with negative coordinates
-        printf("Test 2: Negative coordinate handling\n");
+        mulle_printf("Test 2: Negative coordinate handling\n");
         start = CGPointMake(-10.0f, -5.0f);
         cp1 = CGPointMake(-5.0f, 15.0f);
         cp2 = CGPointMake(5.0f, 15.0f);
@@ -54,20 +54,20 @@ void   test_bezier_reverse_basic(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                original_start.x, original_start.y, original_cp1.x, original_cp1.y,
                original_cp2.x, original_cp2.y, original_end.x, original_end.y);
-        printf("Reversed: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Reversed: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
-        printf("All points swapped correctly: %s\n",
+        mulle_printf("All points swapped correctly: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 3: S-curve (control points on opposite sides)
-        printf("Test 3: S-curve Bezier\n");
+        mulle_printf("Test 3: S-curve Bezier\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(0.0f, 10.0f);
         cp2 = CGPointMake(10.0f, -10.0f);
@@ -79,12 +79,12 @@ void   test_bezier_reverse_basic(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("S-curve reversal correct: %s\n",
+        mulle_printf("S-curve reversal correct: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_edge_cases(void)
@@ -92,10 +92,10 @@ void   test_bezier_reverse_edge_cases(void)
         CGPoint start, cp1, cp2, end;
         CGPoint original_start, original_cp1, original_cp2, original_end;
 
-        printf("=== Cubic Bezier Reversal - Edge Cases ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Edge Cases ===\n\n");
 
         // Test 1: All points identical (degenerate curve)
-        printf("Test 1: All points identical (degenerate curve)\n");
+        mulle_printf("Test 1: All points identical (degenerate curve)\n");
         start = CGPointMake(5.0f, 5.0f);
         cp1 = CGPointMake(5.0f, 5.0f);
         cp2 = CGPointMake(5.0f, 5.0f);
@@ -103,15 +103,15 @@ void   test_bezier_reverse_edge_cases(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("All points remain (5,5): %s\n",
+        mulle_printf("All points remain (5,5): %s\n",
                (CGPointEqualToPoint(start, CGPointMake(5.0f, 5.0f)) &&
                 CGPointEqualToPoint(cp1, CGPointMake(5.0f, 5.0f)) &&
                 CGPointEqualToPoint(cp2, CGPointMake(5.0f, 5.0f)) &&
                 CGPointEqualToPoint(end, CGPointMake(5.0f, 5.0f))) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 2: Start and end identical, different control points
-        printf("Test 2: Start and end identical, different control points\n");
+        mulle_printf("Test 2: Start and end identical, different control points\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(-5.0f, 10.0f);
         cp2 = CGPointMake(5.0f, 10.0f);
@@ -121,16 +121,16 @@ void   test_bezier_reverse_edge_cases(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Start and end remain same: %s\n",
+        mulle_printf("Start and end remain same: %s\n",
                (CGPointEqualToPoint(start, CGPointMake(0.0f, 0.0f)) &&
                 CGPointEqualToPoint(end, CGPointMake(0.0f, 0.0f))) ? "YES" : "NO");
-        printf("Control points swapped: %s\n",
+        mulle_printf("Control points swapped: %s\n",
                (CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 3: Collinear points (degenerate to straight line)
-        printf("Test 3: Collinear points (degenerate to straight line)\n");
+        mulle_printf("Test 3: Collinear points (degenerate to straight line)\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(3.0f, 0.0f);
         cp2 = CGPointMake(7.0f, 0.0f);
@@ -142,19 +142,19 @@ void   test_bezier_reverse_edge_cases(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Collinear reversal: start(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Collinear reversal: start(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                start.x, start.y, end.x, end.y);
-        printf("Control points swapped: cp1(%.1f,%.1f) -> cp2(%.1f,%.1f)\n",
+        mulle_printf("Control points swapped: cp1(%.1f,%.1f) -> cp2(%.1f,%.1f)\n",
                cp1.x, cp1.y, cp2.x, cp2.y);
-        printf("Reversal correct: %s\n",
+        mulle_printf("Reversal correct: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 4: Very large coordinate values
-        printf("Test 4: Large coordinate values\n");
+        mulle_printf("Test 4: Large coordinate values\n");
         start = CGPointMake(1000000.0f, -500000.0f);
         cp1 = CGPointMake(-200000.0f, 2000000.0f);
         cp2 = CGPointMake(800000.0f, 1500000.0f);
@@ -166,15 +166,15 @@ void   test_bezier_reverse_edge_cases(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Large values handled correctly: %s\n",
+        mulle_printf("Large values handled correctly: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 5: Floating point precision
-        printf("Test 5: Floating point precision\n");
+        mulle_printf("Test 5: Floating point precision\n");
         start = CGPointMake(1.234567f, -9.876543f);
         cp1 = CGPointMake(0.000001f, 123.456789f);
         cp2 = CGPointMake(-0.987654f, 0.123456f);
@@ -186,7 +186,7 @@ void   test_bezier_reverse_edge_cases(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Precision preserved in reversal: %s\n",
+        mulle_printf("Precision preserved in reversal: %s\n",
                (fabsf(start.x - original_end.x) < 0.000001f &&
                 fabsf(start.y - original_end.y) < 0.000001f &&
                 fabsf(cp1.x - original_cp2.x) < 0.000001f &&
@@ -195,7 +195,7 @@ void   test_bezier_reverse_edge_cases(void)
                 fabsf(cp2.y - original_cp1.y) < 0.000001f &&
                 fabsf(end.x - original_start.x) < 0.000001f &&
                 fabsf(end.y - original_start.y) < 0.000001f) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_double_reversal(void)
@@ -203,9 +203,9 @@ void   test_bezier_reverse_double_reversal(void)
         CGPoint start, cp1, cp2, end;
         CGPoint original_start, original_cp1, original_cp2, original_end;
 
-        printf("=== Cubic Bezier Reversal - Double Reversal ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Double Reversal ===\n\n");
 
-        printf("Test 1: Double reversal returns to original\n");
+        mulle_printf("Test 1: Double reversal returns to original\n");
         start = CGPointMake(2.0f, 3.0f);
         cp1 = CGPointMake(8.0f, 12.0f);
         cp2 = CGPointMake(15.0f, -5.0f);
@@ -215,25 +215,25 @@ void   test_bezier_reverse_double_reversal(void)
         original_cp2 = cp2;
         original_end = end;
 
-        printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("Original: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                original_start.x, original_start.y, original_cp1.x, original_cp1.y,
                original_cp2.x, original_cp2.y, original_end.x, original_end.y);
 
         // First reversal
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
-        printf("After 1st reversal: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("After 1st reversal: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
-        printf("After 2nd reversal: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
+        mulle_printf("After 2nd reversal: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n",
                start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
 
-        printf("Returned to original: %s\n",
+        mulle_printf("Returned to original: %s\n",
                (CGPointEqualToPoint(start, original_start) &&
                 CGPointEqualToPoint(cp1, original_cp1) &&
                 CGPointEqualToPoint(cp2, original_cp2) &&
                 CGPointEqualToPoint(end, original_end)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_geometric_properties(void)
@@ -242,9 +242,9 @@ void   test_bezier_reverse_geometric_properties(void)
         float original_start_to_cp1_dist, original_cp1_to_cp2_dist, original_cp2_to_end_dist;
         float reversed_start_to_cp1_dist, reversed_cp1_to_cp2_dist, reversed_cp2_to_end_dist;
 
-        printf("=== Cubic Bezier Reversal - Geometric Properties ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Geometric Properties ===\n\n");
 
-        printf("Test 1: Distance relationships after reversal\n");
+        mulle_printf("Test 1: Distance relationships after reversal\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(10.0f, 15.0f);
         cp2 = CGPointMake(20.0f, 15.0f);
@@ -255,7 +255,7 @@ void   test_bezier_reverse_geometric_properties(void)
         original_cp1_to_cp2_dist = sqrtf(powf(cp2.x - cp1.x, 2) + powf(cp2.y - cp1.y, 2));
         original_cp2_to_end_dist = sqrtf(powf(end.x - cp2.x, 2) + powf(end.y - cp2.y, 2));
 
-        printf("Original distances: start->cp1=%.2f, cp1->cp2=%.2f, cp2->end=%.2f\n",
+        mulle_printf("Original distances: start->cp1=%.2f, cp1->cp2=%.2f, cp2->end=%.2f\n",
                original_start_to_cp1_dist, original_cp1_to_cp2_dist, original_cp2_to_end_dist);
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
@@ -265,17 +265,17 @@ void   test_bezier_reverse_geometric_properties(void)
         reversed_cp1_to_cp2_dist = sqrtf(powf(cp2.x - cp1.x, 2) + powf(cp2.y - cp1.y, 2));
         reversed_cp2_to_end_dist = sqrtf(powf(end.x - cp2.x, 2) + powf(end.y - cp2.y, 2));
 
-        printf("Reversed distances: start->cp1=%.2f, cp1->cp2=%.2f, cp2->end=%.2f\n",
+        mulle_printf("Reversed distances: start->cp1=%.2f, cp1->cp2=%.2f, cp2->end=%.2f\n",
                reversed_start_to_cp1_dist, reversed_cp1_to_cp2_dist, reversed_cp2_to_end_dist);
 
         // After reversal: new start->cp1 should equal original cp2->end
         // new cp2->end should equal original start->cp1
         // cp1->cp2 distance should remain the same
-        printf("Distance relationships correctly transformed: %s\n",
+        mulle_printf("Distance relationships correctly transformed: %s\n",
                (fabsf(reversed_start_to_cp1_dist - original_cp2_to_end_dist) < 0.001f &&
                 fabsf(reversed_cp2_to_end_dist - original_start_to_cp1_dist) < 0.001f &&
                 fabsf(reversed_cp1_to_cp2_dist - original_cp1_to_cp2_dist) < 0.001f) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_control_point_behavior(void)
@@ -283,10 +283,10 @@ void   test_bezier_reverse_control_point_behavior(void)
         CGPoint start, cp1, cp2, end;
         CGPoint original_cp1, original_cp2;
 
-        printf("=== Cubic Bezier Reversal - Control Point Behavior ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Control Point Behavior ===\n\n");
 
         // Test 1: Control points far apart
-        printf("Test 1: Control points with large separation\n");
+        mulle_printf("Test 1: Control points with large separation\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(-50.0f, 100.0f);
         cp2 = CGPointMake(150.0f, -75.0f);
@@ -296,15 +296,15 @@ void   test_bezier_reverse_control_point_behavior(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Control points swapped correctly: cp1(%.1f,%.1f) was cp2, cp2(%.1f,%.1f) was cp1\n",
+        mulle_printf("Control points swapped correctly: cp1(%.1f,%.1f) was cp2, cp2(%.1f,%.1f) was cp1\n",
                cp1.x, cp1.y, cp2.x, cp2.y);
-        printf("Control point swap correct: %s\n",
+        mulle_printf("Control point swap correct: %s\n",
                (CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 2: Control points create loop
-        printf("Test 2: Control points creating a loop\n");
+        mulle_printf("Test 2: Control points creating a loop\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(20.0f, 20.0f);
         cp2 = CGPointMake(-20.0f, 20.0f);
@@ -314,16 +314,16 @@ void   test_bezier_reverse_control_point_behavior(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Loop control points swapped: %s\n",
+        mulle_printf("Loop control points swapped: %s\n",
                (CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1)) ? "YES" : "NO");
-        printf("Start and end remain same (closed loop): %s\n",
+        mulle_printf("Start and end remain same (closed loop): %s\n",
                (CGPointEqualToPoint(start, CGPointMake(0.0f, 0.0f)) &&
                 CGPointEqualToPoint(end, CGPointMake(0.0f, 0.0f))) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 3: One control point same as endpoint
-        printf("Test 3: Control point coincident with endpoint\n");
+        mulle_printf("Test 3: Control point coincident with endpoint\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(0.0f, 0.0f);  // Same as start
         cp2 = CGPointMake(5.0f, 10.0f);
@@ -333,10 +333,10 @@ void   test_bezier_reverse_control_point_behavior(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Coincident control point handling: %s\n",
+        mulle_printf("Coincident control point handling: %s\n",
                (CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_multiple_curves(void)
@@ -352,9 +352,9 @@ void   test_bezier_reverse_multiple_curves(void)
         BezierCurve originals[3];
         int i;
 
-        printf("=== Cubic Bezier Reversal - Multiple Curves ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Multiple Curves ===\n\n");
 
-        printf("Test 1: Multiple independent curves\n");
+        mulle_printf("Test 1: Multiple independent curves\n");
 
         // Initialize test curves
         curves[0].start = CGPointMake(0.0f, 0.0f);
@@ -378,10 +378,10 @@ void   test_bezier_reverse_multiple_curves(void)
             originals[i] = curves[i];
         }
 
-        printf("Before reversal:\n");
+        mulle_printf("Before reversal:\n");
         for(i = 0; i < 3; i++)
         {
-            printf("  Curve %d: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n", i,
+            mulle_printf("  Curve %d: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n", i,
                    curves[i].start.x, curves[i].start.y, curves[i].cp1.x, curves[i].cp1.y,
                    curves[i].cp2.x, curves[i].cp2.y, curves[i].end.x, curves[i].end.y);
         }
@@ -392,10 +392,10 @@ void   test_bezier_reverse_multiple_curves(void)
             _CGPathReverseBezierSegment(&curves[i].start, &curves[i].cp1, &curves[i].cp2, &curves[i].end);
         }
 
-        printf("After reversal:\n");
+        mulle_printf("After reversal:\n");
         for(i = 0; i < 3; i++)
         {
-            printf("  Curve %d: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n", i,
+            mulle_printf("  Curve %d: start(%.1f,%.1f) -> cp1(%.1f,%.1f) -> cp2(%.1f,%.1f) -> end(%.1f,%.1f)\n", i,
                    curves[i].start.x, curves[i].start.y, curves[i].cp1.x, curves[i].cp1.y,
                    curves[i].cp2.x, curves[i].cp2.y, curves[i].end.x, curves[i].end.y);
         }
@@ -414,11 +414,11 @@ void   test_bezier_reverse_multiple_curves(void)
             }
         }
 
-        printf("All curves reversed correctly: %s\n", all_correct ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("All curves reversed correctly: %s\n", all_correct ? "YES" : "NO");
+        mulle_printf("\n");
 
         // Test 2: Connected curve chain
-        printf("Test 2: Connected Bezier curve chain\n");
+        mulle_printf("Test 2: Connected Bezier curve chain\n");
 
         BezierCurve chain[2];
         chain[0].start = CGPointMake(0.0f, 0.0f);
@@ -431,41 +431,41 @@ void   test_bezier_reverse_multiple_curves(void)
         chain[1].cp2 = CGPointMake(35.0f, -5.0f);
         chain[1].end = CGPointMake(40.0f, 0.0f);
 
-        printf("Original chain connection: curve0.end(%.1f,%.1f) == curve1.start(%.1f,%.1f): %s\n",
+        mulle_printf("Original chain connection: curve0.end(%.1f,%.1f) == curve1.start(%.1f,%.1f): %s\n",
                chain[0].end.x, chain[0].end.y, chain[1].start.x, chain[1].start.y,
                CGPointEqualToPoint(chain[0].end, chain[1].start) ? "YES" : "NO");
 
         // Reverse first curve
         _CGPathReverseBezierSegment(&chain[0].start, &chain[0].cp1, &chain[0].cp2, &chain[0].end);
 
-        printf("After reversing first curve: connection broken as expected: %s\n",
+        mulle_printf("After reversing first curve: connection broken as expected: %s\n",
                CGPointEqualToPoint(chain[0].end, chain[1].start) ? "NO" : "YES");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_special_shapes(void)
 {
         CGPoint start, cp1, cp2, end;
 
-        printf("=== Cubic Bezier Reversal - Special Shapes ===\n\n");
+        mulle_printf("=== Cubic Bezier Reversal - Special Shapes ===\n\n");
 
         // Test 1: Approximate circle arc
-        printf("Test 1: Circular arc approximation\n");
+        mulle_printf("Test 1: Circular arc approximation\n");
         start = CGPointMake(10.0f, 0.0f);
         cp1 = CGPointMake(10.0f, 5.52f);   // Magic number for circle approximation
         cp2 = CGPointMake(5.52f, 10.0f);
         end = CGPointMake(0.0f, 10.0f);
 
-        printf("Before: quarter circle from (%.1f,%.1f) to (%.1f,%.1f)\n", start.x, start.y, end.x, end.y);
+        mulle_printf("Before: quarter circle from (%.1f,%.1f) to (%.1f,%.1f)\n", start.x, start.y, end.x, end.y);
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("After: quarter circle from (%.1f,%.1f) to (%.1f,%.1f)\n", start.x, start.y, end.x, end.y);
-        printf("Direction reversed correctly: %s\n",
+        mulle_printf("After: quarter circle from (%.1f,%.1f) to (%.1f,%.1f)\n", start.x, start.y, end.x, end.y);
+        mulle_printf("Direction reversed correctly: %s\n",
                (start.x == 0.0f && start.y == 10.0f && end.x == 10.0f && end.y == 0.0f) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
-        printf("Test 2: Heart-like curve\n");
+        mulle_printf("Test 2: Heart-like curve\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(-10.0f, -10.0f);
         cp2 = CGPointMake(-10.0f, 10.0f);
@@ -478,15 +478,15 @@ void   test_bezier_reverse_special_shapes(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Heart curve reversed: start/end and control points swapped: %s\n",
+        mulle_printf("Heart curve reversed: start/end and control points swapped: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 
         // Test 3: Spiral-like curve
-        printf("Test 3: Spiral-like curve\n");
+        mulle_printf("Test 3: Spiral-like curve\n");
         start = CGPointMake(0.0f, 0.0f);
         cp1 = CGPointMake(20.0f, 0.0f);
         cp2 = CGPointMake(20.0f, 20.0f);
@@ -499,22 +499,22 @@ void   test_bezier_reverse_special_shapes(void)
 
         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-        printf("Spiral curve reversal maintains shape but reverses direction: %s\n",
+        mulle_printf("Spiral curve reversal maintains shape but reverses direction: %s\n",
                (CGPointEqualToPoint(start, original_end) &&
                 CGPointEqualToPoint(cp1, original_cp2) &&
                 CGPointEqualToPoint(cp2, original_cp1) &&
                 CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-        printf("\n");
+        mulle_printf("\n");
 }
 
 void   test_bezier_reverse_extreme_cases(void)
 {
     CGPoint start, cp1, cp2, end;
 
-    printf("=== Cubic Bezier Reversal - Extreme Cases ===\n\n");
+    mulle_printf("=== Cubic Bezier Reversal - Extreme Cases ===\n\n");
 
     // Test 1: Very sharp curve (control points create extreme curvature)
-    printf("Test 1: Extreme curvature\n");
+    mulle_printf("Test 1: Extreme curvature\n");
     start = CGPointMake(0.0f, 0.0f);
     cp1 = CGPointMake(1.0f, 1000.0f);
     cp2 = CGPointMake(9.0f, 1000.0f);
@@ -527,15 +527,15 @@ void   test_bezier_reverse_extreme_cases(void)
 
     _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-    printf("Extreme curvature handled: %s\n",
+    mulle_printf("Extreme curvature handled: %s\n",
            (CGPointEqualToPoint(start, original_end) &&
             CGPointEqualToPoint(cp1, original_cp2) &&
             CGPointEqualToPoint(cp2, original_cp1) &&
             CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-    printf("\n");
+    mulle_printf("\n");
 
     // Test 2: Control points outside the start-end bounding box
-    printf("Test 2: Control points far outside bounding box\n");
+    mulle_printf("Test 2: Control points far outside bounding box\n");
     start = CGPointMake(5.0f, 5.0f);
     cp1 = CGPointMake(-100.0f, -100.0f);
     cp2 = CGPointMake(200.0f, 200.0f);
@@ -548,15 +548,15 @@ void   test_bezier_reverse_extreme_cases(void)
 
     _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-    printf("Far outside control points handled: %s\n",
+    mulle_printf("Far outside control points handled: %s\n",
            (CGPointEqualToPoint(start, original_end) &&
             CGPointEqualToPoint(cp1, original_cp2) &&
             CGPointEqualToPoint(cp2, original_cp1) &&
             CGPointEqualToPoint(end, original_start)) ? "YES" : "NO");
-    printf("\n");
+    mulle_printf("\n");
 
     // Test 3: Micro-scale curve (very small coordinates)
-    printf("Test 3: Micro-scale coordinates\n");
+    mulle_printf("Test 3: Micro-scale coordinates\n");
     start = CGPointMake(0.000001f, 0.000001f);
     cp1 = CGPointMake(0.000002f, 0.000003f);
     cp2 = CGPointMake(0.000004f, 0.000003f);
@@ -569,7 +569,7 @@ void   test_bezier_reverse_extreme_cases(void)
 
     _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
 
-    printf("Micro-scale precision preserved: %s\n",
+    mulle_printf("Micro-scale precision preserved: %s\n",
            (fabsf(start.x - original_end.x) < 0.0000001f &&
             fabsf(start.y - original_end.y) < 0.0000001f &&
             fabsf(cp1.x - original_cp2.x) < 0.0000001f &&
@@ -578,13 +578,13 @@ void   test_bezier_reverse_extreme_cases(void)
             fabsf(cp2.y - original_cp1.y) < 0.0000001f &&
             fabsf(end.x - original_start.x) < 0.0000001f &&
             fabsf(end.y - original_start.y) < 0.0000001f) ? "YES" : "NO");
-    printf("\n");
+    mulle_printf("\n");
 }
 
 int   main(void)
 {
-    printf("CGPath Cubic Bezier Reversal Test\n");
-    printf("=================================\n\n");
+    mulle_printf("CGPath Cubic Bezier Reversal Test\n");
+    mulle_printf("=================================\n\n");
 
     test_bezier_reverse_basic();
     test_bezier_reverse_edge_cases();
@@ -595,7 +595,7 @@ int   main(void)
     test_bezier_reverse_special_shapes();
     test_bezier_reverse_extreme_cases();
 
-    printf("CGPath Cubic Bezier Reversal Test Complete\n");
+    mulle_printf("CGPath Cubic Bezier Reversal Test Complete\n");
 
     return(0);
 }

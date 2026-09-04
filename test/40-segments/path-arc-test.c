@@ -50,63 +50,63 @@ void dump_path(CGPath *path, const char* label)
    unsigned int   n;
    int            cmd;
 
-   printf("===== %s =====\n", label);
+   mulle_printf("===== %s =====\n", label);
    f = _mulle_floatarray_get_floats(&path->_floats);
    n = _mulle_floatarray_get_count(&path->_floats);
 
-   printf("Path contains %u floats\n", n);
+   mulle_printf("Path contains %u floats\n", n);
 
    i = 0;
    while(i < n)
    {
       cmd = (int) f[i];
-      printf("[%d] CMD: %d (%s) ", i, cmd, cmd_names[cmd]);
+      mulle_printf("[%d] CMD: %d (%s) ", i, cmd, cmd_names[cmd]);
       i++;
 
       switch(cmd)
       {
       case 0: // MoveTo
-         printf("(%.2f, %.2f)\n", f[i], f[i+1]);
+         mulle_printf("(%.2f, %.2f)\n", f[i], f[i+1]);
          i += 2;
          break;
 
       case 1: // LineTo
-         printf("(%.2f, %.2f)\n", f[i], f[i+1]);
+         mulle_printf("(%.2f, %.2f)\n", f[i], f[i+1]);
          i += 2;
          break;
 
       case 2: // BezierTo
-         printf("cp1=(%.2f, %.2f) cp2=(%.2f, %.2f) end=(%.2f, %.2f)\n",
+         mulle_printf("cp1=(%.2f, %.2f) cp2=(%.2f, %.2f) end=(%.2f, %.2f)\n",
                 f[i], f[i+1], f[i+2], f[i+3], f[i+4], f[i+5]);
          i += 6;
          break;
 
       case 3: // CloseSubpath
-         printf("\n");
+         mulle_printf("\n");
          break;
 
       case 4: // FillStyle
-         printf("%d\n", (int) f[i]);
+         mulle_printf("%d\n", (int) f[i]);
          i += 1;
          break;
 
       case 5: // QuadTo
-         printf("cp=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
+         mulle_printf("cp=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
          i += 4;
          break;
 
       case 6: // CircleSegment
-         printf("center=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
+         mulle_printf("center=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
          i += 4;
          break;
 
       default:
-         printf("Unknown command\n");
+         mulle_printf("Unknown command\n");
          i++; // Skip unknown - might cause issues
       }
    }
 
-   printf("\n");
+   mulle_printf("\n");
 }
 
 // Test function to create and report arc characteristics
@@ -124,7 +124,7 @@ void test_arc(float start_angle_degrees, float rotation_amount)
             rotation_amount,
             rotation_amount * 360.0f);
 
-   printf("\n## %s\n", label);
+   mulle_printf("\n## %s\n", label);
 
    // Create a new path
    path = CGPathCreate(NULL);
@@ -142,11 +142,11 @@ void test_arc(float start_angle_degrees, float rotation_amount)
    // Calculate and report path length
    float path_length = CGPathGetLength(path);
    float expected_length = fabsf(rotation_amount) * 2.0f * M_PI * radius;
-   printf("Path length: %.2f (expected: %.2f)\n", path_length, expected_length);
+   mulle_printf("Path length: %.2f (expected: %.2f)\n", path_length, expected_length);
 
    // Calculate and report bounding box
    rect = CGPathGetBounds(path);
-   printf("Bounding box: (%.2f,%.2f) %.2f×%.2f\n",
+   mulle_printf("Bounding box: (%.2f,%.2f) %.2f×%.2f\n",
           rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
 
    // Report the expected start and end points
@@ -157,15 +157,15 @@ void test_arc(float start_angle_degrees, float rotation_amount)
    float end_x = radius * cosf(end_angle);
    float end_y = radius * sinf(end_angle);
 
-   printf("Expected start point: (%.2f, %.2f)\n", start_x, start_y);
-   printf("Expected end point: (%.2f, %.2f)\n", end_x, end_y);
+   mulle_printf("Expected start point: (%.2f, %.2f)\n", start_x, start_y);
+   mulle_printf("Expected end point: (%.2f, %.2f)\n", end_x, end_y);
 
    CGPathDestroy(path);
 }
 
 int main(int argc, char *argv[])
 {
-   printf("# CGPathAddArcWithCenter Comprehensive Test\n\n");
+   mulle_printf("# CGPathAddArcWithCenter Comprehensive Test\n\n");
 
    // Test arcs with various starting angles and rotation amounts
    float start_angles[] = {0, 45, /* 90, 135, 180, 225, */ 270, 315};

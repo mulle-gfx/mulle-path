@@ -15,21 +15,6 @@
 #define _demo_include_h__
 
 // To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove mulle-testallocator`
-// (Use ACF4BBD3-9329-4EC9-AE29-8AF164144BB0 instead of mulle-testallocator, if there are duplicate entries)
-//
-// You can tweak the following #include with these commands:
-//    remove #include: `mulle-sde dependency mark mulle-testallocator no-header`
-//    rename              : `mulle-sde dependency|library set mulle-testallocator include whatever.h`
-//    reorder             : `mulle-sde dependency move mulle-testallocator <up|down>`
-//    toggle #include: `mulle-sde dependency mark mulle-testallocator [no-]import`
-//    toggle public       : `mulle-sde dependency mark mulle-testallocator [no-]public`
-//    toggle optional     : `mulle-sde dependency mark mulle-testallocator [no-]require`
-//    remove for platform : `mulle-sde dependency mark mulle-testallocator no-platform-<uname>`
-//        (use `mulle-sourcetree-to-c --unames` to list known values)
-#include <mulle-testallocator/mulle-testallocator.h>   // mulle-testallocator
-
-// To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove m`
 // (Use 94735CF4-8430-411F-B7E9-55B78853B1DB instead of m, if there are duplicate entries)
 //
@@ -37,11 +22,26 @@
 //    remove #include: `mulle-sde dependency mark m no-header`
 //    rename              : `mulle-sde dependency|library set m include whatever.h`
 //    reorder             : `mulle-sde dependency move m <up|down>`
-//    toggle #include: `mulle-sde dependency mark m [no-]import`
+//    toggle objc         : `mulle-sde dependency mark m [no-]import`
 //    toggle public       : `mulle-sde dependency mark m [no-]public`
 //    toggle optional     : `mulle-sde dependency mark m [no-]require`
 //    remove for platform : `mulle-sde dependency mark m no-platform-<uname>`
 //        (use `mulle-sourcetree-to-c --unames` to list known values)
 #include <math.h>   // m
+
+// To remove the following dependency (headers and library) completely:
+//   `mulle-sde dependency remove mulle-testallocator`
+// (Use ACF4BBD3-9329-4EC9-AE29-8AF164144BB0 instead of mulle-testallocator, if there are duplicate entries)
+//
+// You can tweak the following #include with these commands:
+//    remove #include: `mulle-sde dependency mark mulle-testallocator no-header`
+//    rename              : `mulle-sde dependency|library set mulle-testallocator include whatever.h`
+//    reorder             : `mulle-sde dependency move mulle-testallocator <up|down>`
+//    toggle objc         : `mulle-sde dependency mark mulle-testallocator [no-]import`
+//    toggle public       : `mulle-sde dependency mark mulle-testallocator [no-]public`
+//    toggle optional     : `mulle-sde dependency mark mulle-testallocator [no-]require`
+//    remove for platform : `mulle-sde dependency mark mulle-testallocator no-platform-<uname>`
+//        (use `mulle-sourcetree-to-c --unames` to list known values)
+#include <mulle-testallocator/mulle-testallocator.h>   // mulle-testallocator
 
 #endif

@@ -46,16 +46,16 @@ Test 6: Straight cubic bezier curve
 Expected: (0.00, 2.00, 6.00, 0.00), Got: (0.00, 2.00, 6.00, 0.00)
 
 Test 7: S-curve bezier with extrema
-Expected bounds to include extrema, Got: (0.00, -0.87, 4.00, 1.73)
+Expected bounds to include extrema, Got: (0.00, -0.86, 4.00, 1.73)
 
 Test 8: Circle centered at (5,5) with radius 2
 Expected: (3.00, 3.00, 4.00, 4.00), Got: (3.00, 3.00, 4.00, 4.00)
 
 Test 9: Mixed path (line + quad + arc)
-Expected complex bounds, Got: (0.00, 0.00, 4.00, 1.00)
+Expected complex bounds, Got: (0.00, 0.00, 4.00, 0.99)
 
 Test 10: Self-intersecting bezier curve
-Expected bounds to include loop extrema, Got: (0.00, 0.00, 2.00, 2.40)
+Expected bounds to include loop extrema, Got: (0.00, 0.00, 2.00, 3.00)
 
 Test 5: Counter-clockwise quarter arc (0° to 90°)
 Expected: (0.00, 0.00, 2.00, 2.00), Got: (-0.00, 0.00, 2.00, 2.00)
@@ -73,7 +73,7 @@ Test 2: Zero-length line
 Expected: (3.00, 4.00, 0.00, 0.00), Got: (3.00, 4.00, 0.00, 0.00)
 
 Test 3: Very small arc
-Expected very small bounds, Got: (1.000, -0.006, 0.000, 0.006)
+Expected very small bounds, Got: (0.999, -0.006, 0.000, 0.006)
 
 Test 4: Large coordinate values
 Expected: (1000.00, 2000.00, 2000.00, 2000.00), Got: (1000.00, 2000.00, 2000.00, 2000.00)

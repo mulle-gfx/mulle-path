@@ -1,6 +1,10 @@
 #define _GNU_SOURCE
 
-#import <MulleUI/MulleUI.h>
+#import <MulleUIOS/MulleUIOS.h>
+
+#define NVGcolor_defined__
+#include <mulle-nanovg/nanovg.h>
+#import <MulleCGNanovg/MulleCGNanovg.h>
 
 
 static void   debug_mvgAddCGPath( NVGcontext *vg, CGPath *path)
@@ -11,9 +15,6 @@ static void   debug_mvgAddCGPath( NVGcontext *vg, CGPath *path)
    float           x, y;
    float           x1, y1;
    float           x2, y2;
-   float           r;
-   float           dir;
-   float           a0, a1;
    int             cmd;
 #ifndef NDEBUG
    int             prev;
@@ -22,7 +23,7 @@ static void   debug_mvgAddCGPath( NVGcontext *vg, CGPath *path)
    cmd      = -1;
    prevprev = -1;
 #endif
-   CGPoint               center, end_point, current_point;
+   CGPoint               current_point;
    CACircle              circle;
    CAAngle               start_angle, end_angle;
    CARotationDirection   rotation_dir;
@@ -175,22 +176,14 @@ static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 {
      CGRect              canvas;
      CGRect              rect;
-     CGRect              imageRect;
      CGRect              bbox;
      CGRect              zoomedBbox;
      CGRect              targetRect;
      CGAffineTransform   xform;
      CGPath              *path;
      CGPath              *zoomedPath;
-     CGFloat             length;
-     CGFloat             zoomedLength;
-     CGFloat             fraction;
-     CGPoint             center;
-     CGPoint             strokePoint;
      CGColor             strokeColor;
      CGColor             fillColor;
-     CGPoint             mouseLocation;
-     NSUInteger          index;
      CGRect              rects[ 2][ 2];
      NSUInteger          i;
      NSUInteger          j;
@@ -255,7 +248,6 @@ int   main( int argc, char *argv[])
 {
      UIApplication   *app;
      UIWindow        *window;
-     CGSize          imageSize;
      NSUInteger      styleMask;
 
      app       = [UIApplication sharedInstance];

@@ -1,0 +1,81 @@
+=== CGPath Bounds Tests ===
+
+Test 1: Line from (1,2) to (5,6)
+Expected: (1.00, 2.00, 4.00, 4.00), Got: (1.00, 2.00, 4.00, 4.00)
+
+Test 2: Square 4x4
+Expected: (0.00, 0.00, 4.00, 4.00), Got: (0.00, 0.00, 4.00, 4.00)
+
+Test 3: Right triangle
+Expected: (0.00, 0.00, 3.00, 4.00), Got: (0.00, 0.00, 3.00, 4.00)
+
+Test 4: Multi-segment path with negative coords
+Expected: (-2.00, -1.00, 3.00, 4.00), Got: (-2.00, -1.00, 3.00, 4.00)
+
+Test 5: Empty path
+Expected: null rect, Got: null rect ✓
+
+Test 6: Single point at (5,7)
+Expected: (5.00, 7.00, 0.00, 0.00), Got: (5.00, 7.00, 0.00, 0.00)
+
+Test 7: Multiple subpaths
+Expected: (0.00, 0.00, 8.00, 7.00), Got: (0.00, 0.00, 8.00, 7.00)
+
+Test 8: Vertical and horizontal lines
+Expected: (3.00, 1.00, 4.00, 4.00), Got: (3.00, 1.00, 4.00, 4.00)
+
+=== End Basic Tests ===
+=== CGPath Curve Bounds Tests ===
+
+Test 1: Full circle (radius=3, center at origin)
+Expected: (-3.00, -3.00, 6.00, 6.00), Got: (-3.00, -3.00, 6.00, 6.00)
+
+Test 2: Quarter circle (radius=2, fourth quadrant)
+Expected: (0.00, 0.00, 2.00, 2.00), Got: (-0.00, 0.00, 2.00, 2.00)
+
+Test 3: Arc from 30° to 60° (radius=4)
+Expected bounds from endpoints only, Got: (2.00, 2.00, 1.46, 1.46)
+
+Test 4: Straight quadratic curve
+Expected: (1.00, 1.00, 4.00, 2.00), Got: (1.00, 1.00, 4.00, 2.00)
+
+Test 5: Parabolic quadratic curve
+Expected Y to extend beyond endpoints, Got: (0.00, 0.00, 4.00, 2.00)
+
+Test 6: Straight cubic bezier curve
+Expected: (0.00, 2.00, 6.00, 0.00), Got: (0.00, 2.00, 6.00, 0.00)
+
+Test 7: S-curve bezier with extrema
+Expected bounds to include extrema, Got: (0.00, -0.86, 4.00, 1.73)
+
+Test 8: Circle centered at (5,5) with radius 2
+Expected: (3.00, 3.00, 4.00, 4.00), Got: (3.00, 3.00, 4.00, 4.00)
+
+Test 9: Mixed path (line + quad + arc)
+Expected complex bounds, Got: (0.00, 0.00, 4.00, 1.00)
+
+Test 10: Self-intersecting bezier curve
+Expected bounds to include loop extrema, Got: (0.00, 0.00, 2.00, 3.00)
+
+Test 5: Counter-clockwise quarter arc (0° to 90°)
+Expected: (0.00, 0.00, 2.00, 2.00), Got: (-0.00, 0.00, 2.00, 2.00)
+
+Test 6: Clockwise quarter arc (0° to 270°)
+Expected: (0.00, -2.00, 2.00, 2.00), Got: (0.00, -2.00, 2.00, 2.00)
+
+=== End Curve Tests ===
+=== CGPath Edge Case Tests ===
+
+Test 1: Multiple moves without lines
+Expected: (1.00, 1.00, 4.00, 6.00), Got: (2.00, 7.00, 0.00, 0.00)
+
+Test 2: Zero-length line
+Expected: (3.00, 4.00, 0.00, 0.00), Got: (3.00, 4.00, 0.00, 0.00)
+
+Test 3: Very small arc
+Expected very small bounds, Got: (0.999, -0.006, 0.000, 0.006)
+
+Test 4: Large coordinate values
+Expected: (1000.00, 2000.00, 2000.00, 2000.00), Got: (1000.00, 2000.00, 2000.00, 2000.00)
+
+=== End Edge Case Tests ===

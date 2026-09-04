@@ -17,10 +17,10 @@ void test_triangle_winding()
    CGPath *path;
    float area;
 
-   printf("=== Triangle Winding Test ===\n");
+   mulle_printf("=== Triangle Winding Test ===\n");
 
    // Test 1: Triangle as first subpath (index 0, should be CW)
-   printf("Triangle as first subpath (should be CW):\n");
+   mulle_printf("Triangle as first subpath (should be CW):\n");
 
    // Create a triangle with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -30,21 +30,21 @@ void test_triangle_winding()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Triangle as second subpath (index 1, should be CCW)
-   printf("Triangle as second subpath (should be CCW):\n");
+   mulle_printf("Triangle as second subpath (should be CCW):\n");
 
    // Create a path with two triangles, second one clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -69,7 +69,7 @@ void test_triangle_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -85,9 +85,9 @@ void test_triangle_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
 
    CGPathDestroy(second_subpath);
    CGPathDestroy(path);
@@ -98,10 +98,10 @@ void test_rectangle_winding()
    CGPath *path;
    float area;
 
-   printf("\n=== Rectangle Winding Test ===\n");
+   mulle_printf("\n=== Rectangle Winding Test ===\n");
 
    // Test 1: Rectangle as first subpath (index 0, should be CW)
-   printf("Rectangle as first subpath (should be CW):\n");
+   mulle_printf("Rectangle as first subpath (should be CW):\n");
 
    // Create a rectangle with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -112,21 +112,21 @@ void test_rectangle_winding()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Rectangle as second subpath (index 1, should be CCW)
-   printf("Rectangle as second subpath (should be CCW):\n");
+   mulle_printf("Rectangle as second subpath (should be CCW):\n");
 
    // Create a path with two rectangles, second one clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -154,7 +154,7 @@ void test_rectangle_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -171,9 +171,9 @@ void test_rectangle_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
 
    CGPathDestroy(second_subpath);
    CGPathDestroy(path);
@@ -185,10 +185,10 @@ void test_circle_winding()
    float area;
    float radius = 50.0f;
 
-   printf("\n=== Circle Winding Test ===\n");
+   mulle_printf("\n=== Circle Winding Test ===\n");
 
    // Test 1: Circle as first subpath (index 0, should be CW)
-   printf("Circle as first subpath (should be CW):\n");
+   mulle_printf("Circle as first subpath (should be CW):\n");
 
    // Create a circle with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -201,21 +201,21 @@ void test_circle_winding()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Circle as second subpath (index 1, should be CCW)
-   printf("Circle as second subpath (should be CCW):\n");
+   mulle_printf("Circle as second subpath (should be CCW):\n");
 
    // Create a path with two circles, second one clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -250,7 +250,7 @@ void test_circle_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -261,8 +261,8 @@ void test_circle_winding()
    // Check the result - Note: we can't easily create the reversed path
    // directly since we don't know how _CGPathRewindLastSubpath works internally
    area = CGPathCalculateArea(path);
-   printf("  After fixing whole path area: %.2f\n", area);
-   printf("  Expected: First subpath clockwise, second subpath counter-clockwise\n");
+   mulle_printf("  After fixing whole path area: %.2f\n", area);
+   mulle_printf("  Expected: First subpath clockwise, second subpath counter-clockwise\n");
 
    CGPathDestroy(path);
 }

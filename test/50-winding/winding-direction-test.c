@@ -17,10 +17,10 @@ void test_complex_polygon_winding()
    CGPath *path;
    float area;
 
-   printf("=== Complex Polygon Winding Test ===\n");
+   mulle_printf("=== Complex Polygon Winding Test ===\n");
 
    // Test 1: Complex polygon as first subpath (index 0, should be CW)
-   printf("Complex polygon as first subpath (should be CW):\n");
+   mulle_printf("Complex polygon as first subpath (should be CW):\n");
 
    // Create a complex hexagon-like shape with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -34,21 +34,21 @@ void test_complex_polygon_winding()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Complex polygon as second subpath (index 1, should be CCW)
-   printf("Complex polygon as second subpath (should be CCW):\n");
+   mulle_printf("Complex polygon as second subpath (should be CCW):\n");
 
    // Create a path with two complex polygons, second one clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -85,7 +85,7 @@ void test_complex_polygon_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -105,9 +105,9 @@ void test_complex_polygon_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area < 0 ? "Yes" : "No");
 
    CGPathDestroy(second_subpath);
    CGPathDestroy(path);
@@ -118,10 +118,10 @@ void test_star_shape_winding()
    CGPath *path;
    float area;
 
-   printf("\n=== Star Shape Winding Test ===\n");
+   mulle_printf("\n=== Star Shape Winding Test ===\n");
 
    // Test 1: Star shape as first subpath (index 0, should be CW)
-   printf("Star shape as first subpath (should be CW):\n");
+   mulle_printf("Star shape as first subpath (should be CW):\n");
 
    // Create a 5-pointed star with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -144,21 +144,21 @@ void test_star_shape_winding()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Star as second subpath (index 1, should be CCW)
-   printf("Star shape as second subpath (should be CCW):\n");
+   mulle_printf("Star shape as second subpath (should be CCW):\n");
 
    // Create a path with a circle and a star, star being clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -201,7 +201,7 @@ void test_star_shape_winding()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -211,8 +211,8 @@ void test_star_shape_winding()
 
    // Check the result - Note: we can't easily create the reversed path directly
    area = CGPathCalculateArea(path);
-   printf("  After fixing whole path area: %.2f\n", area);
-   printf("  Expected: First subpath clockwise, second subpath counter-clockwise\n");
+   mulle_printf("  After fixing whole path area: %.2f\n", area);
+   mulle_printf("  Expected: First subpath clockwise, second subpath counter-clockwise\n");
 
    CGPathDestroy(path);
 }
@@ -222,10 +222,10 @@ void test_bezier_curve_shape()
    CGPath *path;
    float area;
 
-   printf("\n=== Bezier Curve Shape Winding Test ===\n");
+   mulle_printf("\n=== Bezier Curve Shape Winding Test ===\n");
 
    // Test 1: Bezier curve shape as first subpath (index 0, should be CW)
-   printf("Bezier curve shape as first subpath (should be CW):\n");
+   mulle_printf("Bezier curve shape as first subpath (should be CW):\n");
 
    // Create a shape with bezier curves with counter-clockwise winding (incorrect for index 0)
    path = CGPathCreate(NULL);
@@ -241,21 +241,21 @@ void test_bezier_curve_shape()
    CGPathCloseSubpath(path);
 
    area = CGPathCalculateArea(path);
-   printf("  Initial winding: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    // Apply winding direction fix
    _CGPathFixWindingDirections(path);
 
    area = CGPathCalculateArea(path);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
+   mulle_printf("  Correctly fixed: %s\n", area > 0 ? "Yes" : "No");
 
    CGPathDestroy(path);
 
    // Test 2: Bezier curve shape as second subpath (index 1, should be CCW)
-   printf("Bezier curve shape as second subpath (should be CCW):\n");
+   mulle_printf("Bezier curve shape as second subpath (should be CCW):\n");
 
    // Create a path with rectangle and bezier curve shape, bezier being clockwise (incorrect for index 1)
    path = CGPathCreate(NULL);
@@ -293,7 +293,7 @@ void test_bezier_curve_shape()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  Initial winding of second subpath: %s (area: %.2f)\n",
+   mulle_printf("  Initial winding of second subpath: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
 
    CGPathDestroy(second_subpath);
@@ -319,9 +319,9 @@ void test_bezier_curve_shape()
    CGPathCloseSubpath(second_subpath);
 
    area = CGPathCalculateArea(second_subpath);
-   printf("  After fixing: %s (area: %.2f)\n",
+   mulle_printf("  After fixing: %s (area: %.2f)\n",
           area > 0 ? "Clockwise" : "Counter-clockwise", area);
-   printf("  Correctly fixed: %s\n",
+   mulle_printf("  Correctly fixed: %s\n",
           (before_area > 0 && area < 0) || (before_area < 0 && area > 0) ? "Yes" : "No");
 
    CGPathDestroy(second_subpath);

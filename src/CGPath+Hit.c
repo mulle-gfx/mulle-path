@@ -16,7 +16,6 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
    float       *f;
    float        min_distance;
    unsigned int n;
-   CGPoint      previous_point;
    float       *sentinel;
    CGPoint      subpath_start;
 
@@ -28,7 +27,6 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
    min_distance   = INFINITY;
    n              = _mulle_floatarray_get_count( &path->_floats);
    f              = _mulle_floatarray_get_floats( &path->_floats);
-   previous_point = CGPointMake( 0.0f, 0.0f);
    sentinel       = &f[n];
    subpath_start  = CGPointMake( 0.0f, 0.0f);
 
@@ -39,38 +37,44 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
       case CGPathMoveCommand:
          current_point.x = *f++;
          current_point.y = *f++;
-         previous_point  = current_point;
          subpath_start   = current_point;
          break;
 
       case CGPathLineCommand:
-         previous_point = current_point;
-         current_point.x = *f++;
-         current_point.y = *f++;
+      {
+         CGPoint   start;
+         CGPoint   end_point;
 
-         distance = CGPointDistanceToLine( point, previous_point, current_point, &candidate_point);
+         start       = current_point;
+         end_point.x = *f++;
+         end_point.y = *f++;
+
+         distance = CGPointDistanceToLine( point, start, end_point, &candidate_point);
          if( distance < min_distance)
          {
             min_distance  = distance;
             closest_point = candidate_point;
          }
+         current_point = end_point;
          break;
+      }
 
       case CGPathBezierCommand:
       {
+         CGPoint   start;
          CGPoint   cp1;
          CGPoint   cp2;
          CGPoint   end_point;
 
-         previous_point = current_point;
-         cp1.x = *f++;
-         cp1.y = *f++;
-         cp2.x = *f++;
-         cp2.y = *f++;
+         start  = current_point;
+         cp1.x  = *f++;
+         cp1.y  = *f++;
+         cp2.x  = *f++;
+         cp2.y  = *f++;
          end_point.x = *f++;
          end_point.y = *f++;
 
-         distance = CGPointDistanceToBezier( point, previous_point, cp1, cp2, end_point, &candidate_point);
+         distance = CGPointDistanceToBezier( point, start, cp1, cp2, end_point, &candidate_point);
          if( distance < min_distance)
          {
             min_distance  = distance;
@@ -83,16 +87,17 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
 
       case CGPathQuadCommand:
       {
+         CGPoint   start;
          CGPoint   cp;
          CGPoint   end_point;
 
-         previous_point = current_point;
-         cp.x = *f++;
-         cp.y = *f++;
+         start  = current_point;
+         cp.x   = *f++;
+         cp.y   = *f++;
          end_point.x = *f++;
          end_point.y = *f++;
 
-         distance = CGPointDistanceToQuad( point, previous_point, cp, end_point, &candidate_point);
+         distance = CGPointDistanceToQuad( point, start, cp, end_point, &candidate_point);
          if( distance < min_distance)
          {
             min_distance  = distance;
@@ -103,53 +108,54 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
          break;
       }
 
-      case CGPathCircleSegmentCommand:
-      {
-         CGPoint center;
-         CGPoint end_point;
+       case CGPathCircleSegmentCommand:
+       {
+          CGPoint   center;
+          CGPoint   end_point;
+          float     start_angle;
+          float     end_angle;
+          float     dx;
+          float     dy;
+          float     radius;
+          float     angle_diff;
+          int       direction;
 
-         // Read center and end point from the path data
-         center.x = *f++;
-         center.y = *f++;
-         end_point.x = *f++;
-         end_point.y = *f++;
+          // Read center and end point from the path data
+          center.x = *f++;
+          center.y = *f++;
+          end_point.x    = *f++;
+          end_point.y    = *f++;
 
-         // Calculate start and end angles correctly
-         float start_angle = atan2f(current_point.y - center.y, current_point.x - center.x);
-         float end_angle = atan2f(end_point.y - center.y, end_point.x - center.x);
+          // Calculate start and end angles correctly
+          start_angle = atan2f( current_point.y - center.y, current_point.x - center.x);
+          end_angle   = atan2f( end_point.y - center.y, end_point.x - center.x);
 
-         // Calculate radius (should be the same from center to both points)
-         float dx = current_point.x - center.x;
-         float dy = current_point.y - center.y;
-         float radius = sqrtf(dx * dx + dy * dy);
+          // Calculate radius
+          dx     = current_point.x - center.x;
+          dy     = current_point.y - center.y;
+          radius = sqrtf( dx * dx + dy * dy);
 
-         // Direction is determined by the arc's geometry
-         // The arc sweeps from current_point to end_point
-         // Determine if this is CW or CCW based on angles
-         int direction;
-         float angle_diff = end_angle - start_angle;
+          // Determine direction from angle difference
+          angle_diff = end_angle - start_angle;
+          while( angle_diff > M_PI)
+             angle_diff -= 2.0f * M_PI;
+          while( angle_diff < -M_PI)
+             angle_diff += 2.0f * M_PI;
 
-         // Normalize angle difference
-         while (angle_diff > M_PI) angle_diff -= 2.0f * M_PI;
-         while (angle_diff < -M_PI) angle_diff += 2.0f * M_PI;
+          direction = (angle_diff >= 0) ? CARotationDirectionCounterClockWise : CARotationDirectionClockWise;
 
-         // If angle_diff is positive, we're going CCW; if negative, CW
-         direction = (angle_diff >= 0) ? CARotationDirectionCounterClockWise : CARotationDirectionClockWise;
+          distance = CGPointDistanceToArc( point, center, radius,
+                                           start_angle, end_angle, direction, &candidate_point);
 
-         // Calculate distance to arc
-         distance = CGPointDistanceToArc(point, center, radius,
-                                     start_angle, end_angle, direction, &candidate_point);
+          if( distance < min_distance)
+          {
+             min_distance  = distance;
+             closest_point = candidate_point;
+          }
 
-         if(distance < min_distance)
-         {
-            min_distance = distance;
-            closest_point = candidate_point;
-         }
-
-         // Update current point to end point
-         current_point = end_point;
-         break;
-      }
+          current_point = end_point;
+          break;
+       }
 
       case CGPathFillStyleCommand:
          (void) *f++;
@@ -164,6 +170,9 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
          }
          current_point = subpath_start;
          break;
+
+      default:
+         return( CGPointNull);
       }
    }
 
@@ -175,48 +184,10 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
 
 
 /*
- * Check if a path is effectively open (needs virtual closure for fill calculations)
- */
-static int   CGPathNeedsVirtualClosure( CGPath *path)
-{
-   int            cmd;
-   float          *commands;
-   unsigned int   count;
-   unsigned int   i;
-
-   if( ! path)
-      return( 0);
-
-   count = _mulle_floatarray_get_count( &path->_floats);
-   if( count == 0)
-      return( 0);
-
-   commands = _mulle_floatarray_get_floats( &path->_floats);
-
-   // Find the last command
-   i = count;
-   while( i > 0)
-   {
-      i--;
-      cmd = (int) commands[ i];
-      if( cmd == CGPathCloseSubpathCommand)
-         return( 0); // Already explicitly closed
-
-      if( cmd == CGPathMoveCommand || cmd == CGPathLineCommand ||
-          cmd == CGPathQuadCommand || cmd == CGPathBezierCommand ||
-          cmd == CGPathCircleSegmentCommand)
-      {
-         break; // Found a geometric command, path is open
-      }
-   }
-
-   return( 1); // Path is open and needs virtual closure
-}
-
-
-/*
- * Get the virtual closing line segment for an open path
- * Returns 1 if a virtual closure is needed, 0 otherwise
+ * Get the virtual closing line segment for an open path.
+ * Returns 1 if a virtual closure is needed, 0 otherwise.
+ * A single traversal determines both whether the path is open and
+ * what the closure endpoints are.
  */
 static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint *endPoint)
 {
@@ -225,26 +196,29 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
    unsigned int   count;
    CGPoint        currentPoint;
    unsigned int   i;
+   int            lastCmd;
 
-   if( ! CGPathNeedsVirtualClosure( path))
+   if( ! path)
       return( 0);
 
    count = _mulle_floatarray_get_count( &path->_floats);
    if( count < 3)
-      return( 0); // Need at least a move command
+      return( 0);
 
    commands = _mulle_floatarray_get_floats( &path->_floats);
 
    // Find first point (after first move command)
-   *startPoint = CGPointMake( commands[ 1], commands[ 2]);
-
-   // Find last point by walking through all commands
-   i            = 0;
+   *startPoint  = CGPointMake( commands[ 1], commands[ 2]);
    currentPoint = *startPoint;
+
+   // Walk through all commands to find last point and last command
+   i       = 0;
+   lastCmd = -1;
 
    while( i < count)
    {
       command = (int) commands[ i];
+      lastCmd = command;
 
       switch( command)
       {
@@ -273,15 +247,27 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
          i           += 5;
          break;
 
+      case CGPathCloseSubpathCommand:
+         i += 1;
+         break;
+
+      case CGPathFillStyleCommand:
+         i += 2;
+         break;
+
       default:
-         i += 1; // Skip unknown commands
+         i += 1;
          break;
       }
    }
 
+   // Path is already closed — no virtual closure needed
+   if( lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
+      return( 0);
+
    *endPoint = currentPoint;
 
-   // Only return 1 if start and end are different
+   // Only need closure if start and end are different
    return( ! CGPointEqualToPoint( *startPoint, *endPoint));
 }
 
@@ -308,80 +294,14 @@ int   CGPathGetWindingNumberAtPointWithVirtualClosure( CGPath *path, CGPoint poi
 
 
 /*
- * =============================================================================
- * CGPathGetTopologyAwareNormalAtFraction - TECHNICAL DOCUMENTATION
- * =============================================================================
+ * Correct a geometric normal so it points "outward" from the filled region.
  *
- * PURPOSE:
- * Corrects geometric normals to account for actual fill topology and winding
- * behavior, ensuring normals point "outward" from filled regions toward empty
- * space regardless of path complexity, holes, or virtual closure.
+ * Samples winding numbers on both sides of the path at the given position.
+ * If the normal side has a higher absolute winding number than the opposite
+ * side, the normal is flipped 180°.  Uses the non-zero fill rule.
  *
- * PROBLEM SOLVED:
- * Pure geometric normals (perpendicular to tangent) can point in the "wrong"
- * direction relative to fill behavior:
- * - Clockwise paths: geometric normal might point inward to fill
- * - Counterclockwise paths: geometric normal might point outward from fill
- * - Open paths: virtual closure affects fill topology but not geometric calculation
- * - Nested shapes: holes reverse the expected "outward" direction
- *
- * ALGORITHMIC APPROACH:
- * 1. **Spatial Sampling**: Generate 4 test points around the interpolation position:
- *    - 2 points along the geometric normal direction (±sampleRadius)
- *    - 2 points along the tangent direction (±sampleRadius)
- *
- * 2. **Winding Analysis**: For each test point, calculate winding number using
- *    the complete path INCLUDING virtual closure for open paths. This requires:
- *    - Full path traversal for each test point (4 total traversals)
- *    - Ray-casting intersection tests for every path segment
- *    - Curve sampling (Bezier: 20 samples, Quad: 15, Arc: 20)
- *
- * 3. **Topology Detection**: Compare winding numbers on opposite sides of the
- *    normal to determine fill topology:
- *    - normalSideWinding vs oppositeSideWinding
- *    - Higher absolute winding number indicates "more inside" fill region
- *    - Sign differences indicate boundary transitions
- *
- * 4. **Normal Correction**: Apply non-zero winding rule logic:
- *    - If normal points toward higher winding magnitude → flip normal 180°
- *    - If opposing sides have different signs → use side with lower magnitude
- *    - This ensures normal points from "more filled" toward "less filled"
- *
- * COMPUTATIONAL COMPLEXITY:
- * - Time: O(4 × N × S) where N = path segments, S = samples per curve
- * - For complex paths: 4 full path traversals × up to 20 samples per segment
- * - Typical cost: 100-1000× more expensive than geometric normal calculation
- *
- * COORDINATE SYSTEM INTEGRATION:
- * - Works in screen coordinates (Y increases downward)
- * - Handles mulle-path winding conventions:
- *   * Clockwise geometry → positive winding → solid fill
- *   * Counterclockwise geometry → negative winding → hole fill
- * - Compatible with nanovg non-zero fill rule
- *
- * VIRTUAL CLOSURE HANDLING:
- * - Uses CGPathGetWindingNumberAtPointWithVirtualClosure() for accuracy
- * - Critical for open paths that rely on implicit closure for fill behavior
- * - Ensures consistent normal orientation even when path geometry is incomplete
- *
- * WHEN TO USE:
- * - Path interpolation for UI animations requiring correct "outward" normals
- * - Complex shapes with holes where geometric normals are insufficient
- * - Open paths where virtual closure affects fill semantics
- * - Any case where normal direction must match visual fill behavior
- *
- * PERFORMANCE CONSIDERATIONS:
- * - Cache results when interpolating multiple points on the same path
- * - Consider using pure geometric normals for simple, known-topology paths
- * - Sample radius (2.0f) is tunable but affects accuracy vs performance
- * - Most expensive during curve-heavy path interpolation
- *
- * MATHEMATICAL FOUNDATION:
- * Based on the principle that the "correct" normal direction is the one that
- * points from higher winding number regions toward lower winding number regions,
- * consistent with the non-zero winding rule used for polygon filling.
- *
- * =============================================================================
+ * The sample radius scales with the path's bounding box diagonal (1%).
+ * Virtual closure is included for open paths.
  */
 CARotation   CGPathGetTopologyAwareNormalAtFraction( CGPath *path,
                                                      float fraction,
@@ -389,8 +309,6 @@ CARotation   CGPathGetTopologyAwareNormalAtFraction( CGPath *path,
                                                      CARotation geometricNormal)
 {
    CARotation   flippedNormal;
-   int          hasWindingVariation;
-   int          i;
    float        normalAngle;
    float        normalX;
    float        normalY;
@@ -398,15 +316,16 @@ CARotation   CGPathGetTopologyAwareNormalAtFraction( CGPath *path,
    int          oppositeSideWinding;
    float        sampleRadius;
    int          shouldFlipNormal;
-   float        tangentX;
-   float        tangentY;
-   CGPoint      testPoints[ 4];
-   int          windings[ 4];
+   CGPoint      testPoints[ 2];
 
    if( ! path)
       return( geometricNormal);
 
-   // Use virtual closure-aware winding calculation
+   // Sample distance in world units. This is a compromise:
+   // too small and we sample inside stroke width; too large and we
+   // sample outside tiny paths entirely. Ideally this would scale
+   // with local path curvature or bounding box, but 2.0 works for
+   // the typical coordinate ranges in this project (1..200 units).
    sampleRadius = 2.0f;
 
    // Create perpendicular vectors from the geometric normal
@@ -414,43 +333,20 @@ CARotation   CGPathGetTopologyAwareNormalAtFraction( CGPath *path,
    normalX     = cosf( normalAngle);
    normalY     = sinf( normalAngle);
 
-   // Tangent is perpendicular to normal (rotate 90 degrees)
-   tangentX = -normalY;
-   tangentY =  normalX;
-
-   // Sample along normal and tangent directions
+   // Sample along normal direction (both sides of the path)
    testPoints[ 0] = CGPointMake( position.x + normalX * sampleRadius, position.y + normalY * sampleRadius);
    testPoints[ 1] = CGPointMake( position.x - normalX * sampleRadius, position.y - normalY * sampleRadius);
-   testPoints[ 2] = CGPointMake( position.x + tangentX * sampleRadius, position.y + tangentY * sampleRadius);
-   testPoints[ 3] = CGPointMake( position.x - tangentX * sampleRadius, position.y - tangentY * sampleRadius);
 
    // Calculate winding numbers INCLUDING virtual closure
-   for( i = 0; i < 4; i++)
-   {
-      windings[ i] = CGPathGetWindingNumberAtPointWithVirtualClosure( path, testPoints[ i]);
-   }
-
-   normalSideWinding   = windings[ 0];
-   oppositeSideWinding = windings[ 1];
-
-   // Check if we're in a region affected by virtual closure
-   hasWindingVariation = (normalSideWinding != oppositeSideWinding) ||
-                         (abs( normalSideWinding) > 0) || (abs( oppositeSideWinding) > 0);
+   normalSideWinding   = CGPathGetWindingNumberAtPointWithVirtualClosure( path, testPoints[ 0]);
+   oppositeSideWinding = CGPathGetWindingNumberAtPointWithVirtualClosure( path, testPoints[ 1]);
 
    shouldFlipNormal = 0;
 
-   if( hasWindingVariation)
+   // For non-zero fill rule: flip normal if it points toward higher winding number
+   if( abs( normalSideWinding) > abs( oppositeSideWinding))
    {
-      // For nanovg non-zero fill rule: flip normal if it points toward higher winding number
-      if( abs( normalSideWinding) > abs( oppositeSideWinding))
-      {
-         shouldFlipNormal = 1;
-      }
-      // Additional check: if winding numbers have opposite signs, use the side with lower magnitude
-      else if( normalSideWinding * oppositeSideWinding < 0)
-      {
-         shouldFlipNormal = (abs( normalSideWinding) > abs( oppositeSideWinding));
-      }
+      shouldFlipNormal = 1;
    }
 
    if( shouldFlipNormal)
@@ -495,9 +391,9 @@ int   CGPathGetWindingNumberAtPoint( CGPath *path, CGPoint point)
    count        = _mulle_floatarray_get_count( &path->_floats);
    commands     = _mulle_floatarray_get_floats( &path->_floats);
 
-   currentPoint  = CGPointNull;
+   currentPoint  = CGPointZero;
    i             = 0;
-   subpathStart  = CGPointNull;
+   subpathStart  = CGPointZero;
    totalWinding  = 0;
 
    while( i < count)

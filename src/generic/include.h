@@ -25,9 +25,21 @@
 
 #include "_mulle-path-include.h"
 
-#ifndef MULLE__PATH_EXTERN_GLOBAL
-# define MULLE__PATH_EXTERN_GLOBAL  MULLE_C_EXTERN_GLOBAL
+#ifndef MULLE__PATH_GLOBAL
+# if defined( MULLE__PATH_BUILD) || defined( MULLE__GFX_BUILD)
+#  define MULLE__PATH_GLOBAL       MULLE_C_GLOBAL
+#  define MULLE__PATH_GLOBAL_VAR   MULLE_C_GLOBAL
+# else
+#  if defined( MULLE__PATH_INCLUDE_DYNAMIC) || (defined( MULLE_INCLUDE_DYNAMIC) && ! defined( MULLE__PATH_INCLUDE_STATIC))
+#   define MULLE__PATH_GLOBAL      MULLE_C_GLOBAL
+#  else
+#   define MULLE__PATH_GLOBAL      extern
+#  endif
+# endif
+# define MULLE__PATH_GLOBAL_VAR    MULLE_C_GLOBAL
 #endif
+/* You can add some more include statements here */
+
 
 /* You can add some more include statements here */
 

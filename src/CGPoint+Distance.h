@@ -38,11 +38,13 @@
 #include "include.h"
 
 
+MULLE__PATH_GLOBAL
 CGFloat   CGPointDistanceToLine( CGPoint point,
                                  CGPoint start,
                                  CGPoint end,
                                  CGPoint *closest_point);
 
+MULLE__PATH_GLOBAL
 CGFloat   CGPointDistanceToBezier( CGPoint point,
                                    CGPoint p0,
                                    CGPoint p1,
@@ -50,12 +52,14 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
                                    CGPoint p3,
                                    CGPoint *closest_point);
 
+MULLE__PATH_GLOBAL
 CGFloat  CGPointDistanceToQuad( CGPoint point,
                                 CGPoint p0,
                                 CGPoint p1,
                                 CGPoint p2,
                                 CGPoint *closest_point);
 
+MULLE__PATH_GLOBAL
 CGFloat  CGPointDistanceToArc( CGPoint point,
                                CGPoint center,
                                CGFloat radius,

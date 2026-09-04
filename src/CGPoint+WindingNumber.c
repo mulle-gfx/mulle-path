@@ -306,10 +306,10 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
    abs_angle_diff        = fabsf(angle_diff);
    full_circle_threshold = fabsf(abs_angle_diff - CA_2xPI);
 
-   if( full_circle_threshold < 1e-6f )
+   if( full_circle_threshold < 1e-6f)
    {
       // Full circle - direction determines sign
-      if( direction == CARotationDirectionCounterClockWise )
+      if( direction == CARotationDirectionCounterClockWise)
       {
          angle_step = CA_2xPI / (float) steps;  // Positive step for CCW
       }
@@ -321,14 +321,14 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
    else
    {
       // Partial arc - normalize angles
-      if( direction == CARotationDirectionClockWise )
+      if( direction == CARotationDirectionClockWise)
       {
-         while( angle_diff > 0 )
+         while( angle_diff > 0)
             angle_diff -= CA_2xPI;
       }
       else // CARotationDirectionCounterClockWise
       {
-         while( angle_diff < 0 )
+         while( angle_diff < 0)
             angle_diff += CA_2xPI;
       }
       angle_step = angle_diff / (float) steps;

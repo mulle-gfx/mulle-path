@@ -20,7 +20,7 @@ Point (2.5,2.5) inside square: Expected no hit, Got: no hit
 === CGPath Stroke Hit Test - Curves ===
 
 Test 1: Quadratic curve
-Point (1,1) near curve start: Expected hit, Got: (0.67,1.24)
+Point (1,1) near curve start: Expected hit, Got: (0.66,1.24)
 Point (9,1) near curve end: Expected hit, Got: (9.33,1.24)
 
 Test 2: Cubic Bezier curve

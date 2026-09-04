@@ -21,9 +21,13 @@
 
 
 // Basic CGPoint winding number functions - these work on individual geometric primitives
+MULLE__PATH_GLOBAL
 int   CGPointGetWindingNumberForLine( CGPoint point, CGPoint start, CGPoint end);
+MULLE__PATH_GLOBAL
 int   CGPointGetWindingNumberForBezier( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3);
+MULLE__PATH_GLOBAL
 int   CGPointGetWindingNumberForQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2);
+MULLE__PATH_GLOBAL
 int   CGPointGetWindingNumberForArc( CGPoint point,
                                      CGPoint center,
                                      CGFloat radius,

@@ -41,3 +41,9 @@ export PROJECT_EXTENSIONS="m:aam"
 export TEST_PROJECT_NAME="demo"
 
 
+#
+#
+#
+export PROJECT_ASSET_DIR="asset"
+
+

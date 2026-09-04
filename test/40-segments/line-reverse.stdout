@@ -26,8 +26,8 @@ Both points (7.0,8.0) -> both points (7.0,8.0)
 Points remain identical: YES
 
 Test 2: Floating point precision
-Original: start(1.23456788,-9.87654305) -> end(0.00001,1000000.00000)
-Reversed: start(0.00001,1000000.00000) -> end(1.23456788,-9.87654305)
+Original: start(1.23456788,-9.87654305) -> end(0.00000,1000000.00000)
+Reversed: start(0.00000,1000000.00000) -> end(1.23456788,-9.87654305)
 Precision preserved: YES
 
 Test 3: Large coordinate values

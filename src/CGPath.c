@@ -9,6 +9,7 @@ void   _CGPathInit( struct CGPath *path, struct mulle_allocator *allocator)
    path->_bbox        = CGRectNull;
    path->_length      = 0.0;
    path->_lastLength  = 0;
+   path->_cacheFlags  = CGPathCacheNone;
    _mulle_floatarray_init( &path->_floats, 32, allocator);
 }
 
@@ -17,8 +18,10 @@ void   _CGPathInitWithCapacity( struct CGPath *path,
                                 unsigned int n,
                                 struct mulle_allocator *allocator)
 {
-   path->_bbox   = CGRectNull;
-   path->_length = 0.0;
+   path->_bbox        = CGRectNull;
+   path->_length      = 0.0;
+   path->_lastLength  = 0;
+   path->_cacheFlags  = CGPathCacheNone;
    _mulle_floatarray_init( &path->_floats, n, allocator);
 }
 
@@ -31,6 +34,7 @@ struct CGPath   *CGPathCreate( struct mulle_allocator *allocator)
    _CGPathInit( path, allocator);
    return( path);
 }
+
 
 struct CGPath   *CGPathCreateWithCapacity( unsigned int n, struct mulle_allocator *allocator)
 {
@@ -51,7 +55,10 @@ struct CGPath   *CGPathCopy( struct CGPath *path, struct mulle_allocator *alloca
 
    copy = mulle_allocator_malloc( allocator, sizeof( struct CGPath));
    _CGPathInitWithCapacity( copy, mulle_floatarray_get_count( &path->_floats), allocator);
-   copy->_bbox = path->_bbox;
+   copy->_bbox        = path->_bbox;
+   copy->_length      = path->_length;
+   copy->_lastLength  = path->_lastLength;
+   copy->_cacheFlags  = path->_cacheFlags;
    mulle_floatarray_copy( &copy->_floats, &path->_floats);
    return( copy);
 }
@@ -79,206 +86,232 @@ void   CGPathDestroy( struct CGPath *path)
 
 // Internal implementation functions with underscore prefix
 
-static void _CGPathMoveToPoint(CGPath *path, CGPoint point)
+static void   _CGPathMoveToPoint( CGPath *path, CGPoint point)
 {
-   _mulle_floatarray_guarantee(&path->_floats, 3);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathMoveCommand);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 3);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathMoveCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    path->_lastLength = 3;  // Command + x + y
    path->_cacheFlags = CGPathCacheNone;
 }
 
-static void _CGPathAddLineToPoint(CGPath *path, CGPoint point)
+
+static void   _CGPathAddLineToPoint( CGPath *path, CGPoint point)
 {
-   _mulle_floatarray_guarantee(&path->_floats, 3);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathLineCommand);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 3);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathLineCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    path->_lastLength = 3;  // Command + x + y
    path->_cacheFlags = CGPathCacheNone;
 }
 
-static void _CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point)
+
+static void   _CGPathAddCurveToPoint( CGPath *path, CGPoint control1, CGPoint control2, CGPoint point)
 {
-   _mulle_floatarray_guarantee(&path->_floats, 7);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathBezierCommand);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control1.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control1.y);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control2.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control2.y);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 7);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathBezierCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control1.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control1.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control2.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control2.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    path->_lastLength = 7;  // Command + 2 control points + end point
    path->_cacheFlags = CGPathCacheNone;
 }
 
-static void _CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point)
+
+static void   _CGPathAddQuadToPoint( CGPath *path, CGPoint control1, CGPoint point)
 {
-   _mulle_floatarray_guarantee(&path->_floats, 5);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathQuadCommand);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control1.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, control1.y);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 5);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathQuadCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control1.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, control1.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, point.y);
    path->_lastLength = 5;  // Command + control point + end point
    path->_cacheFlags = CGPathCacheNone;
 }
 
-static void _CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point)
+
+static void   _CGPathAddCircleSegmentToPoint( CGPath *path, CGPoint center_point, CGPoint end_point)
 {
-   _mulle_floatarray_guarantee(&path->_floats, 5);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathCircleSegmentCommand);
-   _mulle_floatarray_add_guaranteed(&path->_floats, center_point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, center_point.y);
-   _mulle_floatarray_add_guaranteed(&path->_floats, end_point.x);
-   _mulle_floatarray_add_guaranteed(&path->_floats, end_point.y);
+   _mulle_floatarray_guarantee( &path->_floats, 5);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathCircleSegmentCommand);
+   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, center_point.y);
+   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.x);
+   _mulle_floatarray_add_guaranteed( &path->_floats, end_point.y);
    path->_lastLength = 5;  // Command + center point + end point
    path->_cacheFlags = CGPathCacheNone;
 }
 
-static void _CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
+
+// Appends a FillStyle command without rewinding geometry. Used when the
+// geometry being appended is already known to be in its final winding
+// order (e.g. replaying an already-rewound path in CGPathByApplyingTransform).
+static void   _CGPathAppendFillStyleCommandRaw( CGPath *path, CGPathFillStyle value)
 {
-   float v;
+   float   v;
 
-   assert(value == CGPathFillStyleSolid || value == CGPathFillStyleHole);
-   assert(_mulle_floatarray_get_count(&path->_floats));
+   assert( value == CGPathFillStyleSolid || value == CGPathFillStyleHole);
+   assert( _mulle_floatarray_get_count( &path->_floats));
 
-   // Add the fill style command for nanovg
    v = (float) value;
-   _mulle_floatarray_guarantee(&path->_floats, 2);
-   _mulle_floatarray_add_guaranteed(&path->_floats, CGPathFillStyleCommand);
-   _mulle_floatarray_add(&path->_floats, v);
+   _mulle_floatarray_guarantee( &path->_floats, 2);
+   _mulle_floatarray_add_guaranteed( &path->_floats, CGPathFillStyleCommand);
+   _mulle_floatarray_add( &path->_floats, v);
    path->_lastLength = 2;  // Command + value
    path->_cacheFlags = CGPathCacheNone;
+}
+
+
+static void   _CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
+{
+   _CGPathAppendFillStyleCommandRaw( path, value);
 
    // If marking as hole, rewind the geometry of the last subpath
-   if(value == CGPathFillStyleHole)
+   if( value == CGPathFillStyleHole)
    {
-      _CGPathRewindLastSubpath(path);
+      _CGPathRewindLastSubpath( path);
    }
 }
 
-void _CGPathCloseSubpath(CGMutablePathRef path)
-{
-   assert(_mulle_floatarray_get_count(&path->_floats));
 
-   _mulle_floatarray_add(&path->_floats, CGPathCloseSubpathCommand);
+void   _CGPathCloseSubpath( CGMutablePathRef path)
+{
+   assert( _mulle_floatarray_get_count( &path->_floats));
+
+   _mulle_floatarray_add( &path->_floats, CGPathCloseSubpathCommand);
    path->_lastLength = 1;  // Just the command
    path->_cacheFlags = CGPathCacheNone;
 }
 
+
 // Public wrapper functions with null checks
 // Public function does checks and either updates or adds a move command
-void CGPathMoveToPoint(CGPath *path, CGPoint point)
+void   CGPathMoveToPoint( CGPath *path, CGPoint point)
 {
+   unsigned int   count;
+   int            lastCmd;
+
    if( ! path)
       return;
 
-   unsigned int count = _mulle_floatarray_get_count(&path->_floats);
+   count = _mulle_floatarray_get_count( &path->_floats);
 
    // If there are previous commands in the path
-   if (count > 0)
+   if( count > 0)
    {
-      int lastCmd = CGPathGetLastCommandType(path);
+      lastCmd = CGPathGetLastCommandType( path);
       // Check if the last command was a move - use new helper function
-      if (lastCmd == CGPathMoveCommand)
+      if( lastCmd == CGPathMoveCommand)
       {
          // Update the coordinates of the existing move command
-         _mulle_floatarray_set(&path->_floats, count - 2, point.x);
-         _mulle_floatarray_set(&path->_floats, count - 1, point.y);
+         _mulle_floatarray_set( &path->_floats, count - 2, point.x);
+         _mulle_floatarray_set( &path->_floats, count - 1, point.y);
          path->_cacheFlags = CGPathCacheNone;
          return;
       }
    }
 
    // Add a new move command
-   _CGPathMoveToPoint(path, point);
+   _CGPathMoveToPoint( path, point);
 }
+
 
 // Helper function to check the path has a valid current point
 // Returns 1 if valid, 0 if not
-int _CGPathHasValidGeometryCurrentPoint(CGPath *path)
+int   _CGPathHasValidGeometryCurrentPoint( CGPath *path)
 {
-    int lastCmd;
+   int   lastCmd;
 
-    if (!path)
-        return 0;
+   if( ! path)
+      return( 0);
 
-    // Path must not be empty
-    if (_mulle_floatarray_get_count(&path->_floats) == 0)
-        return 0;
+   // Path must not be empty
+   if( _mulle_floatarray_get_count( &path->_floats) == 0)
+      return( 0);
 
-    // Check last command using helper function
-    lastCmd = CGPathGetLastCommandType(path);
+   // Check last command using helper function
+   lastCmd = CGPathGetLastCommandType( path);
 
-    // Last command must not be CloseSubpath or FillStyle
-    if( lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
-        return 0;
+   // Last command must not be CloseSubpath or FillStyle
+   if( lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
+      return( 0);
 
-    return 1;
+   return( 1);
 }
 
-void CGPathAddLineToPoint(CGPath *path, CGPoint point)
-{
-   if(!path)
-      return;
 
-   // Assert that the path has a valid current point
-   assert(_CGPathHasValidGeometryCurrentPoint(path));
-
-   _CGPathAddLineToPoint(path, point);
-}
-
-void CGPathAddCurveToPoint(CGPath *path, CGPoint control1, CGPoint control2, CGPoint point)
+void   CGPathAddLineToPoint( CGPath *path, CGPoint point)
 {
    if( ! path)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidGeometryCurrentPoint(path));
+   assert( _CGPathHasValidGeometryCurrentPoint( path));
 
-   _CGPathAddCurveToPoint(path, control1, control2, point);
+   _CGPathAddLineToPoint( path, point);
 }
 
-void CGPathAddQuadToPoint(CGPath *path, CGPoint control1, CGPoint point)
+
+void   CGPathAddCurveToPoint( CGPath *path, CGPoint control1, CGPoint control2, CGPoint point)
 {
    if( ! path)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidGeometryCurrentPoint(path));
+   assert( _CGPathHasValidGeometryCurrentPoint( path));
 
-   _CGPathAddQuadToPoint(path, control1, point);
+   _CGPathAddCurveToPoint( path, control1, control2, point);
 }
 
-void CGPathAddCircleSegmentToPoint(CGPath *path, CGPoint center_point, CGPoint end_point)
+
+void   CGPathAddQuadToPoint( CGPath *path, CGPoint control1, CGPoint point)
 {
-   if(!path)
+   if( ! path)
       return;
 
    // Assert that the path has a valid current point
-   assert(_CGPathHasValidGeometryCurrentPoint(path));
+   assert( _CGPathHasValidGeometryCurrentPoint( path));
 
-   _CGPathAddCircleSegmentToPoint(path, center_point, end_point);
+   _CGPathAddQuadToPoint( path, control1, point);
 }
 
 
-void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
+void   CGPathAddCircleSegmentToPoint( CGPath *path, CGPoint center_point, CGPoint end_point)
 {
-   if(!path)
+   if( ! path)
+      return;
+
+   // Assert that the path has a valid current point
+   assert( _CGPathHasValidGeometryCurrentPoint( path));
+
+   _CGPathAddCircleSegmentToPoint( path, center_point, end_point);
+}
+
+
+void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
+{
+   int     lastCmd;
+   float  *lastCmdPtr;
+
+   if( ! path)
       return;
 
    // Get the last command using helper function
-   int lastCmd = CGPathGetLastCommandType(path);
+   lastCmd = CGPathGetLastCommandType( path);
 
    // If the last command is a FillStyle command, patch its value
    if( lastCmd == CGPathFillStyleCommand)
    {
       // Update the value (which follows the command)
-      float *lastCmdPtr = CGPathGetLastCommand(path);
-      *(lastCmdPtr + 1) = (float)value;
-      path->_cacheFlags &= ~CGPathCacheWindingValid;
+      lastCmdPtr          = CGPathGetLastCommand( path);
+      *(lastCmdPtr + 1)   = (float) value;
+      path->_cacheFlags  &= ~CGPathCacheWindingValid;
       return;
    }
 
@@ -290,45 +323,48 @@ void CGPathSetSubpathFillStyle(CGPath *path, CGPathFillStyle value)
    }
 
    // Call the internal implementation to add a new FillStyle command
-   _CGPathSetSubpathFillStyle(path, value);
+   _CGPathSetSubpathFillStyle( path, value);
 }
 
 void   CGPathCloseSubpath( CGPath *path)
 {
-   if(!path)
+   unsigned int   count;
+   int            lastCmd;
+
+   if( ! path)
       return;
 
-   unsigned int count = _mulle_floatarray_get_count(&path->_floats);
+   count = _mulle_floatarray_get_count( &path->_floats);
 
    // If path is empty, there's nothing to close
-   if(count == 0)
+   if( count == 0)
       return;
 
    // Get the last command using helper function
-   int lastCmd = CGPathGetLastCommandType(path);
+   lastCmd = CGPathGetLastCommandType( path);
 
    // If the last command is a MoveTo or FillStyle, or already a CloseSubpath,
    // don't add another CloseSubpath command
-   if(lastCmd == CGPathMoveCommand || lastCmd == CGPathFillStyleCommand ||
-      lastCmd == CGPathCloseSubpathCommand)
+   if( lastCmd == CGPathMoveCommand || lastCmd == CGPathFillStyleCommand ||
+       lastCmd == CGPathCloseSubpathCommand)
       return;
 
    // Otherwise, close the subpath
-   _CGPathCloseSubpath(path);
+   _CGPathCloseSubpath( path);
 }
 
 
-void  CGPathAddArcToPoint( CGPath *path,
-                           CGPoint control1,
-                           CGPoint point,
-                           CGFloat radius)
+void   CGPathAddArcToPoint( CGPath *path,
+                            CGPoint control1,
+                            CGPoint point,
+                            CGFloat radius)
 {
    if( ! path)
       return;
 
    // Simple implementation: create an arc with control1 as center
    // This is not the correct tangent arc behavior, but will work for now
-   CGPathMoveToPoint( path, CGPointMake(control1.x + radius, control1.y));
+   CGPathMoveToPoint( path, CGPointMake( control1.x + radius, control1.y));
    CGPathAddCircleSegmentToPoint( path, control1, point);
 }
 
@@ -352,34 +388,34 @@ void   CGPathAddArcWithCenter( CGPath *path,
    CARotation  step;
    CAAngle     segment_end_angle;
    CARotation  sweep;
-   CARotation  r0normalized;
+   CARotation  magnitude;
 
    circle      = CACircleMakeWithCenterAndRadius( center, radius);
    start_point = CACirclePointAtAngle( circle, a0);
 
    CGPathMoveToPoint( path, start_point);
 
-   r0normalized = CARotationNormalize( r0);
-   if( r0normalized == 0.0f)
+   sweep = CARotationGetSweep( r0);
+   if( sweep == 0.0f)
       return;
 
-   sweep = fabsf( r0normalized);
+   magnitude = fabsf( sweep);
    // Calculate the sweep angle in radians
-   if( sweep <= 170.0f / 360.0f)
+   if( magnitude <= 170.0f / 360.0f)
       num_segments = 1;
    else
-      if( sweep >= 340.0f / 360.0f)
+      if( magnitude >= 340.0f / 360.0f)
          num_segments = 3;
       else
          num_segments = 2;
 
    // Calculate segment angle step
-   step     = r0normalized / num_segments;
+   step     = sweep / num_segments;
    rotation = 0.0f;
    for( i = 1; i <= num_segments; i++)
    {
       if( i == num_segments)
-         rotation = r0normalized;
+         rotation = sweep;
       else
          rotation += step;
       segment_end_angle = CAAngleRotate( a0, rotation);
@@ -392,12 +428,12 @@ void   CGPathAddArcWithCenter( CGPath *path,
 }
 
 
-void  CGPathAddArcWithCenterAndAngles( CGPath *path,
-                                       CGPoint point,
-                                       CGFloat radius,
-                                       CAAngle a0,
-                                       CAAngle a1,
-                                       CARotationDirection dir)
+void   CGPathAddArcWithCenterAndAngles( CGPath *path,
+                                        CGPoint point,
+                                        CGFloat radius,
+                                        CAAngle a0,
+                                        CAAngle a1,
+                                        CARotationDirection dir)
 {
    CARotation   r0;
 
@@ -411,14 +447,15 @@ void  CGPathAddArcWithCenterAndAngles( CGPath *path,
 // we funnel everything through CGPathAddArcWithCenter because that makes
 // further checks. And we don't want crap data in our CGPath
 //
-void  CGPathAddArc( CGPath *path,
-                    CGAffineTransform *xform,
-                    float cx, float cy,
-                    float radius,
-                    float radians0, float radians1,
-                    CARotationDirection direction)
+void   CGPathAddArc( CGPath *path,
+                     CGAffineTransform *xform,
+                     float cx, float cy,
+                     float radius,
+                     float radians0, float radians1,
+                     CARotationDirection direction)
 {
-   CARotation   r0, r1;
+   CARotation   r0;
+   CARotation   r1;
    CAAngle      a0;
    CARotation   rotation;
 
@@ -442,132 +479,133 @@ void  CGPathAddArc( CGPath *path,
          rotation = -1.0 + rotation;
    }
 
-   return( CGPathAddArcWithCenter( path, CGPointMake( cx, cy), radians0, a0, rotation));
+   return( CGPathAddArcWithCenter( path, CGPointMake( cx, cy), radius, a0, rotation));
 }
 
 
-CGPath  *CGPathByApplyingTransform( CGPath *path,
-                                    CGAffineTransform transform,
-                                    struct mulle_allocator *allocator)
+CGPath   *CGPathByApplyingTransform( CGPath *path,
+                                     CGAffineTransform transform,
+                                     struct mulle_allocator *allocator)
 {
-    int            cmd;
-    CGPoint        cp;
-    CGPoint        cp1;
-    CGPoint        cp2;
-    CGPoint        end;
-    float          *f;
-    unsigned int   n;
-    CGPath         *new_path;
-    CGPoint        pt;
-    float          *sentinel;
-    int            winding;
+   int            cmd;
+   CGPoint        cp;
+   CGPoint        cp1;
+   CGPoint        cp2;
+   CGPoint        end;
+   float         *f;
+   unsigned int   n;
+   CGPath        *new_path;
+   CGPoint        pt;
+   float         *sentinel;
+   int            winding;
 
-    if( ! path)
-       return( NULL);
+   if( ! path)
+      return( NULL);
 
-    new_path = CGPathCreateWithCapacity( mulle_floatarray_get_count( &path->_floats),
-                                         allocator);
-    n        = _mulle_floatarray_get_count( &path->_floats);
-    f        = _mulle_floatarray_get_floats( &path->_floats);
-    sentinel = &f[n];
-    while( f < sentinel)
-    {
-       cmd  = (int) *f++;
+   new_path = CGPathCreateWithCapacity( mulle_floatarray_get_count( &path->_floats),
+                                        allocator);
+   n        = _mulle_floatarray_get_count( &path->_floats);
+   f        = _mulle_floatarray_get_floats( &path->_floats);
+   sentinel = &f[ n];
+   while( f < sentinel)
+   {
+      cmd  = (int) *f++;
 
-       switch( cmd)
-       {
-       case CGPathMoveCommand:
-          pt  = CGPointMake( *f, *(f+1));
-          f  += 2;
-          pt  = CGPointApplyAffineTransform( pt, transform);
-          CGPathMoveToPoint( new_path, pt);
-          break;
+      switch( cmd)
+      {
+      case CGPathMoveCommand:
+         pt = CGPointMake( *f, *(f + 1));
+         f += 2;
+         pt = CGPointApplyAffineTransform( pt, transform);
+         CGPathMoveToPoint( new_path, pt);
+         break;
 
-       case CGPathLineCommand:
-          pt  = CGPointMake( *f, *(f+1));
-          f  += 2;
-          pt  = CGPointApplyAffineTransform( pt, transform);
-          CGPathAddLineToPoint( new_path, pt);
-          break;
+      case CGPathLineCommand:
+         pt = CGPointMake( *f, *(f + 1));
+         f += 2;
+         pt = CGPointApplyAffineTransform( pt, transform);
+         CGPathAddLineToPoint( new_path, pt);
+         break;
 
-//       case CGPathArcCommand:
-//          center = CGPointMake( *f, *(f+1));
-//          radius = *(f+2);
-//          a0     = *(f+3);
-//          a1     = *(f+4);
-//          dir    = *(f+5);
-//          f     += 6;
+//      case CGPathArcCommand:
+//         center = CGPointMake( *f, *(f + 1));
+//         radius = *(f + 2);
+//         a0     = *(f + 3);
+//         a1     = *(f + 4);
+//         dir    = *(f + 5);
+//         f     += 6;
 //
-//          // Transform center point
-//          center    = CGPointApplyAffineTransform( center, transform);
+//         // Transform center point
+//         center    = CGPointApplyAffineTransform( center, transform);
 //
-//          // For uniform scaling, transform radius
-//          // Note: This is a simplification - non-uniform transforms would distort the arc
-//          scale_x   = sqrtf( transform.a * transform.a + transform.c * transform.c);
-//          scale_y   = sqrtf( transform.b * transform.b + transform.d * transform.d);
-//          avg_scale = (scale_x + scale_y) * 0.5f;
-//          radius   *= avg_scale;
+//         // For uniform scaling, transform radius
+//         // Note: This is a simplification - non-uniform transforms would distort the arc
+//         scale_x   = sqrtf( transform.a * transform.a + transform.c * transform.c);
+//         scale_y   = sqrtf( transform.b * transform.b + transform.d * transform.d);
+//         avg_scale = (scale_x + scale_y) * 0.5f;
+//         radius   *= avg_scale;
 //
-//          // Transform angles for rotation and calculate rotation amount
-//          rotation = atan2f( transform.b, transform.a);
-//          a0      += rotation;
+//         // Transform angles for rotation and calculate rotation amount
+//         rotation = atan2f( transform.b, transform.a);
+//         a0      += rotation;
 //
-//          // Calculate the rotation amount from the angle difference
-//          float angle_diff = a1 - (a0 - rotation); // a1 is the original end angle
-//          CARotation r0 = (dir == CARotationDirectionCounterClockWise) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
+//         // Calculate the rotation amount from the angle difference
+//         float angle_diff = a1 - (a0 - rotation); // a1 is the original end angle
+//         CARotation r0 = (dir == CARotationDirectionCounterClockWise) ? -angle_diff / CA_2xPI : angle_diff / CA_2xPI;
 //
-//          CGPathAddArcWithCenter( new_path, center, radius, CARadiansToAngle(a0), r0);
-//          break;
+//         CGPathAddArcWithCenter( new_path, center, radius, CARadiansToAngle( a0), r0);
+//         break;
 
+      case CGPathQuadCommand:
+         cp  = CGPointMake( *f, *(f + 1));
+         end = CGPointMake( *(f + 2), *(f + 3));
+         f  += 4;
 
-       case CGPathQuadCommand:
-          cp  = CGPointMake( *f, *(f+1));
-          end = CGPointMake( *(f+2), *(f+3));
-          f  += 4;
+         cp  = CGPointApplyAffineTransform( cp, transform);
+         end = CGPointApplyAffineTransform( end, transform);
 
-          cp  = CGPointApplyAffineTransform( cp, transform);
-          end = CGPointApplyAffineTransform( end, transform);
+         CGPathAddQuadToPoint( new_path, cp, end);
+         break;
 
-          CGPathAddQuadToPoint( new_path, cp, end);
-          break;
+      case CGPathCircleSegmentCommand:
+         cp  = CGPointMake( *f, *(f + 1));
+         end = CGPointMake( *(f + 2), *(f + 3));
+         f  += 4;
 
-       case CGPathCircleSegmentCommand:
-          cp  = CGPointMake( *f, *(f+1));
-          end = CGPointMake( *(f+2), *(f+3));
-          f  += 4;
+         cp  = CGPointApplyAffineTransform( cp, transform);
+         end = CGPointApplyAffineTransform( end, transform);
 
-          cp  = CGPointApplyAffineTransform( cp, transform);
-          end = CGPointApplyAffineTransform( end, transform);
+         CGPathAddCircleSegmentToPoint( new_path, cp, end);
+         break;
 
-          CGPathAddCircleSegmentToPoint( new_path, cp, end);
-          break;
+      case CGPathBezierCommand:
+         cp1 = CGPointMake( *f, *(f + 1));
+         cp2 = CGPointMake( *(f + 2), *(f + 3));
+         end = CGPointMake( *(f + 4), *(f + 5));
+         f  += 6;
 
+         cp1 = CGPointApplyAffineTransform( cp1, transform);
+         cp2 = CGPointApplyAffineTransform( cp2, transform);
+         end = CGPointApplyAffineTransform( end, transform);
 
-       case CGPathBezierCommand:
-          cp1 = CGPointMake( *f, *(f+1));
-          cp2 = CGPointMake( *(f+2), *(f+3));
-          end = CGPointMake( *(f+4), *(f+5));
-          f  += 6;
+         CGPathAddCurveToPoint( new_path, cp1, cp2, end);
+         break;
 
-          cp1 = CGPointApplyAffineTransform( cp1, transform);
-          cp2 = CGPointApplyAffineTransform( cp2, transform);
-          end = CGPointApplyAffineTransform( end, transform);
+      case CGPathCloseSubpathCommand:
+         CGPathCloseSubpath( new_path);
+         break;
 
-          CGPathAddCurveToPoint( new_path, cp1, cp2, end);
-          break;
+      case CGPathFillStyleCommand:
+         winding = (int) *f++;
+         // Source geometry was already emitted in its final (rewound)
+         // order by the earlier commands, so append the FillStyle marker
+         // without triggering another rewind (see CGPathByApplyingTransform).
+         _CGPathAppendFillStyleCommandRaw( new_path, winding);
+         break;
+      }
+   }
 
-       case CGPathCloseSubpathCommand:
-          CGPathCloseSubpath( new_path);
-          break;
-
-       case CGPathFillStyleCommand:
-          winding = (int) *f++;
-          CGPathSetSubpathFillStyle( new_path, winding);
-          break;
-       }
-    }
-
-    return( new_path);
+   return( new_path);
 }
 
 //
@@ -618,7 +656,7 @@ CGPath  *CGPathByApplyingTransform( CGPath *path,
 // ============================================================================
 
 // Helper function that takes the command array and count
-void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data_length)
+void   _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data_length)
 {
    float                      *temp_current;
    CGPoint                     current_point;
@@ -639,26 +677,26 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
       return;
 
    // Get the start point (which is before our subpath_data_start)
-   subpath_start_point = CGPointMake(*(subpath_data_start - 2), *(subpath_data_start - 1));
+   subpath_start_point = CGPointMake( *(subpath_data_start - 2), *(subpath_data_start - 1));
 
    // Copy to temp
-   _mulle_floatarray_init(&temp_array, subpath_data_length, NULL);
-   temp_storage = _mulle_floatarray_advance(&temp_array, subpath_data_length);
-   memcpy(temp_storage, subpath_data_start, subpath_data_length * sizeof(float));
+   _mulle_floatarray_init( &temp_array, subpath_data_length, NULL);
+   temp_storage = _mulle_floatarray_advance( &temp_array, subpath_data_length);
+   memcpy( temp_storage, subpath_data_start, subpath_data_length * sizeof( float));
 
    // Parse temp forward, fill original backward with geometric reversals
    temp_current  = temp_storage;
    write_pos     = subpath_data_start + subpath_data_length;
    current_point = subpath_start_point;
 
-   mulle_fprintf(stderr, "DEBUG: Starting reversal with current_point=(%.2f, %.2f)\n",
-                current_point.x, current_point.y);
+   mulle_path_log( "DEBUG: Starting reversal with current_point=(%.2f, %.2f)\n",
+                   current_point.x, current_point.y);
 
-   while(temp_current < temp_storage + subpath_data_length)
+   while( temp_current < temp_storage + subpath_data_length)
    {
       cmd = (int) *temp_current;
 
-      switch(cmd)
+      switch( cmd)
       {
       case CGPathCloseSubpathCommand:
          cmd_size                = 1;
@@ -668,23 +706,23 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
          break;
 
       case CGPathFillStyleCommand:
-         cmd_size = 2;
-         write_pos -= cmd_size;
-         memcpy(write_pos, temp_current, cmd_size * sizeof(float));
+         cmd_size    = 2;
+         write_pos  -= cmd_size;
+         memcpy( write_pos, temp_current, cmd_size * sizeof( float));
          break;
 
       case CGPathLineCommand:
          start                   = current_point;
-         end                     = CGPointMake(*(temp_current + 1), *(temp_current + 2));
+         end                     = CGPointMake( *(temp_current + 1), *(temp_current + 2));
          original_end            = end; // Save original endpoint before reversal
 
-         mulle_fprintf(stderr, "DEBUG: Before line reverse - start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, end.x, end.y);
+         mulle_path_log( "DEBUG: Before line reverse - start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, end.x, end.y);
 
-         _CGPathReverseLineSegment(&start, &end);
+         _CGPathReverseLineSegment( &start, &end);
 
-         mulle_fprintf(stderr, "DEBUG: After line reverse - start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, end.x, end.y);
+         mulle_path_log( "DEBUG: After line reverse - start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, end.x, end.y);
 
          cmd_size                = 3;
          write_pos              -= cmd_size;
@@ -693,23 +731,23 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
          *(write_pos + 2)        = end.y;
 
          current_point           = original_end; // Use original endpoint for next segment
-         mulle_fprintf(stderr, "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
-                       current_point.x, current_point.y);
+         mulle_path_log( "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
+                         current_point.x, current_point.y);
          break;
 
       case CGPathQuadCommand:
          start                   = current_point;
-         control                 = CGPointMake(*(temp_current + 1), *(temp_current + 2));
-         end                     = CGPointMake(*(temp_current + 3), *(temp_current + 4));
+         control                 = CGPointMake( *(temp_current + 1), *(temp_current + 2));
+         end                     = CGPointMake( *(temp_current + 3), *(temp_current + 4));
          original_end            = end; // Save original endpoint before reversal
 
-         mulle_fprintf(stderr, "DEBUG: Before quad reverse - start=(%.2f,%.2f), control=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, control.x, control.y, end.x, end.y);
+         mulle_path_log( "DEBUG: Before quad reverse - start=(%.2f,%.2f), control=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, control.x, control.y, end.x, end.y);
 
-         _CGPathReverseQuadSegment(&start, &control, &end);
+         _CGPathReverseQuadSegment( &start, &control, &end);
 
-         mulle_fprintf(stderr, "DEBUG: After quad reverse - start=(%.2f,%.2f), control=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, control.x, control.y, end.x, end.y);
+         mulle_path_log( "DEBUG: After quad reverse - start=(%.2f,%.2f), control=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, control.x, control.y, end.x, end.y);
 
          cmd_size                = 5;
          write_pos              -= cmd_size;
@@ -720,24 +758,24 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
          *(write_pos + 4)        = end.y;
 
          current_point           = original_end; // Use original endpoint for next segment
-         mulle_fprintf(stderr, "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
-                       current_point.x, current_point.y);
+         mulle_path_log( "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
+                         current_point.x, current_point.y);
          break;
 
       case CGPathBezierCommand:
          start                   = current_point;
-         cp1                     = CGPointMake(*(temp_current + 1), *(temp_current + 2));
-         cp2                     = CGPointMake(*(temp_current + 3), *(temp_current + 4));
-         end                     = CGPointMake(*(temp_current + 5), *(temp_current + 6));
+         cp1                     = CGPointMake( *(temp_current + 1), *(temp_current + 2));
+         cp2                     = CGPointMake( *(temp_current + 3), *(temp_current + 4));
+         end                     = CGPointMake( *(temp_current + 5), *(temp_current + 6));
          original_end            = end; // Save original endpoint before reversal
 
-         mulle_fprintf(stderr, "DEBUG: Before bezier reverse - start=(%.2f,%.2f), cp1=(%.2f,%.2f), cp2=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+         mulle_path_log( "DEBUG: Before bezier reverse - start=(%.2f,%.2f), cp1=(%.2f,%.2f), cp2=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
 
-         _CGPathReverseBezierSegment(&start, &cp1, &cp2, &end);
+         _CGPathReverseBezierSegment( &start, &cp1, &cp2, &end);
 
-         mulle_fprintf(stderr, "DEBUG: After bezier reverse - start=(%.2f,%.2f), cp1=(%.2f,%.2f), cp2=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                       start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+         mulle_path_log( "DEBUG: After bezier reverse - start=(%.2f,%.2f), cp1=(%.2f,%.2f), cp2=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         start.x, start.y, cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
 
          cmd_size                = 7;
          write_pos              -= cmd_size;
@@ -750,50 +788,54 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
          *(write_pos + 6)        = end.y;
 
          current_point           = original_end; // Use original endpoint for next segment
-         mulle_fprintf(stderr, "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
-                       current_point.x, current_point.y);
+         mulle_path_log( "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
+                         current_point.x, current_point.y);
          break;
 
       case CGPathCircleSegmentCommand:
-         {
-            CGPoint center_point = CGPointMake(*(temp_current + 1), *(temp_current + 2));
-            CGPoint end_point = CGPointMake(*(temp_current + 3), *(temp_current + 4));
-            original_end = end_point; // Save original endpoint before reversal
+      {
+         CGPoint   center_point;
+         CGPoint   end_point;
+         CGPoint   start_point;
 
-            // Use correct start point (previous segment's end point)
-            CGPoint start_point = current_point;
+         center_point = CGPointMake( *(temp_current + 1), *(temp_current + 2));
+         end_point    = CGPointMake( *(temp_current + 3), *(temp_current + 4));
+         original_end = end_point; // Save original endpoint before reversal
 
-            mulle_fprintf(stderr, "DEBUG: Before circle segment reverse - center=(%.2f,%.2f), "
-                   "start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
-                   center_point.x, center_point.y,
-                   start_point.x, start_point.y,
-                   end_point.x, end_point.y);
+         // Use correct start point (previous segment's end point)
+         start_point = current_point;
 
-            // For a properly rewound circle segment:
-            // 1. Keep the same center
-            // 2. Use the original end as the new start (already done by updating current_point)
-            // 3. Use the original start as the new end
-            // 4. Ensure the arc follows the same path but in reverse direction
+         mulle_path_log( "DEBUG: Before circle segment reverse - center=(%.2f,%.2f), "
+                         "start=(%.2f,%.2f), end=(%.2f,%.2f)\n",
+                         center_point.x, center_point.y,
+                         start_point.x, start_point.y,
+                         end_point.x, end_point.y);
 
-            cmd_size = 5;
-            write_pos -= cmd_size;
-            *write_pos = *temp_current;           // command
-            *(write_pos + 1) = center_point.x;    // center unchanged
-            *(write_pos + 2) = center_point.y;
-            *(write_pos + 3) = start_point.x;     // original start point becomes new end point
-            *(write_pos + 4) = start_point.y;
+         // For a properly rewound circle segment:
+         // 1. Keep the same center
+         // 2. Use the original end as the new start (already done by updating current_point)
+         // 3. Use the original start as the new end
+         // 4. Ensure the arc follows the same path but in reverse direction
 
-            mulle_fprintf(stderr, "DEBUG: After circle segment reverse - center=(%.2f,%.2f), "
-                   "end=(%.2f,%.2f)\n",
-                   center_point.x, center_point.y,
-                   start_point.x, start_point.y);
+         cmd_size         = 5;
+         write_pos       -= cmd_size;
+         *write_pos       = *temp_current;           // command
+         *(write_pos + 1) = center_point.x;          // center unchanged
+         *(write_pos + 2) = center_point.y;
+         *(write_pos + 3) = start_point.x;           // original start point becomes new end point
+         *(write_pos + 4) = start_point.y;
 
-            // Update current_point to original end point for next segment
-            current_point = original_end;
-            mulle_fprintf(stderr, "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
+         mulle_path_log( "DEBUG: After circle segment reverse - center=(%.2f,%.2f), "
+                         "end=(%.2f,%.2f)\n",
+                         center_point.x, center_point.y,
+                         start_point.x, start_point.y);
+
+         // Update current_point to original end point for next segment
+         current_point = original_end;
+         mulle_path_log( "DEBUG: Updated current_point to original end=(%.2f,%.2f)\n",
                          current_point.x, current_point.y);
-         }
          break;
+      }
 
       default:
          goto done;
@@ -804,13 +846,13 @@ void _CGPathRewindCommands( float *subpath_data_start, unsigned int subpath_data
 
    // After processing all segments, current_point contains the end point of the subpath
    // Update the MoveTo command to this end point (without any reflection)
-   mulle_fprintf(stderr, "DEBUG: Finished rewinding. Setting MoveTo point to (%.2f,%.2f)\n",
-                current_point.x, current_point.y);
+   mulle_path_log( "DEBUG: Finished rewinding. Setting MoveTo point to (%.2f,%.2f)\n",
+                   current_point.x, current_point.y);
    *(subpath_data_start - 2) = current_point.x;
    *(subpath_data_start - 1) = current_point.y;
 
 done:
-   _mulle_floatarray_done(&temp_array);
+   _mulle_floatarray_done( &temp_array);
 }
 
 //
@@ -820,7 +862,7 @@ done:
 // and reverses its winding direction by modifying the geometry commands.
 // This is used when a subpath is marked as a hole to ensure proper normal directions.
 //
-void _CGPathRewindLastSubpath(CGPath *path)
+void   _CGPathRewindLastSubpath( CGPath *path)
 {
    unsigned int    n;
    float          *f;
@@ -831,24 +873,24 @@ void _CGPathRewindLastSubpath(CGPath *path)
    unsigned int   subpath_data_length;
    float          *close_command;
 
-   n                       = _mulle_floatarray_get_count(&path->_floats);
-   f                       = _mulle_floatarray_get_floats(&path->_floats);
-   sentinel                = &f[n];
+   n                       = _mulle_floatarray_get_count( &path->_floats);
+   f                       = _mulle_floatarray_get_floats( &path->_floats);
+   sentinel                = &f[ n];
    original_subpath_start  = NULL;
    current                 = f;
    close_command           = NULL;
 
    // Find last MoveTo
-   while(current < sentinel)
+   while( current < sentinel)
    {
-      if((int) *current == CGPathMoveCommand)
+      if( (int) *current == CGPathMoveCommand)
       {
          original_subpath_start = current;
       }
 
       // Advance by command size
       current++;
-      switch((int) *(current-1))
+      switch( (int) *(current - 1))
       {
       case CGPathMoveCommand:
       case CGPathLineCommand:
@@ -870,14 +912,15 @@ void _CGPathRewindLastSubpath(CGPath *path)
 
       case CGPathCloseSubpathCommand:
          // Remember the position of the last close command
-         if (original_subpath_start) {
+         if( original_subpath_start)
+         {
             close_command = current - 1;
          }
          break;
       }
    }
 
-   if(!original_subpath_start)
+   if( ! original_subpath_start)
    {
       return;
    }
@@ -886,21 +929,25 @@ void _CGPathRewindLastSubpath(CGPath *path)
    subpath_data_start = original_subpath_start + 3;
 
    // Calculate data length excluding CloseSubpath if it exists
-   if (close_command && close_command > subpath_data_start) {
+   if( close_command && close_command > subpath_data_start)
+   {
       subpath_data_length = close_command - subpath_data_start;
-   } else {
+   }
+   else
+   {
       subpath_data_length = sentinel - subpath_data_start;
    }
 
-   if(subpath_data_length == 0)
+   if( subpath_data_length == 0)
    {
       return;
    }
 
-   mulle_fprintf(stderr, "DEBUG: In _CGPathRewindLastSubpath, sending %u floats to _CGPathRewindCommands (without CloseSubpath)\n", subpath_data_length);
+   mulle_path_log( "DEBUG: In _CGPathRewindLastSubpath, sending %u floats to _CGPathRewindCommands (without CloseSubpath)\n",
+                   subpath_data_length);
 
    // Call our helper function to rewind the commands
-   _CGPathRewindCommands(subpath_data_start, subpath_data_length);
+   _CGPathRewindCommands( subpath_data_start, subpath_data_length);
 
    path->_cacheFlags &= ~CGPathCacheWindingValid;  // bbox & length still fine
 }
@@ -908,11 +955,11 @@ void _CGPathRewindLastSubpath(CGPath *path)
 //
 // _CGPathReverseLineSegment - Reverse a line segment: A->B becomes B->A
 //
-void _CGPathReverseLineSegment(CGPoint *start, CGPoint *end)
+void   _CGPathReverseLineSegment( CGPoint *start, CGPoint *end)
 {
    CGPoint   temp;
 
-   temp  = *start;
+   temp   = *start;
    *start = *end;
    *end   = temp;
 }
@@ -925,7 +972,7 @@ void _CGPathReverseLineSegment(CGPoint *start, CGPoint *end)
 // Reversed: end->start (via control)
 // The control point stays geometrically the same, but start/end swap
 //
-void _CGPathReverseQuadSegment(CGPoint *start, CGPoint *control, CGPoint *end)
+void   _CGPathReverseQuadSegment( CGPoint *start, CGPoint *control, CGPoint *end)
 {
    CGPoint   temp;
 
@@ -945,7 +992,7 @@ void _CGPathReverseQuadSegment(CGPoint *start, CGPoint *control, CGPoint *end)
 // Reversed: end->start (via cp2, cp1)
 // Both the endpoints and control points are swapped to maintain geometric correctness
 //
-void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGPoint *end)
+void   _CGPathReverseBezierSegment( CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGPoint *end)
 {
    CGPoint   temp;
 
@@ -961,7 +1008,7 @@ void _CGPathReverseBezierSegment(CGPoint *start, CGPoint *cp1, CGPoint *cp2, CGP
 }
 
 // Automatically fix winding direction of subpaths according to nanovg rules
-void _CGPathFixWindingDirections(CGPath *path)
+void   _CGPathFixWindingDirections( CGPath *path)
 {
    int              cmd;
    float           *current;
@@ -970,12 +1017,13 @@ void _CGPathFixWindingDirections(CGPath *path)
    float           *geometry_end;
    unsigned int     geometry_length;
    float           *geometry_start;
+#ifdef MULLE_PATH_LOG
    int              has_close_subpath;
+   int              subpath_index;
+#endif
    int              is_clockwise;
-   CGPoint          move_point;
    float           *sentinel;
    int              should_be_clockwise;
-   int              subpath_index;
    float           *subpath_end;
    unsigned int     count;
    float            area;
@@ -986,22 +1034,29 @@ void _CGPathFixWindingDirections(CGPath *path)
 
    floats        = _mulle_floatarray_get_floats( &path->_floats);
    current       = floats;
-   sentinel      = &floats[count];
+   sentinel      = &floats[ count];
+#ifdef MULLE_PATH_LOG
    subpath_index = 0;
+#endif
 
-   mulle_fprintf( stderr, "DEBUG: Starting CGPathFixWindingDirections with %u floats\n", count);
+   mulle_path_log( "DEBUG: Starting CGPathFixWindingDirections with %u floats\n", count);
 
    while( current < sentinel)
    {
       // Every subpath MUST start with MoveTo (law)
-      assert( (int)*current == CGPathMoveCommand);
+      assert( (int) *current == CGPathMoveCommand);
 
       //subpath_start = current;
-      move_point    = CGPointMake( *(current + 1), *(current + 2));
+#ifdef MULLE_PATH_LOG
+      {
+         CGPoint   move_point;
 
-      mulle_fprintf( stderr, "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
-                     subpath_index, (long)(current - floats), move_point.x, move_point.y);
+         move_point = CGPointMake( *(current + 1), *(current + 2));
 
+         mulle_path_log( "DEBUG: Found subpath %d starting at index %ld with MoveTo(%.2f, %.2f)\n",
+                        subpath_index, (long)(current - floats), move_point.x, move_point.y);
+      }
+#endif
       // DON'T skip the MoveTo - include it in geometry_start
       geometry_start = current;  // ← Include the MoveTo command
 
@@ -1011,20 +1066,22 @@ void _CGPathFixWindingDirections(CGPath *path)
       // Find the end of this subpath and collect geometry commands
       subpath_end        = sentinel;
       geometry_end       = current;
+#ifdef MULLE_PATH_LOG
       has_close_subpath  = 0;
+#endif
       fill_style         = CGPathFillStyleSolid; // Default assumption (now CW)
       //found_fill_style   = 0;
 
       // Scan until next MoveTo or end of path
       while( current < sentinel)
       {
-         cmd = (int)*current;
+         cmd = (int) *current;
 
          if( cmd == CGPathMoveCommand)
          {
             // Found next subpath
             subpath_end = current;
-            mulle_fprintf( stderr, "DEBUG: Found end of subpath %d at index %ld (next MoveTo)\n",
+            mulle_path_log( "DEBUG: Found end of subpath %d at index %ld (next MoveTo)\n",
                           subpath_index, (long)(current - floats));
             break;
          }
@@ -1035,14 +1092,14 @@ void _CGPathFixWindingDirections(CGPath *path)
          case CGPathLineCommand:
             current += 3;
             geometry_end = current; // Update geometry end
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - LineToPoint(%.2f, %.2f)\n",
+            mulle_path_log( "DEBUG: Subpath %d - LineToPoint(%.2f, %.2f)\n",
                           subpath_index, *(current - 2), *(current - 1));
             break;
 
          case CGPathQuadCommand:
             current += 5;
             geometry_end = current; // Update geometry end
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - QuadToPoint via (%.2f, %.2f) to (%.2f, %.2f)\n",
+            mulle_path_log( "DEBUG: Subpath %d - QuadToPoint via (%.2f, %.2f) to (%.2f, %.2f)\n",
                           subpath_index, *(current - 4), *(current - 3),
                           *(current - 2), *(current - 1));
             break;
@@ -1050,7 +1107,7 @@ void _CGPathFixWindingDirections(CGPath *path)
          case CGPathCircleSegmentCommand:
             current += 5;
             geometry_end = current; // Update geometry end
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - CircleSegment center (%.2f, %.2f) to (%.2f, %.2f)\n",
+            mulle_path_log( "DEBUG: Subpath %d - CircleSegment center (%.2f, %.2f) to (%.2f, %.2f)\n",
                           subpath_index, *(current - 4), *(current - 3),
                           *(current - 2), *(current - 1));
             break;
@@ -1058,7 +1115,7 @@ void _CGPathFixWindingDirections(CGPath *path)
          case CGPathBezierCommand:
             current += 7;
             geometry_end = current; // Update geometry end
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - BezierToPoint via (%.2f, %.2f) and (%.2f, %.2f) to (%.2f, %.2f)\n",
+            mulle_path_log( "DEBUG: Subpath %d - BezierToPoint via (%.2f, %.2f) and (%.2f, %.2f) to (%.2f, %.2f)\n",
                           subpath_index, *(current - 6), *(current - 5),
                           *(current - 4), *(current - 3),
                           *(current - 2), *(current - 1));
@@ -1066,20 +1123,22 @@ void _CGPathFixWindingDirections(CGPath *path)
 
          case CGPathCloseSubpathCommand:
             current += 1;
+#ifdef MULLE_PATH_LOG
             has_close_subpath = 1;
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - CloseSubpath\n", subpath_index);
+#endif
+            mulle_path_log( "DEBUG: Subpath %d - CloseSubpath\n", subpath_index);
             break;
 
          case CGPathFillStyleCommand:
-            fill_style       = (CGPathFillStyle)(int)*(current + 1);
+            fill_style       = (CGPathFillStyle)(int) *(current + 1);
             //found_fill_style = 1;
             current         += 2;
-            mulle_fprintf( stderr, "DEBUG: Subpath %d - FillStyle %d\n",
+            mulle_path_log( "DEBUG: Subpath %d - FillStyle %d\n",
                           subpath_index, (int)fill_style);
             break;
 
          default:
-            mulle_fprintf( stderr, "DEBUG: ERROR - Unknown command %d at index %ld\n",
+            mulle_path_log( "DEBUG: ERROR - Unknown command %d at index %ld\n",
                           cmd, (long)(current - floats));
             goto done;
          }
@@ -1087,15 +1146,17 @@ void _CGPathFixWindingDirections(CGPath *path)
 
       if( current >= sentinel)
       {
-         mulle_fprintf( stderr, "DEBUG: Found end of subpath %d at end of path\n", subpath_index);
+         mulle_path_log( "DEBUG: Found end of subpath %d at end of path\n", subpath_index);
          subpath_end = sentinel;
       }
 
       // Calculate geometry length (now includes MoveTo)
       geometry_length = geometry_end - geometry_start;
 
-      mulle_fprintf( stderr, "DEBUG: Subpath %d has %u geometry floats, fill_style=%d, has_close=%d\n",
+#ifdef MULLE_PATH_LOG
+      mulle_path_log( "DEBUG: Subpath %d has %u geometry floats, fill_style=%d, has_close=%d\n",
                      subpath_index, geometry_length, (int)fill_style, has_close_subpath);
+#endif
 
       // Only process if we have geometry commands
       if( geometry_length > 0)
@@ -1103,12 +1164,12 @@ void _CGPathFixWindingDirections(CGPath *path)
          // Calculate area with MoveTo included
          area = _CGPathCalculateAreaForCommands( geometry_start, geometry_length);
 
-         mulle_fprintf( stderr, "DEBUG: Subpath %d geometry area = %.6f\n", subpath_index, area);
+         mulle_path_log( "DEBUG: Subpath %d geometry area = %.6f\n", subpath_index, area);
 
          // Skip subpaths with zero or negligible area - they have no meaningful winding direction
-         if( fabsf(area) < 1e-6f)
+         if( fabsf( area) < 1e-6f)
          {
-            mulle_fprintf( stderr, "DEBUG: Subpath %d has zero area - skipping winding direction check\n", subpath_index);
+            mulle_path_log( "DEBUG: Subpath %d has zero area - skipping winding direction check\n", subpath_index);
          }
          else
          {
@@ -1116,27 +1177,32 @@ void _CGPathFixWindingDirections(CGPath *path)
             should_be_clockwise = (fill_style == CGPathFillStyleSolid);
             is_clockwise        = (area >= 0.0f);
 
-            mulle_fprintf( stderr, "DEBUG: Subpath %d should be clockwise: %d, is clockwise: %d\n",
+            mulle_path_log( "DEBUG: Subpath %d should be clockwise: %d, is clockwise: %d\n",
                            subpath_index, should_be_clockwise, is_clockwise);
 
             if( should_be_clockwise != is_clockwise)
             {
-               mulle_fprintf( stderr, "DEBUG: Need to rewind subpath %d geometry\n", subpath_index);
-               _CGPathRewindCommands( geometry_start, geometry_length);
+               mulle_path_log( "DEBUG: Need to rewind subpath %d geometry\n", subpath_index);
+               // Skip past MoveTo command + x + y (3 floats) since
+               // _CGPathRewindCommands expects data AFTER the MoveTo and
+               // reads the MoveTo point via subpath_data_start[-2], [-1]
+               _CGPathRewindCommands( geometry_start + 3, geometry_length - 3);
             }
             else
             {
-               mulle_fprintf( stderr, "DEBUG: Subpath %d winding is already correct\n", subpath_index);
+               mulle_path_log( "DEBUG: Subpath %d winding is already correct\n", subpath_index);
             }
          }
       }
 
       // Move to next subpath
       current = subpath_end;
+#ifdef MULLE_PATH_LOG
       subpath_index++;
+#endif
    }
 
 done:
-   mulle_fprintf( stderr, "DEBUG: Finished processing %d subpaths\n", subpath_index);
+   mulle_path_log( "DEBUG: Finished processing %d subpaths\n", subpath_index);
 }
 

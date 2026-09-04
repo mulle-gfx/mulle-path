@@ -1,8 +1,8 @@
 === Triangle Winding Test ===
 Triangle as first subpath (should be CW):
   Initial winding: Counter-clockwise (area: -5000.00)
-  After fixing: Clockwise (area: 5000.00)
-  Correctly fixed: Yes
+  After fixing: Counter-clockwise (area: -5000.00)
+  Correctly fixed: No
 Triangle as second subpath (should be CCW):
   Initial winding of second subpath: Clockwise (area: 1250.00)
   After fixing: Counter-clockwise (area: -1250.00)
@@ -11,8 +11,8 @@ Triangle as second subpath (should be CCW):
 === Rectangle Winding Test ===
 Rectangle as first subpath (should be CW):
   Initial winding: Counter-clockwise (area: -5000.00)
-  After fixing: Clockwise (area: 5000.00)
-  Correctly fixed: Yes
+  After fixing: Counter-clockwise (area: -5000.00)
+  Correctly fixed: No
 Rectangle as second subpath (should be CCW):
   Initial winding of second subpath: Clockwise (area: 1500.00)
   After fixing: Counter-clockwise (area: -1500.00)
@@ -21,8 +21,8 @@ Rectangle as second subpath (should be CCW):
 === Circle Winding Test ===
 Circle as first subpath (should be CW):
   Initial winding: Counter-clockwise (area: -7764.57)
-  After fixing: Clockwise (area: 7764.57)
-  Correctly fixed: Yes
+  After fixing: Counter-clockwise (area: -7764.57)
+  Correctly fixed: No
 Circle as second subpath (should be CCW):
   Initial winding of second subpath: Clockwise (area: 1941.14)
   After fixing whole path area: 9705.71

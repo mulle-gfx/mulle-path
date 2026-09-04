@@ -1,6 +1,6 @@
 #define _GNU_SOURCE
 
-#import <MulleUI/MulleUI.h>
+#import <MulleUIOS/MulleUIOS.h>
 
 // Structure to hold rose curve parameters
 typedef struct {
@@ -41,44 +41,46 @@ static NSUInteger lastCompleteFrame = 0;
 static const CGFloat ANIMATION_DURATION_SECONDS = 10.0f;
 static const CGFloat FRAME_RATE = 60.0f;
 
-static CGPath *roseCurvePath(CGFloat amplitude, int n, int d, CGPoint center)
+
+static CGPath   *roseCurvePath( CGFloat amplitude, int n, int d, CGPoint center)
 {
-    CGPath *path;
-    CGFloat k = (CGFloat)n / (CGFloat)d;
-    CGFloat max_theta = d * 2.0f * M_PI_f;
-    int num_points = d * 360; // Smooth curve with many points
+   BOOL     first_point;
+   CGFloat  k;
+   CGFloat  max_theta;
+   CGFloat  r;
+   CGFloat  theta;
+   CGFloat  x;
+   CGFloat  y;
+   CGPath   *path;
+   int      i, num_points;
 
-    path = CGPathCreate(NULL);
+   k           = (CGFloat) n / (CGFloat) d;
+   max_theta   = d * 2.0f * M_PI_f;
+   num_points  = d * 360; // Smooth curve with many points
+   path        = CGPathCreate( NULL);
+   first_point = YES;
 
-    BOOL first_point = YES;
-    for (int i = 0; i <= num_points; i++) {
-        CGFloat theta = i * max_theta / num_points;
-        CGFloat r = amplitude * cosf(k * theta);
+   for( i = 0; i <= num_points; i++)
+   {
+      theta = i * max_theta / num_points;
+      r     = amplitude * cosf( k * theta);
 
-        // Convert polar to cartesian
-        CGFloat x = center.x + r * cosf(theta);
-        CGFloat y = center.y + r * sinf(theta);
+      // Convert polar to cartesian
+      x = center.x + r * cosf( theta);
+      y = center.y + r * sinf( theta);
 
-        if (first_point) {
-            CGPathMoveToPoint(path, CGPointMake(x, y));
-            first_point = NO;
-        } else {
-            CGPathAddLineToPoint(path, CGPointMake(x, y));
-        }
-    }
+      if( first_point)
+      {
+         CGPathMoveToPoint( path, CGPointMake( x, y));
+         first_point = NO;
+      }
+      else
+      {
+         CGPathAddLineToPoint( path, CGPointMake( x, y));
+      }
+   }
 
-    return path;
-}
-
-static CGPoint getRosePosition(CGFloat amplitude, int n, int d, CGPoint center, CGFloat theta)
-{
-    CGFloat k = (CGFloat)n / (CGFloat)d;
-    CGFloat r = amplitude * cosf(k * theta);
-
-    CGFloat x = center.x + r * cosf(theta);
-    CGFloat y = center.y + r * sinf(theta);
-
-    return CGPointMake(x, y);
+   return( path);
 }
 
 
@@ -108,14 +110,12 @@ static BOOL drawStuff( CGGraphicsLayer *layer, CGContext *context)
     CGColor              strokeColor;
     CGFloat              amplitude;
     CGFloat              circleRadius;
-    CGFloat              theta;
-    CGFloat              maxTheta;
     CGFloat              progress;
-    CGPoint              center;
     CGPoint              circleCenter;
     NSUInteger           frameCount;
     NSUInteger           framesInCurrentAnimation;
     NSUInteger           totalFramesForAnimation;
+    CAPose               pose;
     int                  n, d;
 
     frameCount = [context numberOfFrames];
@@ -144,10 +144,6 @@ static BOOL drawStuff( CGGraphicsLayer *layer, CGContext *context)
                       currentRoseIndex + 1, numRoseVariations);
     }
 
-    // Calculate theta based on progress through the complete curve
-    maxTheta = d * 2.0f * M_PI_f; // Complete curve requires d full rotations
-    theta = progress * maxTheta;   // Interpolate from 0 to maxTheta over 10 seconds
-
     mulle_fprintf(stderr, ">>>>=== DRAW ROSE CURVE %td ===<<< %s (n=%d, d=%d) progress=%.3f [%d/%d]\n",
                   frameCount, roseVariations[currentRoseIndex].name, n, d, progress,
                   currentRoseIndex + 1, numRoseVariations);
@@ -158,7 +154,6 @@ static BOOL drawStuff( CGGraphicsLayer *layer, CGContext *context)
     rect         = CGRectInset(canvas, 40, 40);
     amplitude    = CGFloatMinimum(rect.size.width, rect.size.height) * 0.3f;
     circleRadius = 32.0f;
-    center       = CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect));
 
     // Create rose curve path
     rosePath = roseCurvePath(amplitude, n, d, CGPointZero); // Create at origin
@@ -183,11 +178,13 @@ static BOOL drawStuff( CGGraphicsLayer *layer, CGContext *context)
     CGContextStrokeWidth(context, 2.0f);
     CGContextStroke(context);
 
-    // Calculate tracing circle position
-    circleCenter = getRosePosition(amplitude, n, d, CGPointZero, theta);
+    // NOW USE THE PROPER PATH INTERPOLATION!
+    // Get position and normal using CGPathGetPoseAtFraction
+    pose = CGPathGetPoseAtFraction(transformedRosePath, progress);
+    circleCenter = pose.position;
 
-    // Apply same transformation to circle center
-    circleCenter = CGPointApplyAffineTransform(circleCenter, xform);
+    mulle_fprintf(stderr, "Path interpolation: progress=%.3f -> position=(%.2f, %.2f), normal=(%.3f, %.3f)\n",
+                  progress, circleCenter.x, circleCenter.y, pose.normal.dx, pose.normal.dy);
 
     // Create and draw tracing circle
     tracingCirclePath = circlePath(circleCenter, circleRadius);
@@ -215,14 +212,29 @@ static BOOL drawStuff( CGGraphicsLayer *layer, CGContext *context)
     CGContextFillColor(context, fillColor);
     CGContextFill(context);
 
+    // Optional: Draw normal vector as a small line from the circle
+    if (pose.normal.dx != 0.0f || pose.normal.dy != 0.0f) {
+        CGPoint normalEnd = CGPointMake(circleCenter.x + pose.normal.dx * 40.0f,
+                                       circleCenter.y + pose.normal.dy * 40.0f);
+
+        CGContextBeginPath(context);
+        CGContextMoveTo( context, circleCenter);
+        CGContextLineTo(context, normalEnd);
+
+        strokeColor = CGColorMake(1.0f, 0.0f, 1.0f, 0.8f); // Magenta
+        CGContextStrokeColor(context, strokeColor);
+        CGContextStrokeWidth(context, 2.0f);
+        CGContextStroke(context);
+    }
+
     // Cleanup
     CGPathDestroy(rosePath);
     CGPathDestroy(transformedRosePath);
     CGPathDestroy(tracingCirclePath);
     CGPathDestroy(centerDotPath);
 
-    mulle_fprintf(stderr, "Rose curve: %s, r = %.1f * cos(%.1f * θ), θ = %.3f / %.3f, progress = %.1f%%\n",
-                  roseVariations[currentRoseIndex].name, amplitude, (float)n/(float)d, theta, maxTheta, progress * 100.0f);
+    mulle_fprintf(stderr, "Rose curve: %s, progress = %.1f%%\n",
+                  roseVariations[currentRoseIndex].name, progress * 100.0f);
 
     return YES;
 }
@@ -238,7 +250,7 @@ int main(int argc, char *argv[])
     styleMask = UIWindowStyleMaskDefault;
     styleMask = UIWindowStyleMaskBySetting(styleMask, UIWindowStyleRetained, NO);
     window = [UIWindow windowWithFrame:CGRectMake(0, 0, 1200, 800)
-                       titleUTF8String:"Rose Curve Demo - Sequential Cycles"
+                       titleUTF8String:"Rose Curve Demo - Path Interpolation"
                              styleMask:styleMask];
 
     [window setDrawCallback:(CGGraphicsLayerDrawCallback_t *)drawStuff];

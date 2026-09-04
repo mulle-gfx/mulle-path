@@ -12,6 +12,7 @@ endif()
 
 set( INCLUDE_DIRS
 src/reflect
+src/generic
 src
 )
 
@@ -33,7 +34,7 @@ src/reflect/_mulle-path-include.h
 # contents selected with patternfile ??-header--public-generic-headers
 #
 set( PUBLIC_GENERIC_HEADERS
-src/include.h
+src/generic/include.h
 )
 
 #

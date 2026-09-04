@@ -78,63 +78,63 @@ void   dump_path(CGPath *path, const char* label)
    unsigned int   n;
    int            cmd;
 
-   printf("===== %s =====\n", label);
+   mulle_printf("===== %s =====\n", label);
    f = _mulle_floatarray_get_floats(&path->_floats);
    n = _mulle_floatarray_get_count(&path->_floats);
 
-   printf("Path contains %u floats\n", n);
+   mulle_printf("Path contains %u floats\n", n);
 
    i = 0;
    while(i < n)
    {
       cmd = (int) f[i];
-      printf("[%d] CMD: %d (%s) ", i, cmd, cmd_names[cmd]);
+      mulle_printf("[%d] CMD: %d (%s) ", i, cmd, cmd_names[cmd]);
       i++;
 
       switch(cmd)
       {
       case 0: // MoveTo
-         printf("(%.2f, %.2f)\n", f[i], f[i+1]);
+         mulle_printf("(%.2f, %.2f)\n", f[i], f[i+1]);
          i += 2;
          break;
 
       case 1: // LineTo
-         printf("(%.2f, %.2f)\n", f[i], f[i+1]);
+         mulle_printf("(%.2f, %.2f)\n", f[i], f[i+1]);
          i += 2;
          break;
 
       case 2: // BezierTo
-         printf("cp1=(%.2f, %.2f) cp2=(%.2f, %.2f) end=(%.2f, %.2f)\n",
+         mulle_printf("cp1=(%.2f, %.2f) cp2=(%.2f, %.2f) end=(%.2f, %.2f)\n",
                 f[i], f[i+1], f[i+2], f[i+3], f[i+4], f[i+5]);
          i += 6;
          break;
 
       case 3: // CloseSubpath
-         printf("\n");
+         mulle_printf("\n");
          break;
 
       case 4: // FillStyle
-         printf("%d\n", (int) f[i]);
+         mulle_printf("%d\n", (int) f[i]);
          i += 1;
          break;
 
       case 5: // QuadTo
-         printf("cp=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
+         mulle_printf("cp=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
          i += 4;
          break;
 
       case 6: // CircleSegment
-         printf("center=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
+         mulle_printf("center=(%.2f, %.2f) end=(%.2f, %.2f)\n", f[i], f[i+1], f[i+2], f[i+3]);
          i += 4;
          break;
 
       default:
-         printf("Unknown command\n");
+         mulle_printf("Unknown command\n");
          i++; // Skip unknown - might cause issues
       }
    }
 
-   printf("\n");
+   mulle_printf("\n");
 }
 
 void   test_quarter_circle_rewind(void)
@@ -142,10 +142,10 @@ void   test_quarter_circle_rewind(void)
    CGPathRef   path;
    CGPoint     point;
 
-   printf("=== Quarter Circle Rewind Test ===\n\n");
+   mulle_printf("=== Quarter Circle Rewind Test ===\n\n");
 
    // PART 1: Normal quarter circle - we know this works
-   printf("PART 1: Original quarter circle\n");
+   mulle_printf("PART 1: Original quarter circle\n");
    path = CGPathCreate(NULL);
    CGPathMoveToPoint(path, CGPointMake(4.0f, 0.0f));
 
@@ -165,44 +165,44 @@ void   test_quarter_circle_rewind(void)
    dump_path(path, "AFTER ADDING ARC");
 
    point = _CGPathGetPointAtFraction(path, 0.0f);
-   printf("t=0.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+   mulle_printf("t=0.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
 
    point = _CGPathGetPointAtFraction(path, 0.5f);
-   printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
+   mulle_printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
 
    point = _CGPathGetPointAtFraction(path, 1.0f);
-   printf("t=1.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
+   mulle_printf("t=1.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
 
    // Add detailed progression
-   printf("\nDetailed progression before rewind:\n");
+   mulle_printf("\nDetailed progression before rewind:\n");
    for(int i = 0; i <= 10; i++) {
        float t = i / 10.0f;
        point = _CGPathGetPointAtFraction(path, t);
-       printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
+       mulle_printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
    }
 
    // PART 2: Rewind the subpath and test again
-   printf("\nPART 2: After rewinding subpath\n");
+   mulle_printf("\nPART 2: After rewinding subpath\n");
    _CGPathRewindLastSubpath(path);
 
    // Dump path after rewinding
    dump_path(path, "AFTER REWINDING");
 
    point = _CGPathGetPointAtFraction(path, 0.0f);
-   printf("t=0.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
+   mulle_printf("t=0.0: Expected (0,4), Got (%.1f,%.1f)\n", point.x, point.y);
 
    point = _CGPathGetPointAtFraction(path, 0.5f);
-   printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
+   mulle_printf("t=0.5: Expected (2.83,2.83), Got (%.2f,%.2f)\n", point.x, point.y);
 
    point = _CGPathGetPointAtFraction(path, 1.0f);
-   printf("t=1.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
+   mulle_printf("t=1.0: Expected (4,0), Got (%.1f,%.1f)\n", point.x, point.y);
 
    // Add more detailed steps to see the full progression
-   printf("\nDetailed progression after rewind:\n");
+   mulle_printf("\nDetailed progression after rewind:\n");
    for(int i = 0; i <= 10; i++) {
        float t = i / 10.0f;
        point = _CGPathGetPointAtFraction(path, t);
-       printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
+       mulle_printf("t=%.1f: (%.2f,%.2f)\n", t, point.x, point.y);
    }
 
    CGPathDestroy(path);

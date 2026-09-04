@@ -164,11 +164,11 @@ static void print_path_data( CGPath *path, const char *label)
    unsigned int    n;
    float          *sentinel;
 
-   printf("%s:\n", label);
+   mulle_printf("%s:\n", label);
 
    if( ! path)
    {
-      printf("  NULL path\n");
+      mulle_printf("  NULL path\n");
       return;
    }
 
@@ -181,38 +181,38 @@ static void print_path_data( CGPath *path, const char *label)
       switch( (int) *f++)
       {
       case CGPathMoveCommand:
-         printf("  MoveTo(%.1f, %.1f)\n", *f, *(f+1));
+         mulle_printf("  MoveTo(%.1f, %.1f)\n", *f, *(f+1));
          f += 2;
          break;
 
       case CGPathLineCommand:
-         printf("  LineTo(%.1f, %.1f)\n", *f, *(f+1));
+         mulle_printf("  LineTo(%.1f, %.1f)\n", *f, *(f+1));
          f += 2;
          break;
 
       case CGPathFillStyleCommand:
-         printf("  FillStyle(%d)\n", (int)*f);
+         mulle_printf("  FillStyle(%d)\n", (int)*f);
          f += 1;
          break;
 
       case CGPathCloseSubpathCommand:
-         printf("  Close\n");
+         mulle_printf("  Close\n");
          break;
 
       case CGPathQuadCommand:
-         printf("  Quad cp(%.1f, %.1f) end(%.1f, %.1f)\n",
+         mulle_printf("  Quad cp(%.1f, %.1f) end(%.1f, %.1f)\n",
                 *f, *(f+1), *(f+2), *(f+3));
          f += 4;
          break;
 
       default:
-         printf("  Unknown command: %d\n", (int)*(f-1));
+         mulle_printf("  Unknown command: %d\n", (int)*(f-1));
          goto done;
       }
    }
 
 done:
-   printf("\n");
+   mulle_printf("\n");
 }
 
 static void test_interpolation( CGPath *path, const char *label)
@@ -220,15 +220,15 @@ static void test_interpolation( CGPath *path, const char *label)
    CAPose   pose;
    float    t;
 
-   printf("%s interpolation:\n", label);
+   mulle_printf("%s interpolation:\n", label);
 
    for( t = 0.0f; t <= 1.0f; t += 0.25f)
    {
       // Use _CGPathGetPoseAtFraction which doesn't auto-correct winding
       pose = _CGPathGetPoseAtFraction( path, t);
-      printf("  t=%.2f: pos(%.1f, %.1f)\n", t, pose.position.x, pose.position.y);
+      mulle_printf("  t=%.2f: pos(%.1f, %.1f)\n", t, pose.position.x, pose.position.y);
    }
-   printf("\n");
+   mulle_printf("\n");
 }
 
 void test_shape_reverse( void)
@@ -236,7 +236,7 @@ void test_shape_reverse( void)
    CGPath    *path;
    CGPoint    start, cp, end;
 
-   printf("=== Shape Reverse Test ===\n\n");
+   mulle_printf("=== Shape Reverse Test ===\n\n");
 
    // Create simple shape with quad instead of bezier
    path  = CGPathCreate( NULL);
@@ -253,7 +253,7 @@ void test_shape_reverse( void)
    // LineTo for the straight part
    CGPathAddLineToPoint( path, end);
 
-   printf("Simple shape: start(%.1f,%.1f) -> quad -> line -> end(%.1f,%.1f)\n",
+   mulle_printf("Simple shape: start(%.1f,%.1f) -> quad -> line -> end(%.1f,%.1f)\n",
           start.x, start.y, end.x, end.y);
 
    print_path_data( path, "BEFORE reversal");
@@ -266,10 +266,10 @@ void test_shape_reverse( void)
    print_path_data( path, "AFTER reversal");
    test_interpolation( path, "AFTER");
 
-   printf("Expected behavior after reversal:\n");
-   printf("- MoveTo should be at end point (30.0, 10.0)\n");
-   printf("- Should trace back: end -> line -> quad (reversed) -> start\n");
-   printf("- Interpolation positions should be same points in reverse order\n");
+   mulle_printf("Expected behavior after reversal:\n");
+   mulle_printf("- MoveTo should be at end point (30.0, 10.0)\n");
+   mulle_printf("- Should trace back: end -> line -> quad (reversed) -> start\n");
+   mulle_printf("- Interpolation positions should be same points in reverse order\n");
 
    CGPathDestroy( path);
 }

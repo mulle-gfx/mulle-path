@@ -34,6 +34,8 @@
 //
 #include "CGPoint+Distance.h"
 
+#include "CGPath.h" // for logging
+
 CGFloat   CGPointDistanceToLine( CGPoint point,
                                  CGPoint start,
                                  CGPoint end,
@@ -70,13 +72,13 @@ CGFloat   CGPointDistanceToLine( CGPoint point,
 
 
 // TODO: use CAAngle and lose normalization
-CGFloat  CGPointDistanceToArc( CGPoint point,
-                               CGPoint center,
-                               CGFloat radius,
-                               CGFloat startRadians,
-                               CGFloat endRadians,
-                               CARotationDirection direction,
-                               CGPoint *closest_point)
+CGFloat   CGPointDistanceToArc( CGPoint point,
+                                CGPoint center,
+                                CGFloat radius,
+                                CGFloat startRadians,
+                                CGFloat endRadians,
+                                CARotationDirection direction,
+                                CGPoint *closest_point)
 {
    float      angle;
    float      distance_to_center;
@@ -88,20 +90,20 @@ CGFloat  CGPointDistanceToArc( CGPoint point,
    float      dist_to_start;
    float      dist_to_end;
 
-   mulle_fprintf( stderr, "DEBUG ARC: center=(%.2f,%.2f), radius=%.2f, start=%.3f, end=%.3f, dir=%d\n",
+   mulle_path_log( "DEBUG ARC: center=(%.2f,%.2f), radius=%.2f, start=%.3f, end=%.3f, dir=%d\n",
                   center.x, center.y, radius, startRadians, endRadians, direction);
 
    dx                 = point.x - center.x;
    dy                 = point.y - center.y;
    distance_to_center = sqrtf( dx * dx + dy * dy);
 
-   mulle_fprintf( stderr, "DEBUG ARC: point=(%.2f,%.2f), dx=%.2f, dy=%.2f, dist_to_center=%.3f\n",
+   mulle_path_log( "DEBUG ARC: point=(%.2f,%.2f), dx=%.2f, dy=%.2f, dist_to_center=%.3f\n",
                   point.x, point.y, dx, dy, distance_to_center);
 
    // Get angle from center to point
    angle = atan2f( dy, dx);
 
-   mulle_fprintf( stderr, "DEBUG ARC: angle=%.3f\n", angle);
+   mulle_path_log( "DEBUG ARC: angle=%.3f\n", angle);
 
    // Normalize angles to 0-2π range
    while( startRadians < 0.0f)
@@ -113,7 +115,7 @@ CGFloat  CGPointDistanceToArc( CGPoint point,
 
    normalized_angle = angle;
 
-   mulle_fprintf( stderr, "DEBUG ARC: normalized - start=%.3f, end=%.3f, angle=%.3f\n",
+   mulle_path_log( "DEBUG ARC: normalized - start=%.3f, end=%.3f, angle=%.3f\n",
                   startRadians, endRadians, normalized_angle);
 
    // Check if angle is within arc range
@@ -195,10 +197,17 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
                                    CGPoint *closest_point)
 {
    float     distance;
-   float     min_distance;
+   float     dx;
+   float     dy;
    int       i;
+   float     min_distance;
+   float     one_minus_t;
+   float     one_minus_t_cu;
+   float     one_minus_t_sq;
    CGPoint   sample_point;
    float     t;
+   float     t_cu;
+   float     t_sq;
 
    min_distance   = INFINITY;
    *closest_point = p0;
@@ -209,11 +218,11 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
       t = (float) i / 20.0f;
 
       // Cubic Bezier formula: (1-t)³P₀ + 3(1-t)²tP₁ + 3(1-t)t²P₂ + t³P₃
-      float one_minus_t = 1.0f - t;
-      float one_minus_t_sq = one_minus_t * one_minus_t;
-      float one_minus_t_cu = one_minus_t_sq * one_minus_t;
-      float t_sq = t * t;
-      float t_cu = t_sq * t;
+      one_minus_t    = 1.0f - t;
+      one_minus_t_sq = one_minus_t * one_minus_t;
+      one_minus_t_cu = one_minus_t_sq * one_minus_t;
+      t_sq           = t * t;
+      t_cu           = t_sq * t;
 
       sample_point.x = one_minus_t_cu * p0.x +
                        3.0f * one_minus_t_sq * t * p1.x +
@@ -225,8 +234,8 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
                        3.0f * one_minus_t * t_sq * p2.y +
                        t_cu * p3.y;
 
-      float dx = point.x - sample_point.x;
-      float dy = point.y - sample_point.y;
+      dx       = point.x - sample_point.x;
+      dy       = point.y - sample_point.y;
       distance = sqrtf( dx * dx + dy * dy);
 
       if( distance < min_distance)
@@ -240,13 +249,22 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
 }
 
 
-CGFloat  CGPointDistanceToQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint *closest_point)
+CGFloat   CGPointDistanceToQuad( CGPoint point,
+                                 CGPoint p0,
+                                 CGPoint p1,
+                                 CGPoint p2,
+                                 CGPoint *closest_point)
 {
-   float   distance;
-   float   min_distance;
-   int     i;
-   CGPoint sample_point;
-   float   t;
+   float     distance;
+   float     dx;
+   float     dy;
+   int       i;
+   float     min_distance;
+   float     one_minus_t;
+   float     one_minus_t_sq;
+   CGPoint   sample_point;
+   float     t;
+   float     t_sq;
 
    min_distance   = INFINITY;
    *closest_point = p0;
@@ -257,9 +275,9 @@ CGFloat  CGPointDistanceToQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p
       t = (float) i / 15.0f;
 
       // Quadratic Bezier formula: (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
-      float one_minus_t = 1.0f - t;
-      float one_minus_t_sq = one_minus_t * one_minus_t;
-      float t_sq = t * t;
+      one_minus_t    = 1.0f - t;
+      one_minus_t_sq = one_minus_t * one_minus_t;
+      t_sq           = t * t;
 
       sample_point.x = one_minus_t_sq * p0.x +
                        2.0f * one_minus_t * t * p1.x +
@@ -269,8 +287,8 @@ CGFloat  CGPointDistanceToQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p
                        2.0f * one_minus_t * t * p1.y +
                        t_sq * p2.y;
 
-      float dx = point.x - sample_point.x;
-      float dy = point.y - sample_point.y;
+      dx       = point.x - sample_point.x;
+      dy       = point.y - sample_point.y;
       distance = sqrtf( dx * dx + dy * dy);
 
       if( distance < min_distance)

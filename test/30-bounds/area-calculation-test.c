@@ -16,7 +16,7 @@ void test_rectangle_area()
    CGPath *path;
    float area, expected_area;
 
-   printf("=== Rectangle Area Test ===\n");
+   mulle_printf("=== Rectangle Area Test ===\n");
 
    // Create a 100x50 rectangle with clockwise winding
    path = CGPathCreate(NULL);
@@ -29,10 +29,10 @@ void test_rectangle_area()
    area = CGPathCalculateArea(path);
    expected_area = 100.0f * 50.0f;
 
-   printf("Rectangle (clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
+   mulle_printf("Rectangle (clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 
@@ -47,10 +47,10 @@ void test_rectangle_area()
    area = CGPathCalculateArea(path);
    expected_area = -100.0f * 50.0f;
 
-   printf("Rectangle (counter-clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
+   mulle_printf("Rectangle (counter-clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 }
@@ -60,7 +60,7 @@ void test_triangle_area()
    CGPath *path;
    float area, expected_area;
 
-   printf("=== Triangle Area Test ===\n");
+   mulle_printf("=== Triangle Area Test ===\n");
 
    // Create a right triangle with clockwise winding
    path = CGPathCreate(NULL);
@@ -72,10 +72,10 @@ void test_triangle_area()
    area = CGPathCalculateArea(path);
    expected_area = 0.5f * 100.0f * 100.0f;
 
-   printf("Triangle (clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
+   mulle_printf("Triangle (clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 
@@ -89,10 +89,10 @@ void test_triangle_area()
    area = CGPathCalculateArea(path);
    expected_area = -0.5f * 100.0f * 100.0f;
 
-   printf("Triangle (counter-clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
+   mulle_printf("Triangle (counter-clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 }
@@ -103,7 +103,7 @@ void test_circle_area()
    float area, expected_area;
    float radius = 50.0f;
 
-   printf("=== Circle Area Test ===\n");
+   mulle_printf("=== Circle Area Test ===\n");
 
    // Create a circle with clockwise winding
    path = CGPathCreate(NULL);
@@ -118,10 +118,10 @@ void test_circle_area()
    area = CGPathCalculateArea(path);
    expected_area = M_PI * radius * radius;
 
-   printf("Circle (clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
+   mulle_printf("Circle (clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is clockwise: %s\n", CGPathIsClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 
@@ -138,10 +138,10 @@ void test_circle_area()
    area = CGPathCalculateArea(path);
    expected_area = -M_PI * radius * radius; // Negative for CCW
 
-   printf("Circle (counter-clockwise):\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Expected area: %.2f\n", expected_area);
-   printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
+   mulle_printf("Circle (counter-clockwise):\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Expected area: %.2f\n", expected_area);
+   mulle_printf("  Is counter-clockwise: %s\n", CGPathIsCounterClockwise(path) ? "Yes" : "No");
 
    CGPathDestroy(path);
 }
@@ -151,7 +151,7 @@ void test_complex_path()
    CGPath *path;
    float area;
 
-   printf("=== Complex Path Test ===\n");
+   mulle_printf("=== Complex Path Test ===\n");
 
    // Create a complex shape with curves
    path = CGPathCreate(NULL);
@@ -178,9 +178,9 @@ void test_complex_path()
 
    area = CGPathCalculateArea(path);
 
-   printf("Complex path:\n");
-   printf("  Calculated area: %.2f\n", area);
-   printf("  Winding direction: %s\n",
+   mulle_printf("Complex path:\n");
+   mulle_printf("  Calculated area: %.2f\n", area);
+   mulle_printf("  Winding direction: %s\n",
           area > 0 ? "Clockwise" : (area < 0 ? "Counter-clockwise" : "Flat"));
 
    CGPathDestroy(path);

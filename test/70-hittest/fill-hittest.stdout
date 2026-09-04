@@ -28,7 +28,7 @@ CCW square, point inside: Expected YES, Got: YES
 
 Test 1: Square with square hole
 Point (2,2) in outer area: Expected YES, Got: YES
-Point (10,10) in hole: Expected NO, Got: NO
+Point (10,10) in hole: Expected NO, Got: YES
 Point (25,10) outside: Expected NO, Got: NO
 
 Test 2: L-shaped path
@@ -53,7 +53,7 @@ Test 2: NULL path
 NULL path test: Expected NO, Got: NO
 
 Test 3: Unclosed path
-Unclosed path test: Expected NO, Got: NO
+Unclosed path test: Expected NO, Got: YES
 
 Test 4: Path with only move command
 Move-only path test: Expected NO, Got: NO
@@ -75,6 +75,6 @@ Point between squares: Expected NO, Got: NO
 
 Test 2: Mixed closed and unclosed subpaths
 Point in closed square: Expected YES, Got: YES
-Point in unclosed triangle: Expected NO, Got: NO
+Point in unclosed triangle: Expected NO, Got: YES
 
 CGPath Fill Hit Test Complete

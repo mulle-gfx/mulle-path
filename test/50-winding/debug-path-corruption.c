@@ -7,25 +7,25 @@ static void dump_path_floats(CGPath *path, const char *label)
    float *f = _mulle_floatarray_get_floats(&path->_floats);
    unsigned int n = _mulle_floatarray_get_count(&path->_floats);
 
-   printf("%s - Raw floats (%d total):\n", label, n);
+   mulle_printf("%s - Raw floats (%d total):\n", label, n);
    for(unsigned int i = 0; i < n; i++) {
-      printf("  [%d] = %.6f", i, f[i]);
+      mulle_printf("  [%d] = %.6f", i, f[i]);
       if(i == 0 || (i > 0 && f[i-1] == 0.0f)) { // Likely command
-         printf(" (cmd=%d)", (int)f[i]);
+         mulle_printf(" (cmd=%d)", (int)f[i]);
       }
-      printf("\n");
+      mulle_printf("\n");
    }
-   printf("\n");
+   mulle_printf("\n");
 }
 
 int main(void)
 {
    CGPath *path = CGPathCreate(NULL);
 
-   printf("=== Path Corruption Debug Test ===\n\n");
+   mulle_printf("=== Path Corruption Debug Test ===\n\n");
 
    // Create MINIMAL path - just first square from failing test
-   printf("Building first square...\n");
+   mulle_printf("Building first square...\n");
    CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
    dump_path_floats(path, "After MoveTo(0,0)");
 
@@ -42,7 +42,7 @@ int main(void)
    dump_path_floats(path, "After CloseSubpath");
 
    // Now add second square
-   printf("Building second square...\n");
+   mulle_printf("Building second square...\n");
    CGPathMoveToPoint(path, CGPointMake(10.0f, 10.0f));
    dump_path_floats(path, "After MoveTo(10,10)");
 
@@ -50,7 +50,7 @@ int main(void)
    dump_path_floats(path, "After LineTo(15,10)");
 
    // Now try the winding direction fix
-   printf("Calling _CGPathFixWindingDirections...\n");
+   mulle_printf("Calling _CGPathFixWindingDirections...\n");
    _CGPathFixWindingDirections(path);
    dump_path_floats(path, "After winding fix");
 

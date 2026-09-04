@@ -1,6 +1,6 @@
 #define _GNU_SOURCE
 
-#import <MulleUI/MulleUI.h>
+#import <MulleUIOS/MulleUIOS.h>
 
 //#define DEBUG_NORMAL
 
@@ -265,8 +265,6 @@ static CGPath   *examplePath6( BOOL close) // Circle with nested bezier hole, qu
 static BOOL   drawStuff( CGGraphicsLayer *layer, CGContext *context)
 {
      CGRect              canvas;
-     CGRect              rect;
-     CGRect              imageRect;
      CGRect              bbox;
      CGRect              zoomedBbox;
      CGRect              targetRect;
@@ -390,14 +388,13 @@ int   main( int argc, char *argv[])
 {
      UIApplication   *app;
      UIWindow        *window;
-     CGSize          imageSize;
      NSUInteger      styleMask;
 
      app       = [UIApplication sharedInstance];
 
      styleMask = UIWindowStyleMaskDefault;
      styleMask = UIWindowStyleMaskBySetting( styleMask, UIWindowStyleRetained, NO);
-     styleMask = UIWindowStyleMaskBySetting( styleMask, UIWindowStyleMousePolling, YES);
+     styleMask = UIWindowStyleMaskBySetting( styleMask, UIWindowStyleInputPolling, YES);
 
      window    = [UIWindow windowWithFrame:CGRectMake( 0, 0, 640, 400)
                            titleUTF8String:"Demo"

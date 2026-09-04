@@ -9,19 +9,19 @@ Segment 2: Command = 6
   CircleSegment:
     Start point: (0.000000, -1.000000)
     Center:      (0.000000, 0.000000)
-    End point:   (0.866025, 0.500000)
+    End point:   (0.866025, 0.499999)
     Start angle: -1.570796 rad (-90.0°)
-    End angle:   0.523599 rad (30.0°)
+    End angle:   0.523598 rad (30.0°)
     Start radius: 1.000000
     End radius:   1.000000
     Angle diff:  2.094395 rad (120.0°)
 
 Segment 3: Command = 6
   CircleSegment:
-    Start point: (0.866025, 0.500000)
+    Start point: (0.866025, 0.499999)
     Center:      (0.000000, 0.000000)
     End point:   (-0.866025, 0.500000)
-    Start angle: 0.523599 rad (30.0°)
+    Start angle: 0.523598 rad (30.0°)
     End angle:   2.617994 rad (150.0°)
     Start radius: 1.000000
     End radius:   1.000000

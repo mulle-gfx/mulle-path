@@ -39,4 +39,6 @@
 
 #include "demo-version.h"
 
+#include "../../../src/generic/include.h"
+
 #endif
