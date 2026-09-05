@@ -28,7 +28,6 @@ src/reflect/_mulle-path-include-private.h
 #
 set( PUBLIC_GENERATED_HEADERS
 src/reflect/_mulle-path-include.h
-src/reflect/_mulle-path-versioncheck.h
 )
 
 #
