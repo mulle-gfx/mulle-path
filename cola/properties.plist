@@ -14,7 +14,7 @@
    dependencies =
    (
       {
-         description="🌋 Almagamated library of mulle-core + mulle-concurrent + mulle-c";
+         description="🌋 Amalgamated library of mulle-core + mulle-concurrent + mulle-c";
          domain="github";
          name="mulle-core";
          repo="mulle-core";
@@ -22,6 +22,7 @@
          user="mulle-core";
       },
       {
+         description="🔭 Basic geometric types";
          domain="github";
          name="mulle-geometry";
          repo="mulle-geometry";
@@ -29,6 +30,7 @@
          user="mulle-gfx";
       },
       {
+         description="🛸 A typed, growable array of floats";
          domain="github";
          name="mulle-fparray";
          repo="mulle-fparray";

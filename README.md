@@ -27,6 +27,11 @@ paths as well as support for animation along a CGPath.
 | CGHexColorMakeWithCommonName  | create color from HTML name (e.g. "alizarin-crimson")
 
 
+## Documentation & Guides
+
+* [API Summary](asset/dox/api/toc)
+
+
 
 
 ### You are here
@@ -80,9 +85,9 @@ Install the requirements:
 
 | Requirements                                 | Description
 |----------------------------------------------|-----------------------
-| [mulle-core](https://github.com/mulle-core/mulle-core)             | 🌋 Almagamated library of mulle-core + mulle-concurrent + mulle-c
-| [mulle-geometry](https://github.com/mulle-gfx/mulle-geometry)             | 
-| [mulle-fparray](https://github.com/mulle-gfx/mulle-fparray)             | 
+| [mulle-core](https://github.com/mulle-core/mulle-core)             | 🌋 Amalgamated library of mulle-core + mulle-concurrent + mulle-c
+| [mulle-geometry](https://github.com/mulle-gfx/mulle-geometry)             | 🔭 Basic geometric types
+| [mulle-fparray](https://github.com/mulle-gfx/mulle-fparray)             | 🛸 A typed, growable array of floats
 
 Install **mulle-path** into `/usr/local` with [cmake](https://cmake.org):
 
