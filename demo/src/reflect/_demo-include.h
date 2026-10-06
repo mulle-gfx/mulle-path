@@ -31,7 +31,7 @@
 
 // To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove mulle-testallocator`
-// (Use ACF4BBD3-9329-4EC9-AE29-8AF164144BB0 instead of mulle-testallocator, if there are duplicate entries)
+// (Use B9597624-49DC-48C4-88CD-B7148D1F70CB instead of mulle-testallocator, if there are duplicate entries)
 //
 // You can tweak the following #include with these commands:
 //    remove #include: `mulle-sde dependency mark mulle-testallocator no-header`

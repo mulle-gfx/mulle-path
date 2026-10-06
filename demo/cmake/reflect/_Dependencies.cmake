@@ -138,7 +138,7 @@ endif()
 
 
 #
-# Generated from sourcetree: 6CAE7356-7EAB-4BB1-B63A-D11E74D43CE1;MulleObjC-startup;no-cmake-dependency,no-cmake-inherit,no-cmake-loader,no-cmake-searchpath,no-dynamic-link,no-header,no-intermediate-link;
+# Generated from sourcetree: 6A9557D1-8773-4C2B-AA35-35DD477547E1;MulleObjC-startup;no-cmake-inherit,no-dynamic-link,no-header,no-intermediate-link;
 # Disable with : `mulle-sourcetree mark MulleObjC-startup no-link`
 # Disable for this platform: `mulle-sourcetree mark MulleObjC-startup no-cmake-platform-${MULLE_UNAME}`
 # Disable for a sdk: `mulle-sourcetree mark MulleObjC-startup no-cmake-sdk-<name>`
@@ -186,13 +186,13 @@ endif()
 
 
 #
-# Generated from sourcetree: ACF4BBD3-9329-4EC9-AE29-8AF164144BB0;mulle-testallocator;no-all-load,no-cmake-loader,no-cmake-searchpath,no-import;
+# Generated from sourcetree: B9597624-49DC-48C4-88CD-B7148D1F70CB;mulle-testallocator;no-cmake-loader,no-cmake-searchpath,no-import,no-singlephase;
 # Disable with : `mulle-sourcetree mark mulle-testallocator no-link`
 # Disable for this platform: `mulle-sourcetree mark mulle-testallocator no-cmake-platform-${MULLE_UNAME}`
 # Disable for a sdk: `mulle-sourcetree mark mulle-testallocator no-cmake-sdk-<name>`
 #
-if( COLLECT_DEPENDENCY_LIBRARIES_AS_NAMES)
-   list( APPEND DEPENDENCY_LIBRARIES "mulle-testallocator")
+if( COLLECT_ALL_LOAD_DEPENDENCY_LIBRARIES_AS_NAMES)
+   list( APPEND ALL_LOAD_DEPENDENCY_LIBRARIES "mulle-testallocator")
 else()
    if( NOT MULLE__TESTALLOCATOR_LIBRARY)
       foreach( _TMP_MULLE__TESTALLOCATOR_LIBRARY_TARGET mulle-testallocator)
@@ -224,11 +224,11 @@ else()
    endif()
    if( MULLE__TESTALLOCATOR_LIBRARY)
          #
-         # Add MULLE__TESTALLOCATOR_LIBRARY to DEPENDENCY_LIBRARIES list.
+         # Add MULLE__TESTALLOCATOR_LIBRARY to ALL_LOAD_DEPENDENCY_LIBRARIES list.
          # Disable with: `mulle-sourcetree mark mulle-testallocator no-cmake-add`
          #
-         if( NOT ${MULLE__TESTALLOCATOR_LIBRARY} IN_LIST DEPENDENCY_LIBRARIES)
-            list( APPEND DEPENDENCY_LIBRARIES ${MULLE__TESTALLOCATOR_LIBRARY})
+         if( NOT ${MULLE__TESTALLOCATOR_LIBRARY} IN_LIST ALL_LOAD_DEPENDENCY_LIBRARIES)
+            list( APPEND ALL_LOAD_DEPENDENCY_LIBRARIES ${MULLE__TESTALLOCATOR_LIBRARY})
          endif()
          #
          # Inherit information from dependency.

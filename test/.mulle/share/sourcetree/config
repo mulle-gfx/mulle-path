@@ -1,1 +1,1 @@
-mulle-path;${MULLE__PATH_NODETYPE:-tar};;77556495-9C2B-481E-8FCB-7B336A307EC5;${MULLE__PATH_URL:-https://github.com/nat/mulle-path/archive/${MULLE_TAG}.tar.gz};${MULLE__PATH_BRANCH};${MULLE__PATH_TAG:-latest};;
+mulle-path;${MULLE__PATH_NODETYPE:-tar};;82AA8D4C-22FD-4C4A-94C5-9AEB96473E95;${MULLE__PATH_URL:-https://github.com/mulle-gfx/mulle-path/archive/${MULLE_TAG}.tar.gz};${MULLE__PATH_BRANCH};${MULLE__PATH_TAG:-latest};;

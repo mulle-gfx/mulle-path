@@ -22,3 +22,9 @@ export MULLE_SDE_CLEAN_DEFAULT="mulle-path"
 export MULLE_SDE_CLEAN_BEFORE_CRAFT="YES"
 
 
+#
+#
+#
+export GITHUB_USER="mulle-gfx"
+
+

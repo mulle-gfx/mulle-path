@@ -555,7 +555,7 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
 Umbrella header; defines the library version macro and includes the dependency
 headers plus `CGPath.h`:
 ```c
-#define MULLE__CGPATH_VERSION  ((0UL << 20) | (0 << 8) | 1)
+#define MULLE__PATH_VERSION  ((0UL << 20) | (0 << 8) | 2)
 ```
 Include this file (not the individual headers) from client code.
 

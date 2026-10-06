@@ -9,7 +9,7 @@
  *
  *  version:  major, minor, patch
  */
-#define MULLE__CGPATH_VERSION  ((0UL << 20) | (0 << 8) | 1)
+#define MULLE__PATH_VERSION  ((0UL << 20) | (0 << 8) | 2)
 
 
 #include "CGPath.h"
