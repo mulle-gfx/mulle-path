@@ -779,6 +779,13 @@ Direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config` and
 - `mulle-fparray` — `struct mulle_floatarray`, the flat `float` array backing the
   `CGPath` command storage (init/guarantee/add/copy/done/get_floats/get_count).
 
+The `README.md` also documents consuming the library standalone: adding
+`mulle-path` and its dependencies as git submodules wired up with CMake
+(`add_subdirectory`/`target_link_libraries`), or simply running
+`mulle-sde add github:mulle-gfx/mulle-path`. Client code includes
+`<mulle-path/mulle-path.h>`; installation follows the standard CMake flow
+(`MULLE_SDK_PATH`/`CMAKE_INSTALL_PREFIX`).
+
 ## 8. Shortcut
 
 No `asset/dox/api/toc/index.md` existed previously (the `asset/dox/` tree was
