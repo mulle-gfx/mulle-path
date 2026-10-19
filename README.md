@@ -44,33 +44,64 @@ paths as well as support for animation along a CGPath.
 
 ## Add
 
-**This project is a component of the [mulle-gfx](//github.com/mulle-gfx/mulle-gfx) library.
-As such you usually will *not* add or install it individually, unless you
-specifically do not want to link against `mulle-gfx`.**
 
 
-### Add as an individual component
 
-Use [mulle-sde](//github.com/mulle-sde) to add mulle-path to your project:
+
+### Add mulle-path as a cmake subproject
+
+In your code include its header:
+
+``` c
+#include <mulle-path/mulle-path.h>
+```
+
+Add mulle-path and its dependencies to your `CMakeLists.txt` with
+[FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html):
+
+``` cmake
+include( FetchContent)
+
+include_directories( SYSTEM "${CMAKE_BINARY_DIR}/include")
+
+set( MULLE__CORE_TAG "master" CACHE STRING "branch or tag to fetch mulle-core from")
+
+FetchContent_Declare( MULLE__CORE
+   GIT_REPOSITORY https://github.com/mulle-core/mulle-core.git
+   GIT_TAG        "${MULLE__CORE_TAG}")
+FetchContent_MakeAvailable( MULLE__CORE)
+
+set( MULLE__GEOMETRY_TAG "master" CACHE STRING "branch or tag to fetch mulle-geometry from")
+
+FetchContent_Declare( MULLE__GEOMETRY
+   GIT_REPOSITORY https://github.com/mulle-gfx/mulle-geometry.git
+   GIT_TAG        "${MULLE__GEOMETRY_TAG}")
+FetchContent_MakeAvailable( MULLE__GEOMETRY)
+
+set( MULLE__FPARRAY_TAG "master" CACHE STRING "branch or tag to fetch mulle-fparray from")
+
+FetchContent_Declare( MULLE__FPARRAY
+   GIT_REPOSITORY https://github.com/mulle-gfx/mulle-fparray.git
+   GIT_TAG        "${MULLE__FPARRAY_TAG}")
+FetchContent_MakeAvailable( MULLE__FPARRAY)
+
+set( MULLE__PATH_TAG "master" CACHE STRING "branch or tag to fetch mulle-path from")
+
+FetchContent_Declare( MULLE__PATH
+   GIT_REPOSITORY https://github.com/mulle-gfx/mulle-path.git
+   GIT_TAG        "${MULLE__PATH_TAG}")
+FetchContent_MakeAvailable( MULLE__PATH)
+
+target_link_libraries( ${PROJECT_NAME} PUBLIC mulle-path)
+```
+
+Or add to your mulle-sde project with:
 
 ``` sh
 mulle-sde add github:mulle-gfx/mulle-path
 ```
 
-To only add the sources of mulle-path with dependency
-sources use [clib](https://github.com/clibs/clib):
-
-
-``` sh
-clib install --out src/mulle-gfx mulle-gfx/mulle-path
-```
-
-Add `-isystem src/mulle-gfx` to your `CFLAGS` and compile all the sources that were downloaded with your project.
-
-
 ## Install
-
-### Install with mulle-sde
 
 Use [mulle-sde](//github.com/mulle-sde) to build and install mulle-path and all dependencies:
 
@@ -89,12 +120,16 @@ Install the requirements:
 | [mulle-geometry](https://github.com/mulle-gfx/mulle-geometry)             | 🔭 Basic geometric types
 | [mulle-fparray](https://github.com/mulle-gfx/mulle-fparray)             | 🛸 A typed, growable array of floats
 
+Download the latest [tar](https://github.com/mulle-gfx/mulle-path/archive/refs/tags/latest.tar.gz) or [zip](https://github.com/mulle-gfx/mulle-path/archive/refs/tags/latest.zip) archive and unpack it.
+
 Install **mulle-path** into `/usr/local` with [cmake](https://cmake.org):
 
 ``` sh
-cmake -B build \
-      -DCMAKE_INSTALL_PREFIX=/usr/local \
-      -DCMAKE_PREFIX_PATH=/usr/local \
+PREFIX_DIR="/usr/local"
+cmake -B build                               \
+      -DMULLE_SDK_PATH="${PREFIX_DIR}"       \
+      -DCMAKE_INSTALL_PREFIX="${PREFIX_DIR}" \
+      -DCMAKE_PREFIX_PATH="${PREFIX_DIR}"    \
       -DCMAKE_BUILD_TYPE=Release &&
 cmake --build build --config Release &&
 cmake --install build --config Release
