@@ -1,7 +1,60 @@
 //
 // Copyright (c) 2020 Nat!, Mulle kybernetiK
 //
+//  Redistribution and use in source and binary forms, with or without
+//  modification, are permitted provided that the following conditions are met:
+//
+//  Redistributions of source code must retain the above copyright notice, this
+//  list of conditions and the following disclaimer.
+//
+//  Redistributions in binary form must reproduce the above copyright notice,
+//  this list of conditions and the following disclaimer in the documentation
+//  and/or other materials provided with the distribution.
+//
+//  Neither the name of Mulle kybernetiK nor the names of its contributors
+//  may be used to endorse or promote products derived from this software
+//  without specific prior written permission.
+//
+//  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+//  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+//  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+//  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+//  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+//  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+//  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+//  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+//  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+//  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+//  POSSIBILITY OF SUCH DAMAGE.
+//
 #include "CGPath.h"
+
+
+//
+// Number of floats a command occupies in the float array. Keep this in
+// sync with enum CGPathCommand.
+//
+unsigned int   _CGPathCommandFloats( int cmd)
+{
+   switch( cmd)
+   {
+   case CGPathMoveCommand:
+      return( 3);
+   case CGPathLineCommand:
+      return( 3);
+   case CGPathBezierCommand:
+      return( 7);
+   case CGPathCloseSubpathCommand:
+      return( 1);
+   case CGPathFillStyleCommand:
+      return( 2);
+   case CGPathQuadCommand:
+      return( 5);
+   case CGPathCircleSegmentCommand:
+      return( 5);
+   }
+   return( 0);
+}
 
 
 void   _CGPathInit( struct CGPath *path, struct mulle_allocator *allocator)
@@ -296,8 +349,9 @@ void   CGPathAddCircleSegmentToPoint( CGPath *path, CGPoint center_point, CGPoin
 
 void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
 {
-   int     lastCmd;
-   float  *lastCmdPtr;
+   CGPathFillStyle   old_value;
+   int               lastCmd;
+   float            *lastCmdPtr;
 
    if( ! path)
       return;
@@ -310,8 +364,15 @@ void   CGPathSetSubpathFillStyle( CGPath *path, CGPathFillStyle value)
    {
       // Update the value (which follows the command)
       lastCmdPtr          = CGPathGetLastCommand( path);
+      old_value           = (CGPathFillStyle) (int) *(lastCmdPtr + 1);
       *(lastCmdPtr + 1)   = (float) value;
       path->_cacheFlags  &= ~CGPathCacheWindingValid;
+
+      // solid and hole want opposite winding, so the geometry of the last
+      // subpath has to follow along
+      if( old_value != value &&
+          (value == CGPathFillStyleHole || old_value == CGPathFillStyleHole))
+         _CGPathRewindLastSubpath( path);
       return;
    }
 
@@ -354,24 +415,230 @@ void   CGPathCloseSubpath( CGPath *path)
 }
 
 
+//
+// Current point of the path, i.e. the end point of the last geometry
+// command. Returns CGPointZero for an empty path.
+//
+static CGPoint   _CGPathGetCurrentPoint( CGPath *path)
+{
+   CGPoint        current_point;
+   int            cmd;
+   unsigned int   count;
+   float         *f;
+   float         *floats;
+   unsigned int   size;
+   float         *sentinel;
+
+   current_point = CGPointZero;
+   count         = _mulle_floatarray_get_count( &path->_floats);
+   floats        = _mulle_floatarray_get_floats( &path->_floats);
+   sentinel      = &floats[ count];
+
+   for( f = floats; f < sentinel; )
+   {
+      cmd = (int) *f;
+      switch( cmd)
+      {
+      case CGPathMoveCommand:
+      case CGPathLineCommand:
+         current_point = CGPointMake( *(f + 1), *(f + 2));
+         break;
+      case CGPathQuadCommand:
+      case CGPathCircleSegmentCommand:
+         current_point = CGPointMake( *(f + 3), *(f + 4));
+         break;
+      case CGPathBezierCommand:
+         current_point = CGPointMake( *(f + 5), *(f + 6));
+         break;
+      }
+
+      size = _CGPathCommandFloats( cmd);
+      if( ! size)
+         break;
+
+      f += size;
+   }
+
+   return( current_point);
+}
+
+
+static inline void   _CGPathTransformPointData( float *p, CGAffineTransform transform)
+{
+   CGPoint   point;
+
+   point = CGPointApplyAffineTransform( CGPointMake( p[ 0], p[ 1]), transform);
+   p[ 0] = point.x;
+   p[ 1] = point.y;
+}
+
+
+//
+// Transforms the commands from index start to the end of the path. A
+// CircleSegment is transformed through its center and end point, which is
+// exact for translation and rotation, but only approximate for scaling
+// (same simplification as CGPathByApplyingTransform).
+//
+static void   _CGPathTransformCommands( CGPath *path,
+                                        unsigned int start,
+                                        CGAffineTransform transform)
+{
+   int            cmd;
+   unsigned int   count;
+   float         *f;
+   float         *floats;
+   unsigned int   size;
+   float         *sentinel;
+
+   count    = _mulle_floatarray_get_count( &path->_floats);
+   floats   = _mulle_floatarray_get_floats( &path->_floats);
+   f        = &floats[ start];
+   sentinel = &floats[ count];
+
+   while( f < sentinel)
+   {
+      cmd  = (int) *f;
+      size = _CGPathCommandFloats( cmd);
+      if( ! size)
+         return;
+
+      switch( cmd)
+      {
+      case CGPathMoveCommand:
+      case CGPathLineCommand:
+         _CGPathTransformPointData( f + 1, transform);
+         break;
+      case CGPathQuadCommand:
+         _CGPathTransformPointData( f + 1, transform);
+         _CGPathTransformPointData( f + 3, transform);
+         break;
+      case CGPathBezierCommand:
+         _CGPathTransformPointData( f + 1, transform);
+         _CGPathTransformPointData( f + 3, transform);
+         _CGPathTransformPointData( f + 5, transform);
+         break;
+      case CGPathCircleSegmentCommand:
+         _CGPathTransformPointData( f + 1, transform);   // center
+         _CGPathTransformPointData( f + 3, transform);   // end point
+         break;
+      }
+
+      f += size;
+   }
+}
+
+
+//
+// Adds the arc of the given radius that is tangent to the line from the
+// current point to control1 and to the line from control1 to point.
+//
 void   CGPathAddArcToPoint( CGPath *path,
                             CGPoint control1,
                             CGPoint point,
                             CGFloat radius)
 {
+   CGPoint   center;
+   float     blen;
+   float     bx;
+   float     by;
+   float     cos_theta;
+   float     len0;
+   float     len1;
+   float     sin_half;
+   CGPoint   start;
+   float     t;
+   CGPoint   tangent0;
+   CGPoint   tangent1;
+   float     theta;
+   float     v0x;
+   float     v0y;
+   float     v1x;
+   float     v1y;
+
    if( ! path)
       return;
 
-   // Simple implementation: create an arc with control1 as center
-   // This is not the correct tangent arc behavior, but will work for now
-   CGPathMoveToPoint( path, CGPointMake( control1.x + radius, control1.y));
-   CGPathAddCircleSegmentToPoint( path, control1, point);
+   start = _CGPathGetCurrentPoint( path);
+
+   // unit vectors from the corner back to the start and on to the end point
+   v0x  = start.x - control1.x;
+   v0y  = start.y - control1.y;
+   len0 = sqrtf( v0x * v0x + v0y * v0y);
+
+   v1x  = point.x - control1.x;
+   v1y  = point.y - control1.y;
+   len1 = sqrtf( v1x * v1x + v1y * v1y);
+
+   if( radius <= 0.0f || len0 == 0.0f || len1 == 0.0f)
+   {
+      CGPathAddLineToPoint( path, control1);
+      CGPathAddLineToPoint( path, point);
+      return;
+   }
+
+   v0x /= len0;
+   v0y /= len0;
+   v1x /= len1;
+   v1y /= len1;
+
+   cos_theta = v0x * v1x + v0y * v1y;
+   if( cos_theta > 1.0f)
+      cos_theta = 1.0f;
+   if( cos_theta < -1.0f)
+      cos_theta = -1.0f;
+
+   theta = acosf( cos_theta);
+   // collinear, so there is no corner to round
+   if( theta < 1e-4f || theta > M_PI - 1e-4f)
+   {
+      CGPathAddLineToPoint( path, control1);
+      CGPathAddLineToPoint( path, point);
+      return;
+   }
+
+   // distance from the corner to the tangent points
+   t = radius / tanf( theta * 0.5f);
+   if( t > len0)
+      t = len0;
+   if( t > len1)
+      t = len1;
+   radius = t * tanf( theta * 0.5f);
+   sin_half = sinf( theta * 0.5f);
+
+   tangent0 = CGPointMake( control1.x + v0x * t, control1.y + v0y * t);
+   tangent1 = CGPointMake( control1.x + v1x * t, control1.y + v1y * t);
+
+   // the center lies on the bisector of the corner
+   bx   = v0x + v1x;
+   by   = v0y + v1y;
+   blen = sqrtf( bx * bx + by * by);
+
+   if( blen == 0.0f)
+   {
+      CGPathAddLineToPoint( path, control1);
+      CGPathAddLineToPoint( path, point);
+      return;
+   }
+
+   bx     = bx / blen;
+   by     = by / blen;
+   center = CGPointMake( control1.x + bx * (radius / sin_half),
+                         control1.y + by * (radius / sin_half));
+
+   if( ! CGPointEqualToPoint( start, tangent0))
+      CGPathAddLineToPoint( path, tangent0);
+
+   CGPathAddCircleSegmentToPoint( path, center, tangent1);
+
+   if( ! CGPointEqualToPoint( tangent1, point))
+      CGPathAddLineToPoint( path, point);
 }
 
 
+
 //
-// rotation can be 1.0 for a full circle
-// A 0.0 rotation is just not added
+// rotation can be 1.0 for a full circle (or -1.0 for a counter-clockwise
+// one). A 0.0 rotation is a full clockwise circle.
 //
 void   CGPathAddArcWithCenter( CGPath *path,
                                CGPoint center,
@@ -396,8 +663,11 @@ void   CGPathAddArcWithCenter( CGPath *path,
    CGPathMoveToPoint( path, start_point);
 
    sweep = CARotationGetSweep( r0);
+   // start and end angle are the same, which is a full circle. A zero
+   // rotation does not encode a direction, so default to clockwise, the
+   // positive CARotation direction.
    if( sweep == 0.0f)
-      return;
+      sweep = 1.0f;
 
    magnitude = fabsf( sweep);
    // Calculate the sweep angle in radians
@@ -438,6 +708,11 @@ void   CGPathAddArcWithCenterAndAngles( CGPath *path,
    CARotation   r0;
 
    r0 = CAAngleGetRotationTowardsAngle( a0, a1, dir);
+
+   // a0 == a1 is a full circle, which the rotation reports as 0
+   if( r0 == 0.0f)
+      r0 = (dir == CARotationDirectionClockWise) ? 1.0f : -1.0f;
+
    return( CGPathAddArcWithCenter( path, point, radius, a0, r0));
 }
 
@@ -458,6 +733,8 @@ void   CGPathAddArc( CGPath *path,
    CARotation   r1;
    CAAngle      a0;
    CARotation   rotation;
+   unsigned int count;
+   float       *floats;
 
    assert( direction == CARotationDirectionCounterClockWise || direction == CARotationDirectionClockWise);
 
@@ -479,7 +756,19 @@ void   CGPathAddArc( CGPath *path,
          rotation = -1.0 + rotation;
    }
 
-   return( CGPathAddArcWithCenter( path, CGPointMake( cx, cy), radius, a0, rotation));
+   count = _mulle_floatarray_get_count( &path->_floats);
+   CGPathAddArcWithCenter( path, CGPointMake( cx, cy), radius, a0, rotation);
+
+   if( xform)
+   {
+      // an arc reuses a preceding move command instead of adding one, so
+      // the transformation has to start there
+      floats = _mulle_floatarray_get_floats( &path->_floats);
+      if( count >= 3 && (int) floats[ count - 3] == CGPathMoveCommand)
+         count -= 3;
+
+      _CGPathTransformCommands( path, count, *xform);
+   }
 }
 
 
@@ -856,6 +1145,36 @@ done:
 }
 
 //
+// Recalculates the cached length of the last command. Rewinding moves
+// commands around, so a stale value would make CGPathGetLastCommand point
+// into the middle of a command.
+//
+static void   _CGPathUpdateLastLength( CGPath *path)
+{
+   unsigned int   count;
+   float         *f;
+   float         *floats;
+   unsigned int   size;
+   float         *sentinel;
+
+   count    = _mulle_floatarray_get_count( &path->_floats);
+   floats   = _mulle_floatarray_get_floats( &path->_floats);
+   sentinel = &floats[ count];
+   path->_lastLength = 0;
+
+   for( f = floats; f < sentinel; )
+   {
+      size = _CGPathCommandFloats( (int) *f);
+      if( ! size || f + size > sentinel)
+         break;
+
+      path->_lastLength = size;
+      f                += size;
+   }
+}
+
+
+//
 // _CGPathRewindLastSubpath - Reverse winding direction of the last subpath
 //
 // This function finds the last subpath (starting from the most recent CGPathMoveCommand)
@@ -948,6 +1267,7 @@ void   _CGPathRewindLastSubpath( CGPath *path)
 
    // Call our helper function to rewind the commands
    _CGPathRewindCommands( subpath_data_start, subpath_data_length);
+   _CGPathUpdateLastLength( path);
 
    path->_cacheFlags &= ~CGPathCacheWindingValid;  // bbox & length still fine
 }

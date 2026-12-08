@@ -1,0 +1,6 @@
+open-ccw-area-negative: PASS
+open-ccw-is-counterclockwise: PASS
+closed-ccw-starts-negative: PASS
+fix-rewinds-solid-to-clockwise: PASS
+hole-starts-negative: PASS
+fix-leaves-hole-counterclockwise: PASS

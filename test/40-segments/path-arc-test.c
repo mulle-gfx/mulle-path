@@ -9,7 +9,7 @@
  * TEST STRATEGY:
  * 1. Create arcs with various starting angles (0° to 355° in 45° increments)
  * 2. For each starting angle, test different rotation amounts:
- *    - Zero (0.0) - should produce no arc
+ *    - Zero (0.0) - a full clockwise circle
  *    - Small positive (0.125 = 45°) - counterclockwise
  *    - Small negative (-0.125 = -45°) - clockwise
  *    - Quarter circle (±0.25 = ±90°)
@@ -141,7 +141,9 @@ void test_arc(float start_angle_degrees, float rotation_amount)
 
    // Calculate and report path length
    float path_length = CGPathGetLength(path);
-   float expected_length = fabsf(rotation_amount) * 2.0f * M_PI * radius;
+   // a zero rotation is a full circle, so it must not vanish
+   float effective_rotation = (rotation_amount == 0.0f) ? 1.0f : fabsf(rotation_amount);
+   float expected_length = effective_rotation * 2.0f * M_PI * radius;
    mulle_printf("Path length: %.2f (expected: %.2f)\n", path_length, expected_length);
 
    // Calculate and report bounding box

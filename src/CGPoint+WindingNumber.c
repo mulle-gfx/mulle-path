@@ -154,6 +154,9 @@
  */
 
 #include "CGPoint+WindingNumber.h"
+#include <mulle-geometry/CACubic.h>
+#include <mulle-geometry/CAQuadratic.h>
+
 
 //
 // Hey, I've also stumbled across this today.
@@ -162,6 +165,32 @@
 // https://github.com/memononen/nanovg/issues/598
 //
 //
+//
+// normalize a angle difference without looping. fmodf keeps the sign of
+// angle_diff and bails out immediately on huge or infinite values, where a
+// while loop would spin (practically) forever
+//
+static inline float   _CGPointNormalizeAngleDiff( float angle_diff,
+                                                  CARotationDirection direction)
+{
+   angle_diff = fmodf( angle_diff, CA_2xPI);
+   if( ! isfinite( angle_diff))
+      return( 0.0f);
+
+   if( direction == CARotationDirectionClockWise)
+   {
+      if( angle_diff > 0.0f)
+         angle_diff -= CA_2xPI;
+   }
+   else
+   {
+      if( angle_diff < 0.0f)
+         angle_diff += CA_2xPI;
+   }
+   return( angle_diff);
+}
+
+
 int   CGPointGetWindingNumberForLine( CGPoint point, CGPoint start, CGPoint end)
 {
    float cross_x;
@@ -196,43 +225,23 @@ int   CGPointGetWindingNumberForLine( CGPoint point, CGPoint start, CGPoint end)
 
 int   CGPointGetWindingNumberForBezier( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3)
 {
-   CGPoint   current_point;
-   int       i;
-   CGPoint   next_point;
-   float     one_minus_t;
-   float     one_minus_t_cu;
-   float     one_minus_t_sq;
-   float     t;
-   float     t_cu;
-   float     t_sq;
-   int       winding;
+   CACubicBezier   bezier;
+   CGPoint         current_point;
+   int             i;
+   CGPoint         next_point;
+   CGFloat         t;
+   int             winding;
 
-   winding      = 0;
+   winding       = 0;
    current_point = p0;
+   bezier        = CACubicBezierMake( p0, p1, p2, p3);
 
-   // Sample the curve and accumulate crossings
+   // sample the curve and accumulate crossings
    for( i = 1; i <= 20; i++)
    {
-      t = (float) i / 20.0f;
-
-      // Cubic Bezier formula
-      one_minus_t    = 1.0f - t;
-      one_minus_t_sq = one_minus_t * one_minus_t;
-      one_minus_t_cu = one_minus_t_sq * one_minus_t;
-      t_sq           = t * t;
-      t_cu           = t_sq * t;
-
-      next_point.x = one_minus_t_cu * p0.x +
-                     3.0f * one_minus_t_sq * t * p1.x +
-                     3.0f * one_minus_t * t_sq * p2.x +
-                     t_cu * p3.x;
-
-      next_point.y = one_minus_t_cu * p0.y +
-                     3.0f * one_minus_t_sq * t * p1.y +
-                     3.0f * one_minus_t * t_sq * p2.y +
-                     t_cu * p3.y;
-
-      winding     += CGPointGetWindingNumberForLine( point, current_point, next_point);
+      t             = (CGFloat) i / 20.0f;
+      next_point    = CACubicBezierGetPoint( &bezier, t);
+      winding      += CGPointGetWindingNumberForLine( point, current_point, next_point);
       current_point = next_point;
    }
 
@@ -242,36 +251,22 @@ int   CGPointGetWindingNumberForBezier( CGPoint point, CGPoint p0, CGPoint p1, C
 
 int   CGPointGetWindingNumberForQuad( CGPoint point, CGPoint p0, CGPoint p1, CGPoint p2)
 {
-   CGPoint   current_point;
-   int       i;
-   CGPoint   next_point;
-   float     one_minus_t;
-   float     one_minus_t_sq;
-   float     t;
-   float     t_sq;
-   int       winding;
+   CAQuadraticBezier   bezier;
+   CGPoint             current_point;
+   int                 i;
+   CGPoint             next_point;
+   CGFloat             t;
+   int                 winding;
 
    winding       = 0;
    current_point = p0;
+   bezier        = CAQuadraticBezierMake( p0, p1, p2);
 
-   // Sample the curve and accumulate crossings
+   // sample the curve and accumulate crossings
    for( i = 1; i <= 15; i++)
    {
-      t = (float) i / 15.0f;
-
-      // Quadratic Bezier formula
-      one_minus_t    = 1.0f - t;
-      one_minus_t_sq = one_minus_t * one_minus_t;
-      t_sq           = t * t;
-
-      next_point.x = one_minus_t_sq * p0.x +
-                     2.0f * one_minus_t * t * p1.x +
-                     t_sq * p2.x;
-
-      next_point.y = one_minus_t_sq * p0.y +
-                     2.0f * one_minus_t * t * p1.y +
-                     t_sq * p2.y;
-
+      t             = (CGFloat) i / 15.0f;
+      next_point    = CAQuadraticBezierGetPoint( &bezier, t);
       winding      += CGPointGetWindingNumberForLine( point, current_point, next_point);
       current_point = next_point;
    }
@@ -321,16 +316,7 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
    else
    {
       // Partial arc - normalize angles
-      if( direction == CARotationDirectionClockWise)
-      {
-         while( angle_diff > 0)
-            angle_diff -= CA_2xPI;
-      }
-      else // CARotationDirectionCounterClockWise
-      {
-         while( angle_diff < 0)
-            angle_diff += CA_2xPI;
-      }
+      angle_diff = _CGPointNormalizeAngleDiff( angle_diff, direction);
       angle_step = angle_diff / (float) steps;
    }
 

@@ -22,4 +22,5 @@ set( SOURCES
 src/main-draw-circle.m
 src/main-draw-rose.m
 src/main-path.m
+src/main-rounded-rect.m
 )

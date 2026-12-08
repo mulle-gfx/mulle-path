@@ -33,8 +33,20 @@
 //  POSSIBILITY OF SUCH DAMAGE.
 //
 #include "CGPoint+Distance.h"
+#include <mulle-geometry/CACubic.h>
+#include <mulle-geometry/CAQuadratic.h>
+
 
 #include "CGPath.h" // for logging
+
+
+static inline float   _CGPointNormalizeRadians( float radians)
+{
+   radians = fmodf( radians, CA_2xPI);
+   if( radians < 0.0f)
+      radians += CA_2xPI;
+   return( radians);
+}
 
 CGFloat   CGPointDistanceToLine( CGPoint point,
                                  CGPoint start,
@@ -84,7 +96,8 @@ CGFloat   CGPointDistanceToArc( CGPoint point,
    float      distance_to_center;
    float      dx;
    float      dy;
-   float      normalized_angle;
+   float      dist;
+   float      sweep;
    CGPoint    point_on_arc;
    CGPoint    end_point;
    float      dist_to_start;
@@ -105,62 +118,35 @@ CGFloat   CGPointDistanceToArc( CGPoint point,
 
    mulle_path_log( "DEBUG ARC: angle=%.3f\n", angle);
 
-   // Normalize angles to 0-2π range
-   while( startRadians < 0.0f)
-      startRadians += CA_2xPI;
-   while( endRadians < 0.0f)
-      endRadians += CA_2xPI;
-   while( angle < 0.0f)
-      angle += CA_2xPI;
-
-   normalized_angle = angle;
-
-   mulle_path_log( "DEBUG ARC: normalized - start=%.3f, end=%.3f, angle=%.3f\n",
-                  startRadians, endRadians, normalized_angle);
-
-   // Check if angle is within arc range
+   // Compare against the arc's own sweep. Normalizing both angles into
+   // 0-2π would break arcs that cross the -π/π seam, like a clockwise arc
+   // from 0 to -90 degrees.
    if( direction == CARotationDirectionClockWise)
    {
-      if( startRadians > endRadians)
-      {
-         if( normalized_angle >= startRadians || normalized_angle <= endRadians)
-         {
-            // Point angle is within arc, closest point is on circumference
-            closest_point->x = center.x + radius * cosf( normalized_angle);
-            closest_point->y = center.y + radius * sinf( normalized_angle);
-            return( fabsf( distance_to_center - radius));
-         }
-      }
-      else
-      {
-         if( normalized_angle >= startRadians && normalized_angle <= endRadians)
-         {
-            closest_point->x = center.x + radius * cosf( normalized_angle);
-            closest_point->y = center.y + radius * sinf( normalized_angle);
-            return( fabsf( distance_to_center - radius));
-         }
-      }
+      sweep = startRadians - endRadians;
+      dist  = startRadians - angle;
    }
-   else // CCW
+   else
    {
-      if( endRadians > startRadians)
-      {
-         if( normalized_angle >= startRadians && normalized_angle <= endRadians)
-         {
-            closest_point->x = center.x + radius * cosf( normalized_angle);
-            closest_point->y = center.y + radius * sinf( normalized_angle);
-            return( fabsf( distance_to_center - radius));
-         }
-      }
-      else
-      {
-         if( normalized_angle >= startRadians || normalized_angle <= endRadians)
-         {
-            closest_point->x = center.x + radius * cosf( normalized_angle);
-            closest_point->y = center.y + radius * sinf( normalized_angle);
-            return( fabsf( distance_to_center - radius));
-         }
-      }
+      sweep = endRadians - startRadians;
+      dist  = angle - startRadians;
+   }
+
+   sweep = _CGPointNormalizeRadians( sweep);
+   dist  = _CGPointNormalizeRadians( dist);
+
+   // start and end angle are equal, that is a full circle
+   if( sweep == 0.0f)
+      sweep = CA_2xPI;
+
+   mulle_path_log( "DEBUG ARC: sweep=%.3f, dist=%.3f\n", sweep, dist);
+
+   if( dist <= sweep)
+   {
+      // Point angle is within arc, closest point is on circumference
+      closest_point->x = center.x + radius * cosf( angle);
+      closest_point->y = center.y + radius * sinf( angle);
+      return( fabsf( distance_to_center - radius));
    }
 
    // Point is outside arc range, check distance to endpoints
@@ -196,43 +182,24 @@ CGFloat   CGPointDistanceToBezier( CGPoint point,
                                    CGPoint p3,
                                    CGPoint *closest_point)
 {
-   float     distance;
-   float     dx;
-   float     dy;
-   int       i;
-   float     min_distance;
-   float     one_minus_t;
-   float     one_minus_t_cu;
-   float     one_minus_t_sq;
-   CGPoint   sample_point;
-   float     t;
-   float     t_cu;
-   float     t_sq;
+   CACubicBezier   bezier;
+   float           distance;
+   float           dx;
+   float           dy;
+   int             i;
+   float           min_distance;
+   CGPoint         sample_point;
+   float           t;
 
    min_distance   = INFINITY;
    *closest_point = p0;
+   bezier         = CACubicBezierMake( p0, p1, p2, p3);
 
-   // Sample the curve at multiple points
+   // sample the curve at multiple points
    for( i = 0; i <= 20; i++)
    {
-      t = (float) i / 20.0f;
-
-      // Cubic Bezier formula: (1-t)³P₀ + 3(1-t)²tP₁ + 3(1-t)t²P₂ + t³P₃
-      one_minus_t    = 1.0f - t;
-      one_minus_t_sq = one_minus_t * one_minus_t;
-      one_minus_t_cu = one_minus_t_sq * one_minus_t;
-      t_sq           = t * t;
-      t_cu           = t_sq * t;
-
-      sample_point.x = one_minus_t_cu * p0.x +
-                       3.0f * one_minus_t_sq * t * p1.x +
-                       3.0f * one_minus_t * t_sq * p2.x +
-                       t_cu * p3.x;
-
-      sample_point.y = one_minus_t_cu * p0.y +
-                       3.0f * one_minus_t_sq * t * p1.y +
-                       3.0f * one_minus_t * t_sq * p2.y +
-                       t_cu * p3.y;
+      t            = (float) i / 20.0f;
+      sample_point = CACubicBezierGetPoint( &bezier, t);
 
       dx       = point.x - sample_point.x;
       dy       = point.y - sample_point.y;
@@ -255,37 +222,23 @@ CGFloat   CGPointDistanceToQuad( CGPoint point,
                                  CGPoint p2,
                                  CGPoint *closest_point)
 {
-   float     distance;
-   float     dx;
-   float     dy;
-   int       i;
-   float     min_distance;
-   float     one_minus_t;
-   float     one_minus_t_sq;
-   CGPoint   sample_point;
-   float     t;
-   float     t_sq;
+   CAQuadraticBezier   bezier;
+   float               distance;
+   float               dx;
+   float               dy;
+   int                 i;
+   float               min_distance;
+   CGPoint             sample_point;
+   float               t;
 
    min_distance   = INFINITY;
    *closest_point = p0;
+   bezier         = CAQuadraticBezierMake( p0, p1, p2);
 
-   // Sample the curve at multiple points
    for( i = 0; i <= 15; i++)
    {
-      t = (float) i / 15.0f;
-
-      // Quadratic Bezier formula: (1-t)²P₀ + 2(1-t)tP₁ + t²P₂
-      one_minus_t    = 1.0f - t;
-      one_minus_t_sq = one_minus_t * one_minus_t;
-      t_sq           = t * t;
-
-      sample_point.x = one_minus_t_sq * p0.x +
-                       2.0f * one_minus_t * t * p1.x +
-                       t_sq * p2.x;
-
-      sample_point.y = one_minus_t_sq * p0.y +
-                       2.0f * one_minus_t * t * p1.y +
-                       t_sq * p2.y;
+      t            = (float) i / 15.0f;
+      sample_point = CAQuadraticBezierGetPoint( &bezier, t);
 
       dx       = point.x - sample_point.x;
       dy       = point.y - sample_point.y;
@@ -300,4 +253,3 @@ CGFloat   CGPointDistanceToQuad( CGPoint point,
 
    return( min_distance);
 }
-

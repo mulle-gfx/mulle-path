@@ -136,10 +136,11 @@ void   test_stroke_hittest_curves(void)
     CGPathMoveToPoint(path, CGPointMake(5.0f, 0.0f));
     CGPathAddArcWithCenter(path, CGPointMake(0.0f, 0.0f), 5.0f, 0.0f, -0.25f); // Quarter circle
 
-    // Point on the arc
-    test_point = CGPointMake(3.54f, 3.54f); // Approximately (5*cos(45°), 5*sin(45°))
+    // Point on the arc. The arc runs clockwise from 0° to -90°, so its
+    // middle is at -45°.
+    test_point = CGPointMake(3.54f, -3.54f); // Approximately (5*cos(-45°), 5*sin(-45°))
     result = CGPathNearestStrokePoint(path, test_point, 1.0f);
-    mulle_printf("Point (3.54,3.54) on arc: Expected hit, Got: (%.2f,%.2f)\n", result.x, result.y);
+    mulle_printf("Point (3.54,-3.54) on arc: Expected hit, Got: (%.2f,%.2f)\n", result.x, result.y);
 
     // Point inside the arc
     test_point = CGPointMake(2.0f, 2.0f);
@@ -278,24 +279,24 @@ void   test_stroke_hittest_precision(void)
     CGPathDestroy(path);
     mulle_printf("\n");
 
-    // Test 2: Different fuzz radii
-    mulle_printf("Test 2: Fuzz radius variations\n");
+    // Test 2: Different stroke widths
+    mulle_printf("Test 2: Stroke width variations\n");
     path = CGPathCreate(NULL);
     CGPathMoveToPoint(path, CGPointMake(0.0f, 0.0f));
     CGPathAddLineToPoint(path, CGPointMake(10.0f, 0.0f));
 
     test_point = CGPointMake(5.0f, 1.5f);
 
-    // Should miss with small fuzz
+    // Should miss with a narrow stroke
     result = CGPathNearestStrokePoint(path, test_point, 1.0f);
     if( CGPointIsNull(result))
-        mulle_printf("Point (5,1.5) with fuzz 1.0: Expected no hit, Got: no hit\n");
+        mulle_printf("Point (5,1.5) with stroke width 1.0: Expected no hit, Got: no hit\n");
     else
-        mulle_printf("Point (5,1.5) with fuzz 1.0: Expected no hit, Got: (%.2f,%.2f)\n", result.x, result.y);
+        mulle_printf("Point (5,1.5) with stroke width 1.0: Expected no hit, Got: (%.2f,%.2f)\n", result.x, result.y);
 
-    // Should hit with larger fuzz
-    result = CGPathNearestStrokePoint(path, test_point, 2.0f);
-    mulle_printf("Point (5,1.5) with fuzz 2.0: Expected hit at (5,0), Got: (%.2f,%.2f)\n", result.x, result.y);
+    // Should hit once the stroke is wide enough to reach the point
+    result = CGPathNearestStrokePoint(path, test_point, 4.0f);
+    mulle_printf("Point (5,1.5) with stroke width 4.0: Expected hit at (5,0), Got: (%.2f,%.2f)\n", result.x, result.y);
 
     CGPathDestroy(path);
     mulle_printf("\n");

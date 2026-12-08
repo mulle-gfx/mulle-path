@@ -71,3 +71,4 @@ REVIEW.md
 *.orig
 *.workspace
 *.*-workspace
+*.tmp.*

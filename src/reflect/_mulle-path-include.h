@@ -30,21 +30,6 @@
 #include <math.h>   // m
 
 // To remove the following dependency (headers and library) completely:
-//   `mulle-sde dependency remove mulle-core`
-// (Use 82A4A413-2858-46D6-85A5-945F71CD86E4 instead of mulle-core, if there are duplicate entries)
-//
-// You can tweak the following #include with these commands:
-//    remove #include: `mulle-sde dependency mark mulle-core no-header`
-//    rename              : `mulle-sde dependency|library set mulle-core include whatever.h`
-//    reorder             : `mulle-sde dependency move mulle-core <up|down>`
-//    toggle objc         : `mulle-sde dependency mark mulle-core [no-]import`
-//    toggle public       : `mulle-sde dependency mark mulle-core [no-]public`
-//    toggle optional     : `mulle-sde dependency mark mulle-core [no-]require`
-//    remove for platform : `mulle-sde dependency mark mulle-core no-platform-<uname>`
-//        (use `mulle-sourcetree-to-c --unames` to list known values)
-#include <mulle-core/mulle-core.h>   // mulle-core
-
-// To remove the following dependency (headers and library) completely:
 //   `mulle-sde dependency remove mulle-geometry`
 // (Use 5B1DD7E0-9F55-4588-A119-7160304B33E8 instead of mulle-geometry, if there are duplicate entries)
 //

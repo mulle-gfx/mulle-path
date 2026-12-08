@@ -27,7 +27,7 @@ Test 2: Cubic Bezier curve
 Point (5,4) near curve middle: Expected hit, Got: (5.00,4.50)
 
 Test 3: Arc
-Point (3.54,3.54) on arc: Expected hit, Got: (3.54,3.54)
+Point (3.54,-3.54) on arc: Expected hit, Got: (3.54,-3.54)
 Point (2,2) inside arc: Expected no hit, Got: no hit
 
 === CGPath Stroke Hit Test - Edge Cases ===
@@ -58,8 +58,8 @@ Test 1: Line endpoint precision
 Point (0,0) at start: Expected hit at (0,0), Got: (0.00,0.00)
 Point (10,0) at end: Expected hit at (10,0), Got: (10.00,0.00)
 
-Test 2: Fuzz radius variations
-Point (5,1.5) with fuzz 1.0: Expected no hit, Got: no hit
-Point (5,1.5) with fuzz 2.0: Expected hit at (5,0), Got: (5.00,0.00)
+Test 2: Stroke width variations
+Point (5,1.5) with stroke width 1.0: Expected no hit, Got: no hit
+Point (5,1.5) with stroke width 4.0: Expected hit at (5,0), Got: (5.00,0.00)
 
 CGPath Stroke Hit Test Complete

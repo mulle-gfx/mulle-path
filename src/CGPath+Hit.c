@@ -1,13 +1,39 @@
 //
 // Copyright (c) 2020 Nat!, Mulle kybernetiK
 //
+//  Redistribution and use in source and binary forms, with or without
+//  modification, are permitted provided that the following conditions are met:
+//
+//  Redistributions of source code must retain the above copyright notice, this
+//  list of conditions and the following disclaimer.
+//
+//  Redistributions in binary form must reproduce the above copyright notice,
+//  this list of conditions and the following disclaimer in the documentation
+//  and/or other materials provided with the distribution.
+//
+//  Neither the name of Mulle kybernetiK nor the names of its contributors
+//  may be used to endorse or promote products derived from this software
+//  without specific prior written permission.
+//
+//  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+//  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+//  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+//  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+//  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+//  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+//  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+//  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+//  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+//  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+//  POSSIBILITY OF SUCH DAMAGE.
+//
 #include "CGPath.h"
 
 #include "CGPoint+Distance.h"
 #include "CGPoint+WindingNumber.h"
 
 
-CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiusFuzz)
+CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat strokeWidth)
 {
    CGPoint      candidate_point;
    CGPoint      closest_point;
@@ -176,7 +202,9 @@ CGPoint   CGPathNearestStrokePoint( CGPathRef path, CGPoint point, CGFloat radiu
       }
    }
 
-   if( min_distance <= radiusFuzz)
+   // strokeWidth is the full width of the stroke, so the tolerance is
+   // half of it on either side of the center line
+   if( min_distance <= strokeWidth * 0.5f)
       return( closest_point);
    else
       return( CGPointNull);
@@ -195,6 +223,7 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
    float          *commands;
    unsigned int   count;
    CGPoint        currentPoint;
+   CGPoint        subpathStart;
    unsigned int   i;
    int            lastCmd;
 
@@ -207,9 +236,8 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
 
    commands = _mulle_floatarray_get_floats( &path->_floats);
 
-   // Find first point (after first move command)
-   *startPoint  = CGPointMake( commands[ 1], commands[ 2]);
-   currentPoint = *startPoint;
+   currentPoint = CGPointZero;
+   subpathStart = CGPointZero;
 
    // Walk through all commands to find last point and last command
    i       = 0;
@@ -224,6 +252,7 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
       {
       case CGPathMoveCommand:
          currentPoint = CGPointMake( commands[ i + 1], commands[ i + 2]);
+         subpathStart = currentPoint;
          i           += 3;
          break;
 
@@ -265,10 +294,13 @@ static int   CGPathGetVirtualClosure( CGPath *path, CGPoint *startPoint, CGPoint
    if( lastCmd == CGPathCloseSubpathCommand || lastCmd == CGPathFillStyleCommand)
       return( 0);
 
-   *endPoint = currentPoint;
+   // the closure connects the end of the path to the start of the *last*
+   // subpath, not to the start of the path
+   *startPoint = subpathStart;
+   *endPoint   = currentPoint;
 
    // Only need closure if start and end are different
-   return( ! CGPointEqualToPoint( *startPoint, *endPoint));
+   return( ! CGPointEqualToPoint( subpathStart, currentPoint));
 }
 
 

@@ -3,11 +3,14 @@
 
 ## Arc: start=0.0°, rotation=0.000 (0.0°)
 ===== Arc: start=0.0°, rotation=0.000 (0.0°) =====
-Path contains 3 floats
+Path contains 18 floats
 [0] CMD: 0 (MoveTo) (4.00, 0.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-2.00, 3.46)
+[8] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-2.00, -3.46)
+[13] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(4.00, 0.00)
 
-Path length: 0.00 (expected: 0.00)
-Bounding box: (4.00,0.00) 0.00×0.00
+Path length: 25.13 (expected: 25.13)
+Bounding box: (-4.00,-4.00) 8.00×8.00
 Expected start point: (4.00, 0.00)
 Expected end point: (4.00, 0.00)
 
@@ -37,11 +40,14 @@ Expected end point: (4.00, -0.00)
 
 ## Arc: start=45.0°, rotation=0.000 (0.0°)
 ===== Arc: start=45.0°, rotation=0.000 (0.0°) =====
-Path contains 3 floats
+Path contains 18 floats
 [0] CMD: 0 (MoveTo) (2.83, 2.83)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-3.86, 1.04)
+[8] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(1.04, -3.86)
+[13] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(2.83, 2.83)
 
-Path length: 0.00 (expected: 0.00)
-Bounding box: (2.83,2.83) 0.00×0.00
+Path length: 25.13 (expected: 25.13)
+Bounding box: (-4.00,-4.00) 8.00×8.00
 Expected start point: (2.83, 2.83)
 Expected end point: (2.83, 2.83)
 
@@ -71,11 +77,14 @@ Expected end point: (2.83, 2.83)
 
 ## Arc: start=270.0°, rotation=0.000 (0.0°)
 ===== Arc: start=270.0°, rotation=0.000 (0.0°) =====
-Path contains 3 floats
+Path contains 18 floats
 [0] CMD: 0 (MoveTo) (0.00, -4.00)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(3.46, 2.00)
+[8] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-3.46, 2.00)
+[13] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(0.00, -4.00)
 
-Path length: 0.00 (expected: 0.00)
-Bounding box: (0.00,-4.00) 0.00×0.00
+Path length: 25.13 (expected: 25.13)
+Bounding box: (-4.00,-4.00) 8.00×8.00
 Expected start point: (0.00, -4.00)
 Expected end point: (0.00, -4.00)
 
@@ -105,11 +114,14 @@ Expected end point: (-0.00, -4.00)
 
 ## Arc: start=315.0°, rotation=0.000 (0.0°)
 ===== Arc: start=315.0°, rotation=0.000 (0.0°) =====
-Path contains 3 floats
+Path contains 18 floats
 [0] CMD: 0 (MoveTo) (2.83, -2.83)
+[3] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(1.04, 3.86)
+[8] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(-3.86, -1.04)
+[13] CMD: 6 (CircleSegment) center=(0.00, 0.00) end=(2.83, -2.83)
 
-Path length: 0.00 (expected: 0.00)
-Bounding box: (2.83,-2.83) 0.00×0.00
+Path length: 25.13 (expected: 25.13)
+Bounding box: (-4.00,-4.00) 8.00×8.00
 Expected start point: (2.83, -2.83)
 Expected end point: (2.83, -2.83)
 

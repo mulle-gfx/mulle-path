@@ -1,21 +1,57 @@
 //
 // Copyright (c) 2020 Nat!, Mulle kybernetiK
 //
+//  Redistribution and use in source and binary forms, with or without
+//  modification, are permitted provided that the following conditions are met:
+//
+//  Redistributions of source code must retain the above copyright notice, this
+//  list of conditions and the following disclaimer.
+//
+//  Redistributions in binary form must reproduce the above copyright notice,
+//  this list of conditions and the following disclaimer in the documentation
+//  and/or other materials provided with the distribution.
+//
+//  Neither the name of Mulle kybernetiK nor the names of its contributors
+//  may be used to endorse or promote products derived from this software
+//  without specific prior written permission.
+//
+//  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+//  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+//  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+//  ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+//  LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+//  CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+//  SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+//  INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+//  CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+//  ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+//  POSSIBILITY OF SUCH DAMAGE.
+//
 #include "CGPath.h"
+#include <mulle-geometry/CACubic.h>
+#include <mulle-geometry/CAQuadratic.h>
 
 
-static inline CGPoint   _bezierPointAt( CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, float t)
+
+//
+// Curve evaluation is delegated to mulle-geometry, so that bounds, distance
+// and winding number all use the same polynomial.
+//
+static CGPoint   _bezierPointAt( CGPoint p0, CGPoint p1, CGPoint p2, CGPoint p3, CGFloat t)
 {
-   float   u;
-   float   uu;
-   float   tt;
+   CACubicBezier   bezier;
 
-   u  = 1.0f - t;
-   uu = u * u;
-   tt = t * t;
+   bezier = CACubicBezierMake( p0, p1, p2, p3);
+   return( CACubicBezierGetPoint( &bezier, t));
+}
 
-   return( CGPointMake( u * uu * p0.x + 3.0f * uu * t * p1.x + 3.0f * u * tt * p2.x + tt * t * p3.x,
-                        u * uu * p0.y + 3.0f * uu * t * p1.y + 3.0f * u * tt * p2.y + tt * t * p3.y));
+
+static CGPoint   _quadPointAt( CGPoint p0, CGPoint p1, CGPoint p2, CGFloat t)
+{
+   CAQuadraticBezier   bezier;
+
+   bezier = CAQuadraticBezierMake( p0, p1, p2);
+   return( CAQuadraticBezierGetPoint( &bezier, t));
 }
 
 
@@ -123,8 +159,6 @@ static void   _addQuadBounds( CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2)
    float   denom_x;
    float   denom_y;
    float   t;
-   float   x;
-   float   y;
 
    // Always include endpoints
    *bbox = CGRectEnclosePoint( *bbox, p0);
@@ -139,11 +173,7 @@ static void   _addQuadBounds( CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2)
    {
       t = (p0.x - p1.x) / denom_x;
       if( t >= 0.0f && t <= 1.0f)
-      {
-         x     = (1.0f - t) * (1.0f - t) * p0.x + 2.0f * (1.0f - t) * t * p1.x + t * t * p2.x;
-         y     = (1.0f - t) * (1.0f - t) * p0.y + 2.0f * (1.0f - t) * t * p1.y + t * t * p2.y;
-         *bbox = CGRectEnclosePoint( *bbox, CGPointMake( x, y));
-      }
+      *bbox = CGRectEnclosePoint( *bbox, _quadPointAt( p0, p1, p2, t));
    }
 
    // Check Y extrema
@@ -152,11 +182,7 @@ static void   _addQuadBounds( CGRect *bbox, CGPoint p0, CGPoint p1, CGPoint p2)
    {
       t = (p0.y - p1.y) / denom_y;
       if( t >= 0.0f && t <= 1.0f)
-      {
-         x     = (1.0f - t) * (1.0f - t) * p0.x + 2.0f * (1.0f - t) * t * p1.x + t * t * p2.x;
-         y     = (1.0f - t) * (1.0f - t) * p0.y + 2.0f * (1.0f - t) * t * p1.y + t * t * p2.y;
-         *bbox = CGRectEnclosePoint( *bbox, CGPointMake( x, y));
-      }
+      *bbox = CGRectEnclosePoint( *bbox, _quadPointAt( p0, p1, p2, t));
    }
 }
 

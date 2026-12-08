@@ -24,7 +24,6 @@
       "src/reflect/_mulle-path-include.h"
    ],
    "dependencies" : {
-      "mulle-core/mulle-core": "*",
       "mulle-gfx/mulle-geometry": "*",
       "mulle-gfx/mulle-fparray": "*"
    }
