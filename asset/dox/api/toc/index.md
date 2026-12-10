@@ -460,6 +460,13 @@ void   _CGPathFixWindingDirections( CGPath *path);
 ```c
 void   _CGPathRewindLastSubpath( struct CGPath *path);
 ```
+- `_CGPathCommandFloats` — number of `float`s a single command occupies in the
+  float array; `0` if the command code is unknown. Exported internals helper for
+  walking the raw command array.
+```c
+MULLE__PATH_GLOBAL
+unsigned int   _CGPathCommandFloats( int cmd);
+```
 - Segment-reversal helpers (swap endpoints / control points):
 ```c
 void   _CGPathReverseLineSegment( CGPoint *start, CGPoint *end);
@@ -555,7 +562,7 @@ int   CGPointGetWindingNumberForArc( CGPoint point,
 Umbrella header; defines the library version macro and includes the dependency
 headers plus `CGPath.h`:
 ```c
-#define MULLE__PATH_VERSION  ((0UL << 20) | (0 << 8) | 2)
+#define MULLE__PATH_VERSION  ((0UL << 20) | (1 << 8) | 0)
 ```
 Include this file (not the individual headers) from client code.
 

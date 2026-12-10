@@ -52,3 +52,21 @@ export MULLE__GEOMETRY_URL="https://github.com/mulle-gfx/mulle-geometry.git"
 export MULLE__GEOMETRY_BRANCH="prerelease"
 
 
+#
+# mulle-path nodetype: ${MULLE__PATH_NODETYPE:-tar}
+#
+export MULLE__PATH_NODETYPE="git"
+
+
+#
+# mulle-path url: ${MULLE__PATH_URL:-https://github.com/mulle-gfx/mulle-path/archive/latest.tar.gz}
+#
+export MULLE__PATH_URL="https://github.com/mulle-gfx/mulle-path.git"
+
+
+#
+# mulle-path branch: ${MULLE__PATH_BRANCH}
+#
+export MULLE__PATH_BRANCH="prerelease"
+
+

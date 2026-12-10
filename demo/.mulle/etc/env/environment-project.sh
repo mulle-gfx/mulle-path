@@ -47,3 +47,21 @@ export TEST_PROJECT_NAME="demo"
 export PROJECT_ASSET_DIR="asset"
 
 
+#
+#
+#
+export TEST_PROJECT_URL="https://github.com/mulle-gfx/mulle-path/archive/latest.tar.gz"
+
+
+#
+#
+#
+export TEST_PROJECT_NODETYPE="tar"
+
+
+#
+#
+#
+export TEST_PROJECT_TAG="latest"
+
+
