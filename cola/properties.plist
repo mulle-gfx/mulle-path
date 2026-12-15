@@ -10,7 +10,6 @@
       repo="mulle-path";
       homepage="https://github.com/mulle-gfx/mulle-path";
       license="UNLICENSED";
-      version="0.1.0";
    };
    dependencies =
    (
