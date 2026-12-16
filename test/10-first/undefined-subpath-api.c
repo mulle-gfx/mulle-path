@@ -31,6 +31,9 @@ int   main( int argc, char *argv[])
    count   = 0;
    indices = CGPathFindSubpathIndices( path, &count);
    report( "subpath-indices-count", indices != NULL && count == 1);
+   // the helper allocates the array with the default allocator and hands
+   // ownership to the caller
+   mulle_free( indices);
 
    CGPathDestroy( path);
 
