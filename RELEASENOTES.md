@@ -3,6 +3,8 @@
 
 
 
+
+
 * API reference now documents ``_CGPathCommandFloats`,` which reports how many floats a single CGPath command occupies in the raw command array
 * README shows how to add mulle-path as a CMake FetchContent subproject, including its dependencies and ``target_link_libraries``
 * install instructions updated to the current cmake invocation `(`MULLE_SDK_PATH`,` ``PREFIX_DIR`)` plus tar/zip download hint
